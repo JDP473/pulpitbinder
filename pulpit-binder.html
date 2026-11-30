@@ -449,6 +449,24 @@ li .st-more{display:inline;margin:0}
 .ser-head h3{margin:0;font:600 1.45rem/1.2 var(--f-read)}
 .ser-head .chip{flex:0 1 auto;white-space:normal;min-width:0;overflow-wrap:anywhere}
 .nx-card{width:min(680px,100%)}
+.bl-card{width:min(720px,100%)}
+.bl-lbl{font-size:12.5px;color:var(--muted);font-weight:500}
+.bl-kinds{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media (max-width:600px){.bl-kinds{grid-template-columns:1fr}}
+.bl-kind{display:flex;gap:8px;align-items:flex-start;border:1px solid var(--line);border-radius:8px;padding:10px;cursor:pointer}
+.bl-kind:has(input:checked){border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,transparent)}
+.bl-kind>span{display:flex;flex-direction:column;gap:2px}
+.bl-kind input{margin-top:3px}
+.bl-prev{max-height:38vh;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:12px 16px;background:var(--surface);font:16px/1.6 var(--f-read,Literata,Georgia,serif)}
+.bl-prev h2,.bl-prev h3,.bl-prev h4{font-family:var(--f-ui);margin:1em 0 .3em}
+.bl-prev blockquote{margin:.8em 0;padding:.2em 0 .2em 14px;border-left:3px solid var(--accent)}
+.bl-prev cite{display:block;font:600 13px var(--f-ui);color:var(--muted);font-style:normal}
+.bl-prev img{max-width:100%;border-radius:6px;display:block;margin-bottom:10px}
+.bl-setup{border:1px solid var(--line);border-radius:8px;padding:10px 14px;background:color-mix(in srgb,var(--warn,#b7791f) 8%,transparent)}
+.bl-setup ol{margin:6px 0;padding-left:20px}
+.bl-setup li{margin-bottom:4px}
+#bl-form .sc-pop-row{flex-wrap:wrap}
+
 #btn-ser-next{align-self:flex-start}
 .nx-opts{display:flex;flex-direction:column;gap:6px;margin-top:6px}
 .nx-opt{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;align-items:start;text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:10px 12px;cursor:pointer;color:var(--ink)}
@@ -1510,6 +1528,7 @@ body[data-view="dash"] #btn-del{display:flex}
           <div class="menu" id="sermon-menu" role="menu" aria-label="Sermon actions" hidden>
             <button class="menu-item" role="menuitem" id="btn-new" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6M9 14h6"/></svg><span>New blank sermon</span></button>
             <button class="menu-item" role="menuitem" id="btn-import" type="button" title="Bring in sermons from a folder or files"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 10v6M9 13l3 3 3-3"/></svg><span>Import sermons</span></button>
+            <button class="menu-item" role="menuitem" id="btn-blog" type="button" title="Post this sermon to your Ghost blog, tagged Sermon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg><span>Post to the blog</span></button>
             <div class="menu-sep" role="separator"></div>
             <button class="menu-item danger" role="menuitem" id="btn-del" type="button" title="Delete the sermon that is open now"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg><span>Delete this sermon</span></button>
             <button class="menu-item danger" role="menuitem" id="btn-del-many" type="button" title="Tick several sermons and delete them together"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="7" height="7" rx="1.5"/><path d="M5 7.5l1.5 1.5L9 6"/><rect x="3" y="13" width="7" height="7" rx="1.5"/><path d="M14 7h7M14 16h7"/></svg><span>Delete several…</span></button>
@@ -2126,6 +2145,34 @@ body[data-view="dash"] #btn-del{display:flex}
     </div>
     <label class="fav" for="nx-sc"><input type="checkbox" id="nx-sc" checked> <span>Start the manuscript with the passage as a Scripture section</span></label>
     <div class="sc-pop-row"><span class="hint" id="nx-msg"></span><div class="spacer"></div><button type="button" class="btn ghost" id="nx-cancel">Cancel</button><button type="submit" class="btn primary" id="nx-go">Create sermon</button></div>
+  </form>
+</div>
+<div class="modal" id="bl-modal" hidden role="dialog" aria-modal="true" aria-labelledby="bl-title">
+  <form class="modal-card bl-card" id="bl-form" autocomplete="off">
+    <h2 id="bl-title">Post to the blog</h2>
+    <div class="hint" id="bl-conn" role="status" aria-live="polite"></div>
+    <div class="bl-setup" id="bl-setup" hidden>
+      <b>One-time setup</b>
+      <ol>
+        <li>In Ghost, open Settings, then Integrations, and add a custom integration named Pulpit Binder. Copy its Admin API key.</li>
+        <li>In Cloudflare, open Workers, then pulpit-live, then Settings, Variables and Secrets. Add a secret named <code>GHOST_ADMIN_KEY</code> and paste the key.</li>
+        <li>In Claude, open Settings, then Connectors, and refresh Pulpit Live so it lists ghost_check and ghost_post. Then open this again.</li>
+      </ol>
+      <div class="hint">Until then, Copy the post copies it, ready to paste into a new post in <a href="https://blog.pettijohn.me/ghost/#/editor/post" target="_blank" rel="noopener">the Ghost editor</a>.</div>
+    </div>
+    <fieldset class="field"><legend>What to post</legend>
+      <div class="bl-kinds" role="radiogroup" aria-label="What to post">
+        <label class="bl-kind" for="bl-k-ms"><input type="radio" name="bl-kind" id="bl-k-ms" value="ms" checked> <span><b>The manuscript</b><span class="hint">As written, without slide cues and pauses</span></span></label>
+        <label class="bl-kind" for="bl-k-hom"><input type="radio" name="bl-kind" id="bl-k-hom" value="hom"> <span><b>A blog homily</b><span class="hint">Claude reworks it into a post for readers, keeping your points and texts</span></span></label>
+      </div>
+    </fieldset>
+    <div class="field"><label for="bl-name">Title</label><input type="text" id="bl-name" maxlength="255"></div>
+    <div class="field"><label for="bl-ex">Summary</label><textarea id="bl-ex" rows="2" maxlength="300" placeholder="One or two sentences for the blog's list and for sharing"></textarea></div>
+    <div class="field"><label for="bl-tags">Tags</label><input type="text" id="bl-tags" placeholder="Sermon, 1 John"><div class="hint">Separate tags with commas. Sermon comes first, so it is the post's main tag.</div></div>
+    <label class="fav" for="bl-pic" id="bl-pic-row" hidden><input type="checkbox" id="bl-pic" checked> <span>Use the slide theme's header picture</span></label>
+    <div class="field"><span class="bl-lbl">Preview</span><div class="bl-prev" id="bl-prev" tabindex="0" aria-label="Preview of the post"></div></div>
+    <div class="hint" id="bl-was"></div>
+    <div class="sc-pop-row"><span class="hint" id="bl-msg" role="status" aria-live="polite"></span><div class="spacer"></div><button type="button" class="btn ghost" id="bl-cancel">Cancel</button><button type="button" class="btn ghost" id="bl-copy">Copy the post</button><button type="button" class="btn" id="bl-draft">Save as draft</button><button type="submit" class="btn primary" id="bl-pub">Publish</button></div>
   </form>
 </div>
 <div class="modal" id="del-modal" hidden role="dialog" aria-modal="true" aria-labelledby="del-title">
@@ -3359,6 +3406,160 @@ $("#nx-tag").onchange = () => nxLoad($("#nx-tag").value);
 $("#nx-cancel").onclick = closeNext;
 $("#nx-modal").addEventListener("click", e => { if (e.target.id === "nx-modal") closeNext(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#nx-modal").hidden) closeNext(); });
+
+/* ---------------- blog ----------------
+   Posts the sermon to his Ghost blog through the Pulpit Live connector (live/worker.js: ghost_check, ghost_post).
+   The page cannot reach the blog itself, and the Ghost Admin key stays in the Worker, never in the page.
+   S.meta.blog remembers the post, so posting again updates it instead of making a second one. */
+const BLOG_HOST = "https://blog.pettijohn.me";
+let bl = null;
+async function ghostCall(tool, args = {}) {
+  if (!mcpNs) throw { code: "no_connector" };
+  try { return livePayload(await mcpNs.callTool(LIVE_SRV, tool, args)); }
+  catch (e) { if (e && e.code === "tool_error" && e.result) { const o = livePayload(e.result); if (o && o.error) return o; } throw e; }
+}
+/* The manuscript (or Claude's homily, as editor HTML) to plain post HTML: headings, paragraphs, lists, Scripture as quotations. */
+function blogHtml(src) {
+  const box = document.createElement("div"); box.innerHTML = src || "";
+  const out = [], TAG = { B: "strong", STRONG: "strong", I: "em", EM: "em", U: "u" };
+  const inline = node => {
+    let h = "";
+    for (const c of node.childNodes) {
+      if (c.nodeType === 3) { h += esc(c.textContent.replace(/\u00a0/g, " ")); continue; }
+      if (c.nodeType !== 1 || c.classList.contains("pb-cue")) continue;
+      if (c.tagName === "BR") { h += "<br>"; continue; }
+      const inner = inline(c), t = TAG[c.tagName];
+      if (c.tagName === "A" && /^https:\/\//.test(c.getAttribute("href") || "")) h += `<a href="${esc(c.getAttribute("href"))}">${inner}</a>`;
+      else h += t && inner.trim() ? `<${t}>${inner}</${t}>` : inner;
+    }
+    return h;
+  };
+  const top = Math.min(4, ...[...box.children].filter(n => /^H[1-4]$/.test(n.tagName)).map(n => +n.tagName[1]));   // the largest heading used becomes the post's h2
+  const hTag = lv => "h" + Math.min(4, 2 + lv - top);
+  for (const n of box.children) {
+    if (n.classList.contains("pb-slide")) continue;
+    if (n.classList.contains("pb-scripture")) {
+      const d = readSc(n), t = d.texts[d.ver]; if (!t || !t.t.trim()) continue;
+      const body = t.t.replace(SC_MARK_RE, "").replace(/\{\{\d{1,3}(?::\d{1,3})?\}\}\s*/g, "").trim().split(/\n{2,}/).map(x => `<p>${esc(x.trim()).replace(/\n/g, "<br>")}</p>`).join("");
+      out.push(`<blockquote>${body}<p><cite>${esc(d.ref)} (${esc(d.ver)})</cite></p></blockquote>`); continue;
+    }
+    const tag = n.tagName;
+    if (/^H[1-4]$/.test(tag)) { const t = inline(n).trim(), h = hTag(+tag[1]); if (t) out.push(`<${h}>${t}</${h}>`); continue; }
+    if (tag === "UL" || tag === "OL") { const lis = [...n.children].map(li => inline(li).trim()).filter(Boolean); if (lis.length) out.push(`<${tag.toLowerCase()}>${lis.map(x => `<li>${x}</li>`).join("")}</${tag.toLowerCase()}>`); continue; }
+    const t = inline(n).replace(/(<br>\s*)+$/, "").trim(); if (!t) continue;
+    if (tag === "BLOCKQUOTE") { const m = t.match(/^([\s\S]+?)<br>\s*[-–—]?\s*((?:[1-3] )?[A-Z][A-Za-z]+\.?(?: [A-Z][a-z]+)* \d{1,3}:\d{1,3}[\d:,–\-\s]*(?:\([A-Z0-9]{2,10}\))?)$/); out.push(m ? `<blockquote><p>${m[1]}</p><p><cite>${m[2].trim()}</cite></p></blockquote>` : `<blockquote><p>${t}</p></blockquote>`); continue; }
+    out.push(`<p>${t}</p>`);
+  }
+  return out.join("\n");
+}
+const blogText = html => { const d = document.createElement("div"); d.innerHTML = html; return d.textContent.replace(/\s+/g, " ").trim(); };
+const blogExcerpt = html => { const d = document.createElement("div"); d.innerHTML = html; const p = [...d.querySelectorAll("p")].map(x => x.textContent.trim()).find(x => x.length > 40) || ""; return p.length > 280 ? p.slice(0, 280).replace(/\s+\S*$/, "") + "…" : p; };
+function blogTags() { return ["Sermon", ...tagsOf(S.meta)].filter((t, i, a) => a.findIndex(x => x.toLowerCase() === t.toLowerCase()) === i); }
+async function blogPicB64(pic) {
+  const blob = pic instanceof Blob ? pic : pic && pic.asset ? await (await fetch("/_blob/" + pic.asset)).blob() : null; if (!blob) return "";
+  const bmp = await createImageBitmap(blob), w = Math.min(2000, bmp.width), c = document.createElement("canvas");
+  c.width = w; c.height = Math.round(bmp.height * w / bmp.width); c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+  const jpg = await new Promise(r => c.toBlob(r, "image/jpeg", .86));
+  return await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(",")[1] || ""); fr.onerror = rej; fr.readAsDataURL(jpg); });
+}
+function blogRender() {
+  if (!bl) return;
+  const k = bl.kind, cur = bl[k];
+  $("#bl-prev").replaceChildren();
+  if (k === "hom" && bl.homBusy) $("#bl-prev").append(stWait("Claude is writing the blog homily…"));
+  else if (k === "hom" && bl.homErr) $("#bl-prev").append(el("div", { class: "hint", text: bl.homErr }), el("button", { type: "button", class: "btn", text: "Try again", onclick: () => blogHomily(true) }));
+  else if (cur) {
+    const pic = $("#bl-pic").checked && bl.pic ? blobURL(bl.pic) : "";
+    $("#bl-prev").innerHTML = (pic ? `<img src="${esc(pic)}" alt="">` : "") + `<h2>${esc($("#bl-name").value || "")}</h2>` + cur.html;   // built by blogHtml from escaped text only
+  }
+  const ready = !!(cur && !(k === "hom" && bl.homBusy)), canPost = ready && bl.ok && !bl.busy;
+  $("#bl-pub").disabled = !canPost; $("#bl-draft").disabled = !canPost; $("#bl-copy").disabled = !ready;
+  const was = S.meta.blog;
+  $("#bl-was").replaceChildren(...(was && was.id ? [document.createTextNode(`Posted ${new Date(was.at).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })} as ${was.status === "published" ? "published" : "a draft"}. Posting again updates that post. `), /^https:\/\//.test(was.url || "") ? el("a", { href: was.url, target: "_blank", rel: "noopener", text: "Open the post ↗" }) : null] : []));
+  $("#bl-pub").textContent = was && was.id ? (was.status === "published" ? "Update the post" : "Publish") : "Publish";
+  $("#bl-draft").textContent = was && was.id && was.status === "published" ? "Change to a draft" : "Save as draft";
+}
+async function blogHomily(fresh) {
+  if (!sample) { bl.homErr = "Claude is not available in this view."; blogRender(); return; }
+  bl.homBusy = true; bl.homErr = ""; blogRender();
+  const ms = sectionsFromHtml(S.html || "").map(x => x.text).filter(Boolean).join("\n\n");
+  try {
+    const { value } = await askJson(`You are helping a preacher in the churches of Christ turn his sermon manuscript into a post for his blog: a textual homily that reads as a real blog post, not a transcript.
+Keep his voice, his main points and their order, and every Scripture reference he makes. Leave out what was only for the room (announcements, "turn with me", pauses, mentions of slides). Give it an opening that draws a reader in, short headings at the main movements, and a closing that applies the text to the reader. Quote Scripture only where he did, briefly. Never invent stories, quotations, statistics, or facts. Plain, pastoral wording; no emojis; use commas rather than em dashes.
+Sermon title: ${S.meta.title || "(untitled)"}
+Primary text: ${S.meta.text || "(none given)"}
+Manuscript:
+"""${ms.slice(0, 60000)}"""
+Return ONLY JSON {"title":"a title for the post","excerpt":"one or two sentences under 280 characters","markdown":"the post in Markdown, ## for headings, > for Scripture quotations with the reference on the last line"}`, { tier: "complex", id: "blog", fresh });
+    const md = String(value && value.markdown || "").trim(); if (!md) throw new Error("empty");
+    bl.hom = { html: blogHtml(mdToHtml(md)), title: String(value.title || "").trim(), excerpt: String(value.excerpt || "").trim() };
+    if (bl.kind === "hom") { if (bl.hom.title && !bl.touched.name) $("#bl-name").value = bl.hom.title; if (bl.hom.excerpt && !bl.touched.ex) $("#bl-ex").value = bl.hom.excerpt; }
+  } catch (e) { bl.homErr = e && e.code === "rate_limited" ? "Too many requests right now. Try again in a minute." : e && e.code === "not_granted" ? "Claude was not allowed for this page." : "The homily did not finish."; }
+  bl.homBusy = false; blogRender();
+}
+function blogKind(k) {
+  bl.kind = k;
+  if (k === "hom" && !bl.hom && !bl.homBusy) blogHomily(false);
+  const cur = bl[k];
+  if (cur && !bl.touched.name) $("#bl-name").value = (k === "hom" && cur.title) || S.meta.title || "";
+  if (cur && !bl.touched.ex) $("#bl-ex").value = (k === "hom" && cur.excerpt) || bl.ms.excerpt;
+  blogRender();
+}
+async function openBlog() {
+  if (!S.html || !blogText(blogHtml(S.html))) { toast("Write the manuscript first"); return; }
+  const th = deckTheme(), ms = blogHtml(S.html);
+  bl = { kind: "ms", ms: { html: ms, excerpt: (S.ai && !S.ai.error && S.ai.bigIdea) || blogExcerpt(ms) }, hom: null, homBusy: false, homErr: "", ok: false, busy: false, pic: th && th.img || null, touched: {} };
+  $("#bl-k-ms").checked = true; $("#bl-name").value = S.meta.title || ""; $("#bl-ex").value = bl.ms.excerpt; $("#bl-tags").value = blogTags().join(", ");
+  $("#bl-pic-row").hidden = !bl.pic; $("#bl-pic").checked = !!bl.pic; $("#bl-msg").textContent = ""; $("#bl-setup").hidden = true;
+  $("#bl-modal").hidden = false; blogRender();
+  $("#bl-conn").textContent = "Checking the blog…";
+  let out = null, why = "";
+  try { out = await ghostCall("ghost_check"); } catch (e) { why = e && e.code === "no_connector" ? "Posting needs the Pulpit Live connector, which this view does not have." : "The blog tools are not on the Pulpit Live connector yet."; }
+  if (!bl) return;
+  if (out && out.ok) { bl.ok = true; $("#bl-conn").textContent = `Posting to ${out.title || "your blog"} (${String(out.url || BLOG_HOST).replace(/^https?:\/\//, "").replace(/\/$/, "")}), tagged Sermon.`; }
+  else { $("#bl-conn").textContent = why || (out && out.error === "not_set_up" ? "The blog key has not been added yet." : `The blog did not answer${out && out.message ? ": " + out.message : "."}`); $("#bl-setup").hidden = !!(out && out.error && out.error !== "not_set_up"); if (!out || out.error === "not_set_up") $("#bl-setup").hidden = false; }
+  blogRender();
+}
+async function blogPost(status) {
+  if (!bl || bl.busy) return;
+  const cur = bl[bl.kind], title = $("#bl-name").value.trim();
+  if (!cur) return; if (!title) { $("#bl-msg").textContent = "Give the post a title."; $("#bl-name").focus(); return; }
+  const tags = $("#bl-tags").value.split(",").map(t => t.trim()).filter(Boolean);
+  bl.busy = true; blogRender(); $("#bl-msg").textContent = status === "published" ? "Publishing…" : "Saving the draft…";
+  try {
+    const args = { title, html: cur.html, excerpt: $("#bl-ex").value.trim(), tags: tags.length ? tags : ["Sermon"], status };
+    if (S.meta.blog && S.meta.blog.id) args.id = S.meta.blog.id;
+    if ($("#bl-pic").checked && bl.pic && !(S.meta.blog && S.meta.blog.pic === keyOf(JSON.stringify(bl.pic && bl.pic.asset || (bl.pic && bl.pic.size) || "")))) args.feature_image = await blogPicB64(bl.pic).catch(() => "");
+    const out = await ghostCall("ghost_post", args);
+    if (!out || !out.ok) throw { message: out && (out.message || out.error) };
+    S.meta.blog = { id: String(out.id || ""), url: /^https:\/\//.test(out.url || "") ? out.url : "", status: out.status === "published" ? "published" : "draft", at: Date.now(), pic: args.feature_image ? keyOf(JSON.stringify(bl.pic.asset || bl.pic.size || "")) : (S.meta.blog && S.meta.blog.pic) || "" };
+    save();
+    $("#bl-msg").textContent = "";
+    toast(out.status === "published" ? "Posted to the blog" : "Saved as a draft on the blog");
+    bl.busy = false; blogRender();
+  } catch (e) {
+    bl.busy = false; blogRender();
+    $("#bl-msg").textContent = e && e.code === "no_connector" ? "Posting needs the Pulpit Live connector." : "The post did not go through" + (e && e.message ? ": " + String(e.message).slice(0, 200) : ".");
+  }
+}
+const closeBlog = () => { $("#bl-modal").hidden = true; bl = null; };
+$("#btn-blog").onclick = openBlog;
+if (HOSTED) $("#btn-blog").hidden = true;
+$("#bl-cancel").onclick = closeBlog;
+$("#bl-modal").addEventListener("click", e => { if (e.target.id === "bl-modal") closeBlog(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#bl-modal").hidden) closeBlog(); });
+document.querySelectorAll('input[name="bl-kind"]').forEach(r => r.onchange = () => { if (r.checked) blogKind(r.value); });
+$("#bl-name").addEventListener("input", () => { if (bl) { bl.touched.name = true; blogRender(); } });
+$("#bl-ex").addEventListener("input", () => { if (bl) bl.touched.ex = true; });
+$("#bl-pic").onchange = blogRender;
+$("#bl-form").onsubmit = e => { e.preventDefault(); blogPost("published"); };
+$("#bl-draft").onclick = () => blogPost("draft");
+$("#bl-copy").onclick = async () => {
+  const cur = bl && bl[bl.kind]; if (!cur) return;
+  const html = `<h1>${esc($("#bl-name").value)}</h1>\n` + cur.html;
+  try { if (window.ClipboardItem) await navigator.clipboard.write([new ClipboardItem({ "text/html": new Blob([html], { type: "text/html" }), "text/plain": new Blob([blogText(html)], { type: "text/plain" }) })]); else await navigator.clipboard.writeText(html); $("#bl-msg").textContent = "Copied. Paste it into a new post in Ghost."; }
+  catch { $("#bl-msg").textContent = "Copying was blocked here."; }
+};
 ["#nx-text", "#nx-name"].forEach(id => $(id).addEventListener("input", () => { if (!nx) return; nx.typed = true; if (nx.pick >= 0) { nx.pick = -1; nxRenderOpts(); } }));
 $("#nx-form").addEventListener("submit", async e => {
   e.preventDefault(); if (!nx) return;
