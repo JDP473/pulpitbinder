@@ -3920,7 +3920,7 @@ function updatePresent(scroll = true) {
   const si = st.slide;
   const holder = $("#cur-slide");
   if (holder.dataset.idx !== String(si) || holder.dataset.deck !== deckKey()) {
-    const was = holder.firstElementChild && holder.firstElementChild._ctx, now = cachedSlide(si, "cur");
+    const was = ctxLeaving(holder.firstElementChild), now = cachedSlide(si, "cur");
     holder.replaceChildren(now); holder.dataset.idx = String(si); holder.dataset.deck = deckKey(); ctxScroll(now, was);
   }
   warmSlides(si);
@@ -4028,16 +4028,17 @@ async function liveCall(tool, args) {
 const liveSig = i => {
   const sl = S.slides[i]; if (!sl) return "";
   const str = JSON.stringify(sl, (k, v) => v instanceof Blob ? "blob:" + v.size + ":" + v.type : v);
-  const sec = secTagFor(i), tag = (sec ? "|" + sec.pos + "|" + sec.text : "") + (liveDyn(i) ? "|dyn1" : "") + "|4k";   // the last part changes when the pictures themselves should be sent again
+  const sec = secTagFor(i), tag = (sec ? "|" + sec.pos + "|" + sec.text : "") + (liveDyn(i) ? "|dyn2" : "") + "|4k";   // the last part changes when the pictures themselves should be sent again
   return keyOf(str + "|" + (S.aspect || "") + tag) + keyOf(str.slice(0, 997)).slice(-3) + "x" + str.length.toString(36);
 };
 /* A passage slide in context also goes to the live view as its words and colors, so the viewer can draw it and scroll from
    one slide's verses to the next, as Present does. Its picture still goes along, for a viewer that cannot. */
 function liveDyn(i) {
   const s = S.slides[i]; if (!s || s.made !== "scripture" || s.look !== "context" || !s.ctx || !s.ctx.f || !s.ctx.f.length) return null;
-  const th = s.theme || { bg: "#1c2433", fg: "#f3f1ea", accent: "#e2b55e" }, u = x => ({ k: x.k, h: madeTextHtml(x.t) });   // below, the viewer gets only the verses near the screen
-  return { kind: "ctx", g: (s.sc ? s.sc.id : s.ref) + "|" + (s.ver || ""), aspect: S.aspect || 16 / 9, bg: themeBg(th), fg: th.fg, accent: th.accent, family: FONTS[th.body] ? th.body : "Literata", size: s.ctx.size || 4,
-    b: (s.ctx.b || []).slice(-8).map(u), f: s.ctx.f.map(u), a: (s.ctx.a || []).slice(0, 8).map(u), ref: s.ref ? (s.ver ? `${s.ref} · ${s.ver}` : s.ref) : "", sec: secTagFor(i) };
+  const th = s.theme || { bg: "#1c2433", fg: "#f3f1ea", accent: "#e2b55e" }, u = x => ({ k: x.k, h: madeTextHtml(x.t) });
+  const near = n => ({ kind: "ctx", g: (s.sc ? s.sc.id : s.ref) + "|" + (s.ver || ""), aspect: S.aspect || 16 / 9, bg: themeBg(th), fg: th.fg, accent: th.accent, family: FONTS[th.body] ? th.body : "Literata", size: s.ctx.size || 4,
+    b: (s.ctx.b || []).slice(-n).map(u), f: s.ctx.f.map(u), a: (s.ctx.a || []).slice(0, n).map(u), ref: s.ref ? (s.ver ? `${s.ref} · ${s.ver}` : s.ref) : "", sec: secTagFor(i) });
+  const all = near(SC_CTX_N); return JSON.stringify(all).length < 90000 ? all : near(8);   // the whole section, so the viewer can scroll between any two slides; a very long one sends the verses near the screen
 }
 /* one slide drawn to a canvas, w pixels wide, as the projector shows it */
 async function slideCanvas(i, w = 1600) {
@@ -6677,18 +6678,27 @@ function blanksHtml(t, reveal, accent) {
 }
 /* A passage in context sits with the verses in view at the middle of the slide. Its place is measured once the slide is on
    the page, and again whenever its size or its type changes. Moving on in Present scrolls from the last slide's verses to this one's. */
-function ctxY(box, keys) {
+function ctxAt(box, keys) {   // how far down the column sits, in hundredths of the slide's width, with these verses in the middle
   const col = box.querySelector(".ctx-col"), w = box.clientWidth; if (!col || !w) return null;
   const els = [...col.children].filter(e => keys ? keys.includes(e.dataset.k) : e.classList.contains("on")); if (!els.length) return null;
   const top = els[0].offsetTop, last = els[els.length - 1], bot = last.offsetTop + last.offsetHeight;
-  return `translateY(${((box.clientHeight / 2 - (top + bot) / 2) / w * 100).toFixed(3)}cqw)`;
+  return (box.clientHeight / 2 - (top + bot) / 2) / w * 100;
 }
+const ctxT = n => `translateY(${n.toFixed(3)}cqw)`;
+function ctxY(box, keys) { const n = ctxAt(box, keys); return n == null ? null : ctxT(n); }
 function ctxLayout(box) { if (box._ctxAnim) return; const y = ctxY(box); if (y) box.querySelector(".ctx-col").style.transform = y; }
+/* The slide leaving the screen: its passage, its verses, and how far it still was from rest if it was caught mid-scroll,
+   so the next slide picks up from where the eye is and does not jump to where the last one was headed. */
+function ctxLeaving(box) {
+  if (!box || !box._ctx) return null; const col = box.querySelector(".ctx-col"), w = box.clientWidth, rest = ctxAt(box, box._ctx.keys); let drift = 0;
+  if (col && w && rest != null && box._ctxAnim) { try { drift = new DOMMatrix(getComputedStyle(col).transform).m42 / w * 100 - rest; } catch {} }
+  return { ...box._ctx, drift };
+}
 function ctxScroll(box, from) {
   if (!box || !box._ctx || !from || from.g !== box._ctx.g || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const col = box.querySelector(".ctx-col"), kids = [...col.children], on = new Set(box._ctx.keys);
   col.classList.remove("anim"); kids.forEach(e => e.classList.add("on")); kids.forEach(e => e.classList.toggle("on", on.has(e.dataset.k)));
-  const y0 = ctxY(box, from.keys), y1 = ctxY(box); if (!y0 || !y1 || y0 === y1) return;
+  const at = ctxAt(box, from.keys), y0 = at == null ? null : ctxT(at + (from.drift || 0)), y1 = ctxY(box); if (!y0 || !y1 || y0 === y1) return;
   box._ctxAnim = true; col.style.transform = y0; kids.forEach(e => e.classList.toggle("on", from.keys.includes(e.dataset.k)));
   void col.offsetHeight;
   col.classList.add("anim"); col.style.transform = y1; kids.forEach(e => e.classList.toggle("on", on.has(e.dataset.k)));

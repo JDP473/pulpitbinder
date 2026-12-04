@@ -215,24 +215,28 @@ function build(d){
   const fam=/^[A-Za-z0-9 ]{1,40}$/.test(d.family||"")?d.family:"";if(fam)font(fam);font("Schibsted Grotesk:wght@600;700");
   const wrap=mk("div","mk"),col=mk("div","col"),keys=[];col.style.fontFamily=(fam?'"'+fam+'", ':"")+"Georgia, serif";col.style.fontSize=Math.max(1.5,Math.min(8,+d.size||4))+"cqw";
   const unit=(u,on)=>{const e=mk("div","cu"+(on?" on":""));e.dataset.k=String(u.k);e.append(clean(u.h));e.querySelectorAll(".vn").forEach(v=>{v.style.color=acc});col.append(e);if(on)keys.push(String(u.k))};
-  (d.b||[]).slice(0,8).forEach(u=>unit(u));(d.f||[]).slice(0,12).forEach(u=>unit(u,true));(d.a||[]).slice(0,8).forEach(u=>unit(u));
+  (d.b||[]).slice(-400).forEach(u=>unit(u));(d.f||[]).slice(0,12).forEach(u=>unit(u,true));(d.a||[]).slice(0,400).forEach(u=>unit(u));
   wrap.append(col);box.append(wrap);
   if(d.ref){const r=mk("div","ref");r.textContent=String(d.ref).slice(0,80);r.style.color=acc;box.append(r)}
   if(d.sec&&d.sec.text){const s=mk("div","sec p-"+(/^[a-z]{1,8}$/.test(d.sec.pos||"")?d.sec.pos:"right"));s.textContent=String(d.sec.text).slice(0,80);box.append(s)}
   return{box,col,keys,g:String(d.g||""),anim:false};
 }
-function yOf(o,keys){
+function at(o,keys){
   const w=o.box.clientWidth;if(!w)return null;const els=Array.from(o.col.children).filter(e=>keys.indexOf(e.dataset.k)>=0);if(!els.length)return null;
-  const z=els[els.length-1];return"translateY("+((o.box.clientHeight/2-(els[0].offsetTop+z.offsetTop+z.offsetHeight)/2)/w*100).toFixed(3)+"cqw)";
+  const z=els[els.length-1];return(o.box.clientHeight/2-(els[0].offsetTop+z.offsetTop+z.offsetHeight)/2)/w*100;
 }
+const tr=n=>"translateY("+n.toFixed(3)+"cqw)";
+function yOf(o,keys){const n=at(o,keys);return n==null?null:tr(n)}
+// a slide caught mid-scroll: how far it still was from rest, so the next one picks up from where the eye is
+function drift(o){if(!o.anim)return 0;const w=o.box.clientWidth,rest=at(o,o.keys);if(!w||rest==null)return 0;try{return new DOMMatrix(getComputedStyle(o.col).transform).m42/w*100-rest}catch(e){return 0}}
 function place(o){if(o.anim)return;const y=yOf(o,o.keys);if(y)o.col.style.transform=y}
 function lit(o,keys){for(const e of o.col.children)e.classList.toggle("on",keys.indexOf(e.dataset.k)>=0)}
 function showDyn(key,d){
   if(now&&now.key===key)return;
-  const o=build(d),was=now;o.key=key;now=o;dy.replaceChildren(o.box);dy.hidden=false;im.hidden=true;st.hidden=true;place(o);
+  const was=now,dr=was?drift(was):0,o=build(d);o.key=key;now=o;dy.replaceChildren(o.box);dy.hidden=false;im.hidden=true;st.hidden=true;place(o);
   try{const ro=new ResizeObserver(()=>place(o));ro.observe(o.box);ro.observe(o.col)}catch(e){}
   if(!was||was.g!==o.g||matchMedia("(prefers-reduced-motion: reduce)").matches)return;
-  const y0=yOf(o,was.keys),y1=yOf(o,o.keys);if(!y0||!y1||y0===y1)return;
+  const a0=at(o,was.keys),y0=a0==null?null:tr(a0+dr),y1=yOf(o,o.keys);if(!y0||!y1||y0===y1)return;
   o.anim=true;o.col.style.transform=y0;lit(o,was.keys);void o.col.offsetHeight;
   o.col.classList.add("anim");o.col.style.transform=y1;lit(o,o.keys);
   setTimeout(()=>{o.col.classList.remove("anim");o.anim=false;place(o)},1100);

@@ -78,6 +78,14 @@ async def main():
       await show(3, 1500); st = await page.evaluate(STATE)
       bad = await page.evaluate("({ x: window.__x || 0, tags: [...document.querySelectorAll('#dy img, #dy script, #dy [onclick], #dy [style*=red]')].length, b: !!document.querySelector('#dy .cu b'), bg: document.querySelector('#dy .sl').style.background })")
       check(f"{tag} unsafe markup is dropped {bad}", st and st["keys"] == "1:5,1:6" and bad["x"] == 0 and bad["tags"] == 0 and bad["b"] and "url" not in bad["bg"] and not any("evil.test" in u for u in asked))
+      # a second change before the scroll has finished carries on from where it is
+      POS = "(() => { const b = document.querySelector('#dy .sl'), u = b.querySelector('.cu[data-k=\"1:3\"]'); return (u.getBoundingClientRect().top - b.getBoundingClientRect().top) / b.getBoundingClientRect().height; })()"
+      await show(2, 250); before = await page.evaluate(POS)
+      nxt = dict(state, cur=1, ver=state["ver"] + 1); state.update(nxt)
+      after = await page.evaluate("v => { show(v); return " + POS + "; }", nxt)
+      await page.wait_for_timeout(1400); st = await page.evaluate(STATE)
+      check(f"{tag} a change mid-scroll does not jump ({before:.3f} then {after:.3f})", abs(after - before) < 0.03 and st["keys"] == "1:1,1:2" and abs(st["off"]) < 0.02)
+      check(f"{tag} the viewer holds the whole section", await page.evaluate("document.querySelectorAll('#dy .cu').length") == 8)
       await show(4, 500)
       check(f"{tag} back to a picture slide", (await page.evaluate(STATE)) is None and not await page.evaluate("document.querySelector('#im').hidden"))
       await show(2, 1500); st = await page.evaluate(STATE)

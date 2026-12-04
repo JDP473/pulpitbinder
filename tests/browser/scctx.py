@@ -96,6 +96,14 @@ async def main():
       await page.evaluate("document.querySelector('#btn-next').click()"); await page.wait_for_timeout(1300)
       far = await page.evaluate(STATE)
       check(f"{tag} the last slide holds all eight verses {far and far['n']}", far and far["keys"] == "1:7,1:8" and far["n"] == 8 and abs(far["off"]) < 0.02)
+      # moving on again before the scroll has finished carries on from where it is, with no jump
+      POS = "(() => { const b = document.querySelector('#cur-slide .slide'), u = b.querySelector('.cu[data-k=\"1:5\"]'); return (u.getBoundingClientRect().top - b.getBoundingClientRect().top) / b.getBoundingClientRect().height; })()"
+      await page.evaluate("document.querySelector('#btn-prev').click()"); await page.wait_for_timeout(300)
+      before = await page.evaluate(POS)
+      after = await page.evaluate("(() => { document.querySelector('#btn-prev').click(); return " + POS + "; })()")
+      keys = await page.evaluate("[...document.querySelectorAll('#cur-slide .cu.on')].map(e => e.dataset.k).join(',')")
+      await page.wait_for_timeout(1300); rest = await page.evaluate(STATE)
+      check(f"{tag} a second change mid-scroll does not jump (verse 5 at {before:.3f}, then {after:.3f})", abs(after - before) < 0.03 and rest["keys"] == "1:3,1:4" and abs(rest["off"]) < 0.02)
       check(f"{tag} no sideways scroll", await page.evaluate("document.documentElement.scrollWidth") <= w)
       # the saved PowerPoint: still, with a verse of context either side
       await page.evaluate("setView('build')"); await page.wait_for_timeout(500)
