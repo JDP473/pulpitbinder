@@ -31,6 +31,9 @@ VSTATE = """(() => { const box = document.querySelector('#dy .sl'), col = box &&
   const near = kids.reduce((best, e) => { const r = e.getBoundingClientRect(), d = Math.abs((r.top + r.bottom) / 2 - mid); return d < best[1] ? [e.dataset.k, d] : best; }, ['', 1e9])[0];
   const off = on.length ? ((on[0].getBoundingClientRect().top + on[on.length - 1].getBoundingClientRect().bottom) / 2 - mid) / a.height : null;
   return { n: kids.length, on: on.map(e => e.dataset.k).join(','), near, off: off == null ? null : Math.round(off * 1000) / 1000 }; })()"""
+NAV = """(q => { const box = document.querySelector(q), rows = box ? [...box.querySelectorAll(q.includes('#dy') ? '.strip' : '.pr-strip')] : []; if (rows.length < 2) return null;
+  const a = box.getBoundingClientRect(), mid = a.left + a.width / 2;
+  return rows.map(st => { const kids = [...st.children], on = kids.find(e => e.classList.contains('on')); const near = kids.reduce((b2, e) => { const r = e.getBoundingClientRect(), d = Math.abs((r.left + r.right) / 2 - mid); return d < b2[1] ? [e.textContent, d] : b2; }, ['', 1e9]); return { n: kids.length, on: on ? on.textContent : '', near: near[0], off: Math.round(near[1]) }; }); })"""
 JPEG = base64.b64decode("/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAAMCAgICAgMCAgIDAwMDBAYEBAQEBAgGBgUGCQgKCgkICQkKDA8MCgsOCwkJDRENDg8QEBEQCgwSExIQEw8QEBD/yQALCAABAAEBAREA/8wABgAQEAX/2gAIAQEAAD8A0s8g/9k=")
 TYPE_AT = """i => { const ps = [...document.querySelectorAll('#editor > p')].filter(p => p.textContent.trim().length > 40), p = ps[i]; p.scrollIntoView({ block: 'center' }); const r = document.createRange(); r.selectNodeContents(p); r.collapse(false); const s = getSelection(); s.removeAllRanges(); s.addRange(r); document.querySelector('#editor').focus(); }"""
 ok = True
@@ -97,7 +100,7 @@ async def main():
       print("   ", tag, "hint:", hint, sec)
       check(f"{tag} the hint offers Scripture Presenter", "John 2:5-8" in hint and "Presenter" in hint)
       check(f"{tag} #john 2:5-8 becomes a Scripture Presenter section from the file", sec and sec["kicker"] == "Scripture Presenter" and sec["ref"] == "John 2:5-8" and sec["pres"] == "1" and sec["vn"] == "5+6+7+8" and "your Bible file" in sec["foot"] and not sec["left"])
-      check(f"{tag} with scrolling slides marked for the presenter", sec and sec["slides"] == [["context", "John", "2:5+2:6"], ["context", "John", "2:7+2:8"]])
+      check(f"{tag} with scrolling slides, one verse to a slide, marked for the presenter", sec and sec["slides"] == [["context", "John", "2:5"], ["context", "John", "2:6"], ["context", "John", "2:7"], ["context", "John", "2:8"]])
       # a second one further on, in the same book
       await page.evaluate(TYPE_AT, 4); await page.keyboard.press("Enter"); await page.keyboard.type("#john 4:150"); await page.keyboard.press("Enter"); await page.wait_for_timeout(800)
       n2 = await page.evaluate("document.querySelectorAll('#editor .pb-scripture').length")
@@ -109,22 +112,27 @@ async def main():
       for _ in range(60):
         if await page.evaluate("+document.querySelector('#cur-slide').dataset.idx") >= idx[0]: break
         await page.evaluate("document.querySelector('#btn-next').click()"); await page.wait_for_timeout(60)
-      await page.wait_for_timeout(120); t0 = await page.evaluate(STAGE); await page.screenshot(path=str(OUT / f"presenter_run_{tag}.png"))
-      await page.wait_for_timeout(700); t1 = await page.evaluate(STAGE)
-      await page.wait_for_timeout(4300); t2 = await page.evaluate(STAGE)
+      await page.wait_for_timeout(120); t0 = await page.evaluate(STAGE); n0 = await page.evaluate(NAV, "#cur-slide .slide"); await page.screenshot(path=str(OUT / f"presenter_run_{tag}.png"))
+      await page.wait_for_timeout(700); t1 = await page.evaluate(STAGE); n1 = await page.evaluate(NAV, "#cur-slide .slide")
+      await page.wait_for_timeout(4300); t2 = await page.evaluate(STAGE); n2b = await page.evaluate(NAV, "#cur-slide .slide")
+      print("   ", tag, "bar", n0, n1, n2b)
+      check(f"{tag} the bar holds all 66 books and this book's 21 chapters", n0 and n0[0]["n"] == 66 and n0[1]["n"] == 21)
+      check(f"{tag} it starts back at Genesis with nothing marked, and travels through the books", n0[0]["on"] == "" and n0[0]["near"] not in ("John",) and n1[0]["near"] != n0[0]["near"])
+      check(f"{tag} and rests with John and chapter 2 marked in the middle", n2b[0]["on"] == "John" and n2b[0]["near"] == "John" and n2b[0]["off"] <= 2 and n2b[1]["on"] == "2" and n2b[1]["near"] == "2" and n2b[1]["off"] <= 2)
       print("   ", tag, "run", t0, t1, t2)
       check(f"{tag} it starts at the beginning of the book, nothing lit yet", t0 and t0["first"] == "1:1" and t0["run"] and t0["run"]["key"] == "1:1" and t0["on"] == "" and t0["moving"] and t0["near"].startswith("1:"))
       check(f"{tag} runs through the book", t1 and t1["moving"] and t1["near"] != t0["near"])
-      check(f"{tag} and comes to rest on the verses, at full strength", t2 and not t2["moving"] and t2["on"] == "2:5,2:6" and abs(t2["off"]) < 0.02)
+      check(f"{tag} and comes to rest on the verses, at full strength", t2 and not t2["moving"] and t2["on"] == "2:5" and abs(t2["off"]) < 0.02)
       await page.screenshot(path=str(OUT / f"presenter_rest_{tag}.png"))
       # the next slide of the passage scrolls as scrolling slides do
       await page.evaluate("document.querySelector('#btn-next').click()"); await page.wait_for_timeout(1500); t3 = await page.evaluate(STAGE)
-      check(f"{tag} the next slide of the passage scrolls on {t3 and t3['on']}", t3 and t3["on"] == "2:7,2:8" and abs(t3["off"]) < 0.02 and not t3["run"])
+      check(f"{tag} the next slide of the passage scrolls on {t3 and t3['on']}", t3 and t3["on"] == "2:6" and abs(t3["off"]) < 0.02 and not t3["run"])
       # the second passage starts from where the sermon last was in the book, and a long way is shortened
       for _ in range(60):
-        if await page.evaluate("+document.querySelector('#cur-slide').dataset.idx") >= idx[2]: break
+        if await page.evaluate("+document.querySelector('#cur-slide').dataset.idx") >= idx[4]: break
         await page.evaluate("document.querySelector('#btn-next').click()"); await page.wait_for_timeout(60)
-      await page.wait_for_timeout(100); u0 = await page.evaluate(STAGE); await page.wait_for_timeout(5200); u1 = await page.evaluate(STAGE)
+      await page.wait_for_timeout(100); u0 = await page.evaluate(STAGE); m0 = await page.evaluate(NAV, "#cur-slide .slide"); await page.wait_for_timeout(5200); u1 = await page.evaluate(STAGE); m1 = await page.evaluate(NAV, "#cur-slide .slide")
+      check(f"{tag} within the book the books stay put and the chapters travel from 2 to 4 {m0[1]} {m1[1]}", m0[0]["on"] == "John" and m0[1]["on"] == "" and m0[1]["near"] in ("2", "3") and m1[1]["on"] == "4" and m1[1]["off"] <= 2)
       print("   ", tag, "second", u0, u1)
       check(f"{tag} the second passage starts from the last one shown", u0 and u0["run"] and u0["run"]["key"] == "2:8" and u0["first"] == "2:8")
       check(f"{tag} a long way is shown as its start and its end", u0 and u0["n"] < 160)
@@ -136,7 +144,7 @@ async def main():
       check(f"{tag} no page errors {errs}", not errs)
       await ctx.close()
     # the live viewer: the same run
-    state = { "live": True, "title": "T", "cur": 0, "count": 4, "hashes": ["a", "b", "c", "d"], "dyn": [1, 2, 3], "ver": 1 }
+    state = { "live": True, "title": "T", "cur": 0, "count": 4, "hashes": ["a", "b", "c", "d"], "dyn": [1, 2, 3], "ver": 1 }; sent = [sent[0], sent[1], sent[4]]
     ctx = await b.new_context(viewport={"width": 1280, "height": 720}); page = await ctx.new_page(); errs = []; page.on("pageerror", lambda e: errs.append(str(e)))
     async def vr(r):
       u = r.request.url
@@ -152,14 +160,16 @@ async def main():
         await page.wait_for_timeout(40)
         if await page.evaluate("last && last.cur") == i and await page.evaluate("!document.querySelector('#dy').hidden"): break
     await page.goto("https://live.test/v/abcdefgh"); await page.wait_for_timeout(2200)
-    await show(1); await page.wait_for_timeout(120); v0 = await page.evaluate(VSTATE); await page.screenshot(path=str(OUT / "presenter_viewer_run.png"))
-    await page.wait_for_timeout(600); v1 = await page.evaluate(VSTATE); await page.wait_for_timeout(4200); v2 = await page.evaluate(VSTATE)
+    await show(1); await page.wait_for_timeout(120); v0 = await page.evaluate(VSTATE); w0 = await page.evaluate(NAV, "#dy .sl"); await page.screenshot(path=str(OUT / "presenter_viewer_run.png"))
+    await page.wait_for_timeout(600); v1 = await page.evaluate(VSTATE); await page.wait_for_timeout(4200); v2 = await page.evaluate(VSTATE); w2 = await page.evaluate(NAV, "#dy .sl"); await page.screenshot(path=str(OUT / "presenter_viewer_rest.png"))
+    print("    viewer bar", w0, w2)
+    check("viewer: the bar travels from Genesis and rests on John, chapter 2", w0 and w0[0]["n"] == 66 and w0[0]["on"] == "" and w0[0]["near"] != "John" and w2[0]["on"] == "John" and w2[0]["off"] <= 2 and w2[1]["on"] == "2" and w2[1]["off"] <= 2)
     print("    viewer", v0, v1, v2)
     check("viewer: starts at the beginning of the book, nothing lit", v0 and v0["on"] == "" and v0["near"].startswith("1:"))
     check("viewer: runs through the book", v1 and v1["near"] != v0["near"])
-    check("viewer: rests on the verses", v2 and v2["on"] == "2:5,2:6" and abs(v2["off"]) < 0.02)
+    check("viewer: rests on the verses", v2 and v2["on"] == "2:5" and abs(v2["off"]) < 0.02)
     await show(2); await page.wait_for_timeout(1500); v3 = await page.evaluate(VSTATE)
-    check("viewer: the next slide scrolls on", v3 and v3["on"] == "2:7,2:8" and abs(v3["off"]) < 0.02)
+    check("viewer: the next slide scrolls on", v3 and v3["on"] == "2:6" and abs(v3["off"]) < 0.02)
     check(f"viewer: no page errors {errs}", not errs)
     await ctx.close()
   print("ALL OK" if ok else "FAILED")

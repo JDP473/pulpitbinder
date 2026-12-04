@@ -208,6 +208,16 @@ main{padding-block:18px 40px}
 .slide.made .ctx-col.anim{transition:transform .9s cubic-bezier(.3,.1,.2,1)}
 .slide.made .ctx-col.anim .cu{transition:opacity .9s ease}
 .slide.made .ctx-col.lit .cu{transition:opacity .7s ease}
+/* Scripture Presenter: along the top, the books of the Bible with this one in the middle, and under them its chapters */
+.slide.made .pr-nav{position:absolute;left:0;right:0;top:1.6cqw;z-index:2;display:flex;flex-direction:column;gap:.7cqw;pointer-events:none}
+.slide.made .pr-row{position:relative;overflow:hidden;height:2.3cqw;-webkit-mask-image:linear-gradient(to right,transparent,#000 22%,#000 78%,transparent);mask-image:linear-gradient(to right,transparent,#000 22%,#000 78%,transparent)}
+.slide.made .pr-row.pr-chs{height:2cqw}
+.slide.made .pr-strip{display:inline-flex;align-items:center;height:100%;white-space:nowrap;will-change:transform}
+.slide.made .pr-strip span{font:600 1.45cqw/1 var(--f-ui);letter-spacing:.1em;text-transform:uppercase;padding:0 1.3cqw;opacity:.42;transition:opacity .4s,color .4s}
+.slide.made .pr-chs .pr-strip span{font-size:1.2cqw;letter-spacing:.02em;padding:0;width:3.2cqw;text-align:center;opacity:.36}
+.slide.made .pr-strip span.on{opacity:1;color:var(--pr-acc)}
+.slide.made .pr-row::after{content:"";position:absolute;left:50%;bottom:0;width:2.6cqw;margin-left:-1.3cqw;height:.22cqw;border-radius:.2cqw;background:var(--pr-acc);opacity:.9}
+.slide.made .mk.mk-ctx.has-nav{-webkit-mask-image:linear-gradient(to bottom,transparent 15%,#000 28%,#000 78%,transparent 90%);mask-image:linear-gradient(to bottom,transparent 15%,#000 28%,#000 78%,transparent 90%)}
 .slide.made .mk-ref.ctx-ref{position:absolute;right:8cqw;bottom:5cqw;z-index:1}
 .slide.made mark{color:#1b1f27;border-radius:.4cqw;padding:0 .35cqw;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .slide.made mark.hl-yellow{background:#fff0a6}.slide.made mark.hl-green{background:#d4f2d0}.slide.made mark.hl-blue{background:#d6e6ff}.slide.made mark.hl-pink{background:#fbd9e8}
@@ -2610,7 +2620,7 @@ function renderSlide(idx, { small = false } = {}) {
   if (!s) return el("div", { class: "slide none", text: S.slides.length ? "No slide" : "No slides loaded" });
   const box = el("div", { class: "slide", role: "img", "aria-label": `Slide ${idx + 1}: ${s.title || "untitled"}` });
   box.style.aspectRatio = String(S.aspect || 16 / 9);
-  if (s.made) renderMade(box, s, secTagFor(idx), presenterColumn(s, idx));
+  if (s.made) renderMade(box, s, secTagFor(idx), presenterColumn(s, idx), presenterNav(s, idx));
   else if (s.exact) { box.classList.add("exact"); box.append(el("img", { class: "full", src: blobURL(s.exact), alt: "" })); }
   else if (s.model) { box.classList.add("drawn"); drawModel(box, s.model); }
   else {
@@ -3981,6 +3991,7 @@ function updatePresent(scroll = true) {
     const was = ctxLeaving(holder.firstElementChild), now = cachedSlide(si, "cur");
     holder.replaceChildren(now); holder.dataset.idx = String(si); holder.dataset.deck = deckKey();
     if (now._run && !(was && now._ctx && was.g === now._ctx.g)) ctxRunIn(now); else ctxScroll(now, was);
+    if (now._nav) navGo(now, now._run ? runSecs(now._run.n) : 2.2);
   }
   warmSlides(si);
   let nk = -1;
@@ -4128,7 +4139,7 @@ async function liveCall(tool, args) {
 const liveSig = i => {
   const sl = S.slides[i]; if (!sl) return "";
   const str = JSON.stringify(sl, (k, v) => v instanceof Blob ? "blob:" + v.size + ":" + v.type : v);
-  const sec = secTagFor(i), tag = (sec ? "|" + sec.pos + "|" + sec.text : "") + (liveDyn(i) ? "|dyn2" + (S.slides[i].pr ? JSON.stringify((liveDyn(i).run || {})) + (bibleSrc ? "b" : "") : "") : "") + "|4k";   // the last part changes when the pictures themselves should be sent again
+  const sec = secTagFor(i), tag = (sec ? "|" + sec.pos + "|" + sec.text : "") + (liveDyn(i) ? "|dyn3" + (S.slides[i].pr ? JSON.stringify(presenterNav(S.slides[i], i)) : "") + (S.slides[i].pr ? JSON.stringify((liveDyn(i).run || {})) + (bibleSrc ? "b" : "") : "") : "") + "|4k";   // the last part changes when the pictures themselves should be sent again
   return keyOf(str + "|" + (S.aspect || "") + tag) + keyOf(str.slice(0, 997)).slice(-3) + "x" + str.length.toString(36);
 };
 /* A passage slide in context also goes to the live view as its words and colors, so the viewer can draw it and scroll from
@@ -4137,7 +4148,8 @@ function liveDyn(i) {
   const s = S.slides[i]; if (!s || s.made !== "scripture" || s.look !== "context" || !s.ctx || !s.ctx.f || !s.ctx.f.length) return null;
   const th = s.theme || { bg: "#1c2433", fg: "#f3f1ea", accent: "#e2b55e" }, u = x => ({ k: x.k, h: madeTextHtml(x.t) });
   const pc = presenterColumn(s, i), B = (pc && pc.b) || null, A = (pc && pc.a) || null;
-  const near = n => ({ run: pc && pc.run ? { key: pc.run.key, secs: runSecs(pc.run.n) } : undefined, kind: "ctx", g: (s.sc ? s.sc.id : s.ref) + "|" + (s.ver || ""), aspect: S.aspect || 16 / 9, bg: themeBg(th), fg: th.fg, accent: th.accent, family: FONTS[th.body] ? th.body : "Literata", size: s.ctx.size || 4,
+  const nv = presenterNav(s, i), nav = nv ? { first: nv.first, secs: pc && pc.run ? runSecs(pc.run.n) : 2.2, rows: [{ items: BIBLE.map(b => b.name), at: nv.bi, from: nv.fromBi }, { items: Array.from({ length: nv.n }, (_, k) => String(k + 1)), at: nv.ch - 1, from: nv.fromCh - 1 }] } : undefined;
+  const near = n => ({ nav, run: pc && pc.run ? { key: pc.run.key, secs: runSecs(pc.run.n) } : undefined, kind: "ctx", g: (s.sc ? s.sc.id : s.ref) + "|" + (s.ver || ""), aspect: S.aspect || 16 / 9, bg: themeBg(th), fg: th.fg, accent: th.accent, family: FONTS[th.body] ? th.body : "Literata", size: s.ctx.size || 4,
     b: B ? B.map(u) : (s.ctx.b || []).slice(-n).map(u), f: s.ctx.f.map(u), a: A ? A.map(u) : (s.ctx.a || []).slice(0, n).map(u), ref: s.ref ? (s.ver ? `${s.ref} · ${s.ver}` : s.ref) : "", sec: secTagFor(i) });
   const all = near(SC_CTX_N); return JSON.stringify(all).length < 90000 ? all : near(8);   // the whole section, so the viewer can scroll between any two slides; a very long one sends the verses near the screen
 }
@@ -6169,6 +6181,37 @@ function presenterColumn(s, idx) {
   return { b: b.map(bkUnit), f: s.ctx.f, a: af.map(bkUnit), run };
 }
 const runSecs = n => Math.max(1.6, Math.min(4.2, 1.4 + (n || 0) * 0.022));
+/* the bar along the top of a presenter slide: where this passage is among the books and among its book's chapters, and, for the
+   first slide of a passage, where the sermon is coming from (the last passage it showed, or Genesis), to travel from */
+const BIBLE_CH = [50,40,27,36,34,24,21,4,31,24,22,25,29,36,10,13,10,42,150,31,12,8,66,52,5,48,12,14,3,9,1,4,7,3,3,3,2,14,4,28,16,24,21,28,16,16,13,6,6,4,4,5,3,6,4,3,1,13,5,5,3,5,1,1,1,22];
+function presenterNav(s, idx) {
+  if (!s || !s.pr || !s.ctx || !s.ctx.f || !s.ctx.f.length) return null; const bi = bibleBook(s.pr.book + " 1"); if (bi < 0) return null;
+  const chOf = k => +String(k).split(":")[0] || 1, lastCh = x => chOf(x.ctx.f[x.ctx.f.length - 1].k), ch = chOf(s.ctx.f[0].k);
+  const nav = { bi, ch, n: Math.max(BIBLE_CH[bi] || 1, ch), fromBi: bi, fromCh: ch, first: false }; if (idx == null) return nav;
+  const prev = idx > 0 ? S.slides[idx - 1] : null;
+  if (prev && prev.look === "context" && prev.ctx && prev.ctx.f && prev.sc && s.sc && prev.sc.id === s.sc.id) { nav.fromCh = lastCh(prev); return nav; }
+  nav.first = true; nav.fromBi = 0; nav.fromCh = 1;
+  for (let k = idx - 1; k >= 0; k--) { const p = S.slides[k]; if (p && p.pr && p.ctx && p.ctx.f && p.ctx.f.length) { const pb = bibleBook(p.pr.book + " 1"); if (pb >= 0) { nav.fromBi = pb; nav.fromCh = pb === bi ? lastCh(p) : 1; } break; } }
+  return nav;
+}
+function navEl(nav, th) {
+  const strip = (items, cls) => { const st = el("div", { class: "pr-strip" }); items.forEach(t => st.append(el("span", { text: t }))); return el("div", { class: "pr-row " + cls }, st); };
+  const n = el("div", { class: "pr-nav", "aria-hidden": "true" }, strip(BIBLE.map(b => b.name), "pr-books"), strip(Array.from({ length: nav.n }, (_, i) => String(i + 1)), "pr-chs"));
+  n.style.setProperty("--pr-acc", th.accent || "#e2b55e"); return n;
+}
+const navRows = box => { const n = box.querySelector(".pr-nav"); return n ? [...n.querySelectorAll(".pr-strip")] : []; };
+function navX(box, st, i) { const it = st.children[Math.max(0, Math.min(st.children.length - 1, i))], w = box.getBoundingClientRect().width; return it && w ? `translateX(${((w / 2 - (it.offsetLeft + it.offsetWidth / 2)) / w * 100).toFixed(3)}cqw)` : ""; }
+function navMark(st, i) { [...st.children].forEach((e, k) => e.classList.toggle("on", k === i)); }
+function navPlace(box) { const nav = box._nav, rows = navRows(box); if (!nav || rows.length < 2 || box._navAnim) return; [[rows[0], nav.bi], [rows[1], nav.ch - 1]].forEach(([st, i]) => { st.style.transform = navX(box, st, i); navMark(st, i); }); }
+function navGo(box, secs) {   // the bar travels from where the sermon was to where this slide is: through the books for a new passage, along the chapters within one
+  const nav = box && box._nav, rows = navRows(box || document.body); if (!nav || rows.length < 2 || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const moves = [[rows[0], nav.fromBi, nav.bi, secs * 0.8], [rows[1], nav.fromCh - 1, nav.ch - 1, nav.first ? secs * 0.9 : 0.9]].filter(m => m[1] !== m[2]); if (!moves.length) return;
+  clearTimeout(box._navT); box._navAnim = true; let longest = 0;
+  moves.forEach(([st, a]) => { st.style.transition = "none"; st.style.transform = navX(box, st, a); navMark(st, -1); });
+  void box.offsetHeight;
+  moves.forEach(([st, a, z, d]) => { st.style.transition = `transform ${d}s cubic-bezier(.3,.7,.2,1)`; st.style.transform = navX(box, st, z); longest = Math.max(longest, d); setTimeout(() => navMark(st, z), d * 780); });
+  box._navT = setTimeout(() => { moves.forEach(([st]) => { st.style.transition = ""; }); box._navAnim = false; navPlace(box); }, longest * 1000 + 200);
+}
 function ctxRunIn(box) {   // from where the run starts, fast, slowing to rest on the verses, which come up to full strength as it arrives
   if (!box || !box._run || !box._ctx || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const col = box.querySelector(".ctx-col"), kids = [...col.children], on = new Set(box._ctx.keys), y0 = ctxY(box, [box._run.key]), y1 = ctxY(box, box._ctx.keys); if (!y0 || !y1 || y0 === y1) return;
@@ -6264,7 +6307,11 @@ document.addEventListener("click", e => {
   }
   else if (act === "slides") { if (ed.contains(box)) makeScriptureSlides(id); }
   else if (act === "copy") { if (ed.contains(box)) copyScripture(src); }
-  else if (act === "remove") { if (!ed.contains(box)) return; snapshot(); src.remove(); onEdit(true); toast("Scripture section removed. Undo brings it back."); }
+  else if (act === "remove") {   // the section goes, and the slides made from it go with it
+    if (!ed.contains(box)) return; snapshot(); const n = dropSectionSlides(id, false); if (scSlidesOpen === id) scSlidesOpen = null; src.remove();
+    if (n) deckEdited(); else onEdit(true);
+    toast(n ? `Scripture section removed, with its ${n === 1 ? "slide" : n + " slides"}. Undo brings ${n === 1 ? "both" : "them all"} back.` : "Scripture section removed. Undo brings it back.");
+  }
   else if (act === "ref") {
     if (!ed.contains(box)) return;
     const inp = el("input", { type: "text", class: "pb-sc-refin", value: d.ref, "aria-label": "Scripture reference" });
@@ -7066,7 +7113,7 @@ function ctxAt(box, keys) {   // how far down the column sits, in hundredths of 
 }
 const ctxT = n => `translateY(${n.toFixed(3)}cqw)`;
 function ctxY(box, keys) { const n = ctxAt(box, keys); return n == null ? null : ctxT(n); }
-function ctxLayout(box) { if (box._ctxAnim) return; const y = ctxY(box); if (y) box.querySelector(".ctx-col").style.transform = y; }
+function ctxLayout(box) { navPlace(box); if (box._ctxAnim) return; const y = ctxY(box); if (y) box.querySelector(".ctx-col").style.transform = y; }
 /* The slide leaving the screen: its passage, its verses, and how far it still was from rest if it was caught mid-scroll,
    so the next slide picks up from where the eye is and does not jump to where the last one was headed. */
 function ctxLeaving(box) {
@@ -7093,7 +7140,7 @@ function secTagFor(i) {
   for (let k = i - 1; k >= 0; k--) { const p = S.slides[k]; if (p && p.made === "title" && !p.hidden) { const text = p.section ? secTagText(p.title) : ""; return text ? { text, pos } : null; } }
   return null;
 }
-function renderMade(box, s, sec, pres) {
+function renderMade(box, s, sec, pres, nav) {
   const th = s.theme || { bg: "#1c2433", fg: "#f3f1ea", accent: "#e2b55e" };
   box.classList.add("made", "made-" + s.made); box.style.background = themeBg(th); box.style.color = th.fg; box.style.setProperty("--mk-bg", th.bg);
   if (th.head) box.style.setProperty("--mk-head", fontStack(th.head)); if (th.body) box.style.setProperty("--mk-body", fontStack(th.body));
@@ -7154,6 +7201,7 @@ function renderMade(box, s, sec, pres) {
         const unit = (u, on) => { const d = el("div", { class: "cu" + (on ? " on" : ""), "data-k": u.k }); d.innerHTML = madeTextHtml(u.t); d.querySelectorAll(".vn").forEach(v => { v.style.color = th.accent; }); col.append(d); };
         ((pres && pres.b) || s.ctx.b || []).forEach(u => unit(u)); s.ctx.f.forEach(u => unit(u, true)); ((pres && pres.a) || s.ctx.a || []).forEach(u => unit(u));
         if (pres && pres.run) box._run = pres.run;
+        if (nav) { box._nav = nav; box.append(navEl(nav, th)); wrap.classList.add("has-nav"); }
         wrap.classList.add("mk-ctx"); wrap.append(col);
         if (s.ref) { const r = el("div", { class: "mk-ref ctx-ref", text: s.ver ? `${s.ref} · ${s.ver}` : s.ref }); r.style.color = th.accent; box.append(r); }
         box._ctx = { g: (s.sc ? s.sc.id : s.ref) + "|" + (s.ver || ""), keys: s.ctx.f.map(u => u.k) };
@@ -7841,7 +7889,7 @@ function autoScSlides(id) {
   const d = readSc(e); if (!d.texts[d.ver]) return;
   scAuto.delete(id);
   if (S.slides.some(s => s.sc && s.sc.id === id)) return;
-  const out = passageSlides(d, 2, deckTheme(), d.pres ? "context" : ""); if (!out.length) return;
+  const out = passageSlides(d, d.pres ? 1 : 2, deckTheme(), d.pres ? "context" : ""); if (!out.length) return;   // Scripture Presenter: one verse to a slide
   insertMadeSlides(e, out, { from: d.ref });
 }
 

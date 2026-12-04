@@ -184,6 +184,14 @@ img{position:fixed;inset:0;width:100%;height:100%;object-fit:contain;display:blo
 .col{position:absolute;left:8cqw;right:8cqw;top:0;display:flex;flex-direction:column;gap:.5em;line-height:1.38;text-wrap:pretty}
 .cu{opacity:.36}.cu.on{opacity:1}
 .col.anim{transition:transform .9s cubic-bezier(.3,.1,.2,1)}.col.anim .cu{transition:opacity .9s ease}.col.lit .cu{transition:opacity .7s ease}
+.nav{position:absolute;left:0;right:0;top:1.6cqw;z-index:2;display:flex;flex-direction:column;gap:.7cqw}
+.row{position:relative;overflow:hidden;height:2.3cqw;-webkit-mask-image:linear-gradient(to right,transparent,#000 22%,#000 78%,transparent);mask-image:linear-gradient(to right,transparent,#000 22%,#000 78%,transparent)}
+.row.r1{height:2cqw}.strip{display:inline-flex;align-items:center;height:100%;white-space:nowrap;will-change:transform}
+.strip span{font:600 1.45cqw/1 "Schibsted Grotesk",system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;padding:0 1.3cqw;opacity:.42;transition:opacity .4s,color .4s}
+.r1 .strip span{font-size:1.2cqw;letter-spacing:.02em;padding:0;width:3.2cqw;text-align:center;opacity:.36}
+.strip span.on{opacity:1;color:var(--acc)}
+.row::after{content:"";position:absolute;left:50%;bottom:0;width:2.6cqw;margin-left:-1.3cqw;height:.22cqw;border-radius:.2cqw;background:var(--acc);opacity:.9}
+.mk.hn{-webkit-mask-image:linear-gradient(to bottom,transparent 15%,#000 28%,#000 78%,transparent 90%);mask-image:linear-gradient(to bottom,transparent 15%,#000 28%,#000 78%,transparent 90%)}
 .vn{font:700 .52em/1 "Schibsted Grotesk",system-ui,sans-serif;vertical-align:.7em;margin:0 .18em 0 .05em}
 mark{color:#1b1f27;border-radius:.4cqw;padding:0 .35cqw;background:#fff0a6}mark.hl-green{background:#d4f2d0}mark.hl-blue{background:#d6e6ff}mark.hl-pink{background:#fbd9e8}
 .ref{position:absolute;right:8cqw;bottom:5cqw;font:700 2.3cqw/1 "Schibsted Grotesk",system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase}
@@ -219,8 +227,14 @@ function build(d){
   wrap.append(col);box.append(wrap);
   if(d.ref){const r=mk("div","ref");r.textContent=String(d.ref).slice(0,80);r.style.color=acc;box.append(r)}
   if(d.sec&&d.sec.text){const s=mk("div","sec p-"+(/^[a-z]{1,8}$/.test(d.sec.pos||"")?d.sec.pos:"right"));s.textContent=String(d.sec.text).slice(0,80);box.append(s)}
+  let nav=null;
+  if(d.nav&&Array.isArray(d.nav.rows)&&d.nav.rows.length===2){   // Scripture Presenter: the books along the top, and this book's chapters under them
+    const bar=mk("div","nav");bar.style.setProperty("--acc",acc);nav={first:!!d.nav.first,secs:Math.max(1,Math.min(5,+d.nav.secs||2.2)),rows:[]};
+    d.nav.rows.forEach((r,q)=>{const row=mk("div","row r"+q),st=mk("div","strip");(Array.isArray(r.items)?r.items:[]).slice(0,160).forEach(t=>{const sp=document.createElement("span");sp.textContent=String(t).slice(0,24);st.append(sp)});row.append(st);bar.append(row);nav.rows.push({st,at:r.at|0,from:r.from|0})});
+    box.append(bar);wrap.classList.add("hn");
+  }
   const run=d.run&&typeof d.run.key==="string"?{key:d.run.key.slice(0,12),secs:Math.max(1,Math.min(5,+d.run.secs||2.5))}:null;
-  return{box,col,keys,g:String(d.g||""),anim:false,run};
+  return{box,col,keys,g:String(d.g||""),anim:false,run,nav,navAnim:false};
 }
 function at(o,keys){
   const bb=o.box.getBoundingClientRect(),w=bb.width;if(!w)return null;const els=Array.from(o.col.children).filter(e=>keys.indexOf(e.dataset.k)>=0);if(!els.length)return null;
@@ -230,13 +244,23 @@ const tr=n=>"translateY("+n.toFixed(3)+"cqw)";
 function yOf(o,keys){const n=at(o,keys);return n==null?null:tr(n)}
 // a slide caught mid-scroll: how far it still was from rest, so the next one picks up from where the eye is
 function drift(o){if(!o.anim)return 0;const w=o.box.clientWidth,rest=at(o,o.keys);if(!w||rest==null)return 0;try{return new DOMMatrix(getComputedStyle(o.col).transform).m42/w*100-rest}catch(e){return 0}}
-function place(o){if(o.anim)return;const y=yOf(o,o.keys);if(y)o.col.style.transform=y}
+function navX(o,st,i){const it=st.children[Math.max(0,Math.min(st.children.length-1,i))],w=o.box.getBoundingClientRect().width;return it&&w?"translateX("+((w/2-(it.offsetLeft+it.offsetWidth/2))/w*100).toFixed(3)+"cqw)":""}
+function navMark(st,i){Array.from(st.children).forEach((e,k)=>e.classList.toggle("on",k===i))}
+function navPlace(o){if(!o.nav||o.navAnim)return;o.nav.rows.forEach(r=>{r.st.style.transform=navX(o,r.st,r.at);navMark(r.st,r.at)})}
+function navGo(o){
+  if(!o.nav)return;const mv=o.nav.rows.map((r,q)=>({r,d:q?(o.nav.first?o.nav.secs*.9:.9):o.nav.secs*.8})).filter(m=>m.r.from!==m.r.at);if(!mv.length)return;
+  o.navAnim=true;let longest=0;mv.forEach(m=>{m.r.st.style.transition="none";m.r.st.style.transform=navX(o,m.r.st,m.r.from);navMark(m.r.st,-1)});void o.box.offsetHeight;
+  mv.forEach(m=>{m.r.st.style.transition="transform "+m.d+"s cubic-bezier(.3,.7,.2,1)";m.r.st.style.transform=navX(o,m.r.st,m.r.at);longest=Math.max(longest,m.d);setTimeout(()=>navMark(m.r.st,m.r.at),m.d*780)});
+  setTimeout(()=>{mv.forEach(m=>{m.r.st.style.transition=""});o.navAnim=false;navPlace(o)},longest*1000+200);
+}
+function place(o){navPlace(o);if(o.anim)return;const y=yOf(o,o.keys);if(y)o.col.style.transform=y}
 function lit(o,keys){for(const e of o.col.children)e.classList.toggle("on",keys.indexOf(e.dataset.k)>=0)}
 function showDyn(key,d){
   if(now&&now.key===key)return;
   const was=now,dr=was?drift(was):0,o=build(d);o.key=key;now=o;dy.replaceChildren(o.box);dy.hidden=false;im.hidden=true;st.hidden=true;place(o);
   try{const ro=new ResizeObserver(()=>place(o));ro.observe(o.box);ro.observe(o.col)}catch(e){}
   if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  navGo(o);
   if(!was||was.g!==o.g){if(o.run)runIn(o);return}
   const a0=at(o,was.keys),y0=a0==null?null:tr(a0+dr),y1=yOf(o,o.keys);if(!y0||!y1||y0===y1)return;
   o.anim=true;o.col.style.transform=y0;lit(o,was.keys);void o.col.offsetHeight;

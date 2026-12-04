@@ -55,6 +55,13 @@ async def main():
       await page.screenshot(path=str(OUT / f"scmenu_empty_{tag}.png"))
       await page.evaluate("document.querySelector('#ed-toolbar [data-cmd=undo]').click()"); await page.wait_for_timeout(700)
       check(f"{tag} Undo brings them back, and the count with them", await page.evaluate(MINE) == ["plain"] * 4 and (await page.evaluate("document.querySelector('#editor .pb-sc-sl-btn').textContent")).startswith("Slides · 4"))
+      # the × on the section removes the section and its slides together, and Undo brings both back
+      nA = await page.evaluate("S.slides.length")
+      await page.click(SEC + " [data-act=remove]"); await page.wait_for_timeout(700)
+      gone = await page.evaluate("({ sec: document.querySelectorAll('#editor .pb-scripture').length, n: S.slides.length, orphans: S.slides.filter(s => s.sc).length })")
+      check(f"{tag} × removes the section and its four slides {gone}", gone == {"sec": 0, "n": nA - 4, "orphans": 0} and await page.evaluate(CUES))
+      await page.evaluate("document.querySelector('#ed-toolbar [data-cmd=undo]').click()"); await page.wait_for_timeout(700)
+      check(f"{tag} Undo brings the section and its slides back", await page.evaluate("document.querySelectorAll('#editor .pb-scripture').length") == 1 and await page.evaluate(MINE) == ["plain"] * 4 and await page.evaluate("S.slides.length") == nA)
       check(f"{tag} no sideways scroll", await page.evaluate("document.documentElement.scrollWidth") <= w)
       check(f"{tag} no page errors {errs}", not errs)
       await ctx.close()
