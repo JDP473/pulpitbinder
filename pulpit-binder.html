@@ -4028,7 +4028,7 @@ async function liveCall(tool, args) {
 const liveSig = i => {
   const sl = S.slides[i]; if (!sl) return "";
   const str = JSON.stringify(sl, (k, v) => v instanceof Blob ? "blob:" + v.size + ":" + v.type : v);
-  const sec = secTagFor(i), tag = (sec ? "|" + sec.pos + "|" + sec.text : "") + (liveDyn(i) ? "|dyn1" : "");
+  const sec = secTagFor(i), tag = (sec ? "|" + sec.pos + "|" + sec.text : "") + (liveDyn(i) ? "|dyn1" : "") + "|4k";   // the last part changes when the pictures themselves should be sent again
   return keyOf(str + "|" + (S.aspect || "") + tag) + keyOf(str.slice(0, 997)).slice(-3) + "x" + str.length.toString(36);
 };
 /* A passage slide in context also goes to the live view as its words and colors, so the viewer can draw it and scroll from
@@ -4077,11 +4077,17 @@ function copyable(box, i) {
   box.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); copySlidePic(i); } });
   return box;
 }
+const LIVE_WIDTHS = [3840, 2560, 1920];
 async function liveShot(i) {
-  const c = await slideCanvas(i);
-  let q = 0.85, d = c.toDataURL("image/jpeg", q);
-  while (d.length > 800000 && q > 0.35) { q -= 0.1; d = c.toDataURL("image/jpeg", q); }   // each call to the relay carries at most 1 MiB
-  return d.slice(d.indexOf(",") + 1);
+  // Drawn 3840 wide, so the picture is sharp on a 4K screen. Each call to the relay carries at most 1 MiB, so a slide
+  // too heavy at that size (a busy photograph) steps down in quality a little, then in size.
+  const cut = d => d.slice(d.indexOf(",") + 1); let d = "";
+  for (const w of LIVE_WIDTHS) {
+    const c = await slideCanvas(i, w), last = w === LIVE_WIDTHS[LIVE_WIDTHS.length - 1]; let q = 0.9; d = c.toDataURL("image/jpeg", q);
+    while (d.length > 800000 && q > (last ? 0.35 : 0.72)) { q -= 0.06; d = c.toDataURL("image/jpeg", q); }
+    if (d.length <= 800000) break;
+  }
+  return cut(d);
 }
 function liveRender() {
   const st = $("#lv-state"), on = lv.on;
