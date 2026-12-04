@@ -1,0 +1,145 @@
+"""Scripture Presenter: a Bible from a Markdown file, #references in the manuscript, and slides that run through the book to the verses."""
+import asyncio, pathlib, json, subprocess, tempfile, base64
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+from playwright.async_api import async_playwright
+HTML = open(ROOT / "pulpit-binder.html").read()
+assert HTML.count("setSideTab(sideTab);\n})();") == 1
+HTML = HTML.replace("setSideTab(sideTab);\n})();", "setSideTab(sideTab); Object.assign(window, { setView, openSettings, liveDyn, parseBibleMd, bibleFind, ctxLayout }); Object.defineProperty(window, 'S', { get: () => S }); Object.defineProperty(window, 'bibleSrc', { get: () => bibleSrc });\n})();")
+OUT = ROOT / "tests" / "out"; OUT.mkdir(exist_ok=True)
+with tempfile.TemporaryDirectory() as td:
+  (pathlib.Path(td) / "w.mjs").write_text(open(ROOT / "live" / "worker.js").read() + "\nexport { VIEWER };\n")
+  VIEWER = subprocess.run(["node", "-e", f"import({json.dumps(str(pathlib.Path(td) / 'w.mjs'))}).then(m => process.stdout.write(m.VIEWER))"], capture_output=True, text=True, check=True).stdout
+assert "\\" not in VIEWER and "${" not in VIEWER
+# a made-up Bible, not Bible text, in the layouts a Markdown Bible comes in
+def line(b, c, v): return f"Sample sentence {v} of {b} chapter {c}, set down plainly for the test."
+MD = ["# The Sample Bible", "", "Some front matter that is not a verse.", "", "# John", "", "## Chapter 1", ""]
+MD += [f"{v} {line('John', 1, v)}" for v in range(1, 31)]
+MD += ["", "## Chapter 2", "", "### A section title", ""]
+MD += [" ".join(f"**{v}** {line('John', 2, v)}" for v in range(1, 16)), "", " ".join(f"<sup>{v}</sup> {line('John', 2, v)}" for v in range(16, 31))]
+MD += ["", "## John 3", ""] + [f"{v}. {line('John', 3, v)}" for v in range(1, 31)]
+MD += ["", "## Chapter 4", ""] + [f"[{v}] {line('John', 4, v)}" for v in range(1, 201)]
+MD += ["", "# The First Epistle of John", ""] + [f"1 John 1:{v} {line('First John', 1, v)}" for v in range(1, 11)] + [f"1 John 2:{v} {line('First John', 2, v)}" for v in range(1, 6)]
+MD += ["", "# Jude", ""] + [f"{v} {line('Jude', 1, v)}" for v in range(1, 26)]
+BIBLE = "\n".join(MD)
+STAGE = """(() => { const box = document.querySelector('#cur-slide .slide'), col = box && box.querySelector('.ctx-col'); if (!col) return null;
+  const a = box.getBoundingClientRect(), mid = a.top + a.height / 2, kids = [...col.children], on = kids.filter(e => e.classList.contains('on'));
+  const near = kids.reduce((best, e) => { const r = e.getBoundingClientRect(), d = Math.abs((r.top + r.bottom) / 2 - mid); return d < best[1] ? [e.dataset.k, d] : best; }, ['', 1e9])[0];
+  const off = on.length ? ((on[0].getBoundingClientRect().top + on[on.length - 1].getBoundingClientRect().bottom) / 2 - mid) / a.height : null;
+  return { n: kids.length, first: kids[0].dataset.k, on: on.map(e => e.dataset.k).join(','), near, off: off == null ? null : Math.round(off * 1000) / 1000, run: box._run || null, moving: !!box._ctxAnim }; })()"""
+VSTATE = """(() => { const box = document.querySelector('#dy .sl'), col = box && box.querySelector('.col'); if (!col || document.querySelector('#dy').hidden) return null;
+  const a = box.getBoundingClientRect(), mid = a.top + a.height / 2, kids = [...col.children], on = kids.filter(e => e.classList.contains('on'));
+  const near = kids.reduce((best, e) => { const r = e.getBoundingClientRect(), d = Math.abs((r.top + r.bottom) / 2 - mid); return d < best[1] ? [e.dataset.k, d] : best; }, ['', 1e9])[0];
+  const off = on.length ? ((on[0].getBoundingClientRect().top + on[on.length - 1].getBoundingClientRect().bottom) / 2 - mid) / a.height : null;
+  return { n: kids.length, on: on.map(e => e.dataset.k).join(','), near, off: off == null ? null : Math.round(off * 1000) / 1000 }; })()"""
+JPEG = base64.b64decode("/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAAMCAgICAgMCAgIDAwMDBAYEBAQEBAgGBgUGCQgKCgkICQkKDA8MCgsOCwkJDRENDg8QEBEQCgwSExIQEw8QEBD/yQALCAABAAEBAREA/8wABgAQEAX/2gAIAQEAAD8A0s8g/9k=")
+TYPE_AT = """i => { const ps = [...document.querySelectorAll('#editor > p')].filter(p => p.textContent.trim().length > 40), p = ps[i]; p.scrollIntoView({ block: 'center' }); const r = document.createRange(); r.selectNodeContents(p); r.collapse(false); const s = getSelection(); s.removeAllRanges(); s.addRange(r); document.querySelector('#editor').focus(); }"""
+ok = True
+def check(label, cond):
+  global ok; ok = ok and bool(cond); print("ok  " if cond else "FAIL", label)
+async def main():
+  async with async_playwright() as p:
+    b = await p.chromium.launch(); sent = None
+    for w, h, scheme in [(1400, 850, "light"), (1400, 850, "dark"), (390, 780, "dark")]:
+      tag = f"{w}_{scheme}"
+      ctx = await b.new_context(viewport={"width": w, "height": h}, color_scheme=scheme); await ctx.add_init_script("window.claude = { use: async n => null };")
+      page = await ctx.new_page(); errs = []; page.on("pageerror", lambda e: errs.append(str(e)))
+      async def route(r):
+        if r.request.url.startswith("https://x.test/"): await r.fulfill(body="<!doctype html><html><head><meta charset=utf8><meta name=viewport content='width=device-width,initial-scale=1'><style>body{margin:0}[hidden]{display:none!important}</style></head><body>"+HTML+"</body></html>", content_type="text/html")
+        else: await r.abort()
+      await page.route("**/*", route)
+      await page.goto("https://x.test/#build"); await page.wait_for_timeout(1200)
+      # before a file is chosen, # says where to add one
+      await page.click("#sub-edit"); await page.wait_for_timeout(300)
+      await page.evaluate(TYPE_AT, 1); await page.keyboard.type(" #john 2:5-8"); await page.keyboard.press("Tab"); await page.wait_for_timeout(500)
+      check(f"{tag} with no Bible file, # asks for one and leaves the text", await page.evaluate("!document.querySelector('#editor .pb-scripture')") and "#john 2:5-8" in await page.evaluate("document.querySelector('#editor').textContent"))
+      for _ in range(12): await page.keyboard.press("Backspace")
+      # Settings: choose the file
+      await page.evaluate("openSettings()"); await page.wait_for_timeout(400)
+      await page.evaluate("document.querySelector('#set-tab-scripture') && document.querySelector('#set-tab-scripture').click()"); await page.wait_for_timeout(200)
+      await page.evaluate("document.querySelector('#set-bible').scrollIntoView({ block: 'center' })")
+      await page.set_input_files("#set-bible-file", files=[{"name": "sample-bible.md", "mimeType": "text/markdown", "buffer": BIBLE.encode()}]); await page.wait_for_timeout(800)
+      st = await page.evaluate("document.querySelector('#set-bible-status').textContent")
+      got = await page.evaluate("({ order: bibleSrc.order, n: bibleSrc.n, per: bibleSrc.order.map(b => bibleSrc.books[b].length), j2: bibleSrc.books['John'].filter(x => x[0] === 2).length, j4: bibleSrc.books['John'].filter(x => x[0] === 4).length, t: bibleSrc.books['John'][44], f: bibleSrc.books['1 John'][10] })")
+      print("   ", tag, st, got["order"], got["per"])
+      check(f"{tag} every layout of verse is read", got["order"] == ["John", "1 John", "Jude"] and got["per"] == [290, 15, 25] and got["j2"] == 30 and got["j4"] == 200 and got["t"] == [2, 15, line("John", 2, 15)] and got["f"][:2] == [2, 1])
+      check(f"{tag} Settings says what was read", "3 books" in st and "330 verses" in st and "sample-bible.md" in st)
+      await page.screenshot(path=str(OUT / f"presenter_settings_{tag}.png"))
+      finds = await page.evaluate("['John 2:5-8', 'John 3', 'John 1:29-2:2', 'Jude 1:20-21', '1 John 2:3', 'John 9:1', 'Mark 1:1'].map(r => { const h = bibleFind(r); return h ? h.list[h.a].slice(0, 2).join(':') + '-' + h.list[h.z].slice(0, 2).join(':') : null; })")
+      check(f"{tag} references are found {finds}", finds == ["2:5-2:8", "3:1-3:30", "1:29-2:2", "1:20-1:21", "2:3-2:3", None, None])
+      await page.evaluate("document.querySelector('#set-cancel').click()"); await page.wait_for_timeout(500)
+      await page.evaluate("setView('edit')"); await page.wait_for_timeout(400)
+      # #reference and Tab
+      await page.evaluate(TYPE_AT, 1); await page.keyboard.type(" #john 2:5-8"); await page.wait_for_timeout(300)
+      hint = await page.evaluate("document.querySelector('#sc-hint').hidden ? '' : document.querySelector('#sc-hint').textContent")
+      await page.keyboard.press("Tab"); await page.wait_for_timeout(800)
+      sec = await page.evaluate("(() => { const e = document.querySelector('#editor .pb-scripture'); if (!e) return null; const id = e.dataset.id; return { kicker: e.querySelector('.pb-sc-kicker').textContent, ref: e.dataset.ref, pres: e.dataset.pres, vn: [...e.querySelectorAll('.pb-sc-body .vn')].map(v => v.textContent).join('+'), foot: e.querySelector('.pb-sc-foot').textContent, left: document.querySelector('#editor').textContent.includes('#john'), slides: S.slides.filter(s => s.sc && s.sc.id === id).map(s => [s.look, s.pr && s.pr.book, s.ctx.f.map(u => u.k).join('+')]) }; })()")
+      print("   ", tag, "hint:", hint, sec)
+      check(f"{tag} the hint offers Scripture Presenter", "John 2:5-8" in hint and "Presenter" in hint)
+      check(f"{tag} #john 2:5-8 becomes a Scripture Presenter section from the file", sec and sec["kicker"] == "Scripture Presenter" and sec["ref"] == "John 2:5-8" and sec["pres"] == "1" and sec["vn"] == "5+6+7+8" and "your Bible file" in sec["foot"] and not sec["left"])
+      check(f"{tag} with scrolling slides marked for the presenter", sec and sec["slides"] == [["context", "John", "2:5+2:6"], ["context", "John", "2:7+2:8"]])
+      # a second one further on, in the same book
+      await page.evaluate(TYPE_AT, 4); await page.keyboard.press("Enter"); await page.keyboard.type("#john 4:150"); await page.keyboard.press("Enter"); await page.wait_for_timeout(800)
+      n2 = await page.evaluate("document.querySelectorAll('#editor .pb-scripture').length")
+      check(f"{tag} on a line of its own, Enter does it too", n2 == 2 and await page.evaluate("document.querySelectorAll('#editor .pb-scripture')[1].dataset.ref") == "John 4:150")
+      await page.evaluate("document.querySelector('#editor .pb-scripture').scrollIntoView({ block: 'center' })"); await page.screenshot(path=str(OUT / f"presenter_section_{tag}.png"))
+      idx = await page.evaluate("S.slides.map((s, i) => s.pr ? i : -1).filter(i => i >= 0)")
+      # Present: the first slide runs in from the start of the book
+      await page.evaluate("setView('present')"); await page.wait_for_timeout(800)
+      for _ in range(60):
+        if await page.evaluate("+document.querySelector('#cur-slide').dataset.idx") >= idx[0]: break
+        await page.evaluate("document.querySelector('#btn-next').click()"); await page.wait_for_timeout(60)
+      await page.wait_for_timeout(120); t0 = await page.evaluate(STAGE); await page.screenshot(path=str(OUT / f"presenter_run_{tag}.png"))
+      await page.wait_for_timeout(700); t1 = await page.evaluate(STAGE)
+      await page.wait_for_timeout(4300); t2 = await page.evaluate(STAGE)
+      print("   ", tag, "run", t0, t1, t2)
+      check(f"{tag} it starts at the beginning of the book, nothing lit yet", t0 and t0["first"] == "1:1" and t0["run"] and t0["run"]["key"] == "1:1" and t0["on"] == "" and t0["moving"] and t0["near"].startswith("1:"))
+      check(f"{tag} runs through the book", t1 and t1["moving"] and t1["near"] != t0["near"])
+      check(f"{tag} and comes to rest on the verses, at full strength", t2 and not t2["moving"] and t2["on"] == "2:5,2:6" and abs(t2["off"]) < 0.02)
+      await page.screenshot(path=str(OUT / f"presenter_rest_{tag}.png"))
+      # the next slide of the passage scrolls as scrolling slides do
+      await page.evaluate("document.querySelector('#btn-next').click()"); await page.wait_for_timeout(1500); t3 = await page.evaluate(STAGE)
+      check(f"{tag} the next slide of the passage scrolls on {t3 and t3['on']}", t3 and t3["on"] == "2:7,2:8" and abs(t3["off"]) < 0.02 and not t3["run"])
+      # the second passage starts from where the sermon last was in the book, and a long way is shortened
+      for _ in range(60):
+        if await page.evaluate("+document.querySelector('#cur-slide').dataset.idx") >= idx[2]: break
+        await page.evaluate("document.querySelector('#btn-next').click()"); await page.wait_for_timeout(60)
+      await page.wait_for_timeout(100); u0 = await page.evaluate(STAGE); await page.wait_for_timeout(5200); u1 = await page.evaluate(STAGE)
+      print("   ", tag, "second", u0, u1)
+      check(f"{tag} the second passage starts from the last one shown", u0 and u0["run"] and u0["run"]["key"] == "2:8" and u0["first"] == "2:8")
+      check(f"{tag} a long way is shown as its start and its end", u0 and u0["n"] < 160)
+      check(f"{tag} and it rests on its verse", u1 and u1["on"] == "4:150" and abs(u1["off"]) < 0.02 and not u1["moving"])
+      dyn = await page.evaluate("i => { const d = liveDyn(i); return d && { run: d.run, b: d.b.length, f: d.f.map(u => u.k), g: d.g, len: JSON.stringify(d).length }; }", idx[0])
+      check(f"{tag} the live view is sent the run {dyn}", dyn and dyn["run"] and dyn["run"]["key"] == "1:1" and dyn["b"] == 34 and dyn["len"] < 90000)
+      if sent is None: sent = await page.evaluate("ix => ix.map(i => liveDyn(i))", idx)
+      check(f"{tag} no sideways scroll", await page.evaluate("document.documentElement.scrollWidth") <= w)
+      check(f"{tag} no page errors {errs}", not errs)
+      await ctx.close()
+    # the live viewer: the same run
+    state = { "live": True, "title": "T", "cur": 0, "count": 4, "hashes": ["a", "b", "c", "d"], "dyn": [1, 2, 3], "ver": 1 }
+    ctx = await b.new_context(viewport={"width": 1280, "height": 720}); page = await ctx.new_page(); errs = []; page.on("pageerror", lambda e: errs.append(str(e)))
+    async def vr(r):
+      u = r.request.url
+      if u.endswith("/v/abcdefgh"): await r.fulfill(body=VIEWER, content_type="text/html")
+      elif "/state" in u: await r.fulfill(body=json.dumps(state), content_type="application/json")
+      elif "/data/" in u: await r.fulfill(body=json.dumps(sent[int(u.split("/data/")[1].split("?")[0]) - 1]), content_type="application/json")
+      elif "/img/" in u: await r.fulfill(body=JPEG, content_type="image/jpeg")
+      else: await r.abort()
+    await page.route("**/*", vr)
+    async def show(i):
+      state.update(cur=i, ver=state["ver"] + 1)
+      for _ in range(80):
+        await page.wait_for_timeout(40)
+        if await page.evaluate("last && last.cur") == i and await page.evaluate("!document.querySelector('#dy').hidden"): break
+    await page.goto("https://live.test/v/abcdefgh"); await page.wait_for_timeout(2200)
+    await show(1); await page.wait_for_timeout(120); v0 = await page.evaluate(VSTATE); await page.screenshot(path=str(OUT / "presenter_viewer_run.png"))
+    await page.wait_for_timeout(600); v1 = await page.evaluate(VSTATE); await page.wait_for_timeout(4200); v2 = await page.evaluate(VSTATE)
+    print("    viewer", v0, v1, v2)
+    check("viewer: starts at the beginning of the book, nothing lit", v0 and v0["on"] == "" and v0["near"].startswith("1:"))
+    check("viewer: runs through the book", v1 and v1["near"] != v0["near"])
+    check("viewer: rests on the verses", v2 and v2["on"] == "2:5,2:6" and abs(v2["off"]) < 0.02)
+    await show(2); await page.wait_for_timeout(1500); v3 = await page.evaluate(VSTATE)
+    check("viewer: the next slide scrolls on", v3 and v3["on"] == "2:7,2:8" and abs(v3["off"]) < 0.02)
+    check(f"viewer: no page errors {errs}", not errs)
+    await ctx.close()
+  print("ALL OK" if ok else "FAILED")
+asyncio.run(main())

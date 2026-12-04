@@ -207,6 +207,7 @@ main{padding-block:18px 40px}
 .slide.made .ctx-col .cu.on{opacity:1}
 .slide.made .ctx-col.anim{transition:transform .9s cubic-bezier(.3,.1,.2,1)}
 .slide.made .ctx-col.anim .cu{transition:opacity .9s ease}
+.slide.made .ctx-col.lit .cu{transition:opacity .7s ease}
 .slide.made .mk-ref.ctx-ref{position:absolute;right:8cqw;bottom:5cqw;z-index:1}
 .slide.made mark{color:#1b1f27;border-radius:.4cqw;padding:0 .35cqw;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .slide.made mark.hl-yellow{background:#fff0a6}.slide.made mark.hl-green{background:#d4f2d0}.slide.made mark.hl-blue{background:#d6e6ff}.slide.made mark.hl-pink{background:#fbd9e8}
@@ -2262,6 +2263,9 @@ body[data-view="dash"] #btn-del{display:flex}
       <fieldset class="field"><legend>Favorite translations</legend><span class="hint">These show as tabs along the top of every Scripture section, so you can switch the one that's displayed. Up to six.</span><div class="fav-list" id="set-favs"></div></fieldset>
       <div class="field"><span class="set-h">Where the text comes from</span><span class="hint" id="set-src-hint">Bible Gateway, through your Firecrawl connection in Claude. Each passage is saved inside the sermon once loaded, so it works offline at the pulpit.</span>
         <label class="fav" for="set-claude"><input type="checkbox" id="set-claude"> <span>If Bible Gateway can't be reached, let Claude fill in the text. It's marked so you can check the wording.</span></label></div>
+      <div class="field"><span class="set-h">Scripture Presenter</span><span class="hint">Choose a Bible as a Markdown file. Then, in Edit manuscript, type a reference with # in front of it, such as <code>#john 1:1-20</code>, and press Tab. The verses come from your file, with slides that run through the book to them when you present.</span>
+        <div id="set-bible"></div>
+        <span class="hint">Books as headings (<code># John</code>), chapters as headings (<code>## Chapter 3</code> or <code>## John 3</code>), and each verse starting with its number. Lines such as <code>John 3:16 …</code> are read too.</span></div>
     </div>
     <div class="set-pane" id="set-pane-services" role="tabpanel" aria-labelledby="set-tab-services" hidden>
       <span class="hint">These fill the Service list on every sermon. Give a service a day and time, and a new sermon starts on the next one, and choosing it on a sermon sets the time.</span>
@@ -2606,7 +2610,7 @@ function renderSlide(idx, { small = false } = {}) {
   if (!s) return el("div", { class: "slide none", text: S.slides.length ? "No slide" : "No slides loaded" });
   const box = el("div", { class: "slide", role: "img", "aria-label": `Slide ${idx + 1}: ${s.title || "untitled"}` });
   box.style.aspectRatio = String(S.aspect || 16 / 9);
-  if (s.made) renderMade(box, s, secTagFor(idx));
+  if (s.made) renderMade(box, s, secTagFor(idx), presenterColumn(s, idx));
   else if (s.exact) { box.classList.add("exact"); box.append(el("img", { class: "full", src: blobURL(s.exact), alt: "" })); }
   else if (s.model) { box.classList.add("drawn"); drawModel(box, s.model); }
   else {
@@ -3975,7 +3979,8 @@ function updatePresent(scroll = true) {
   const holder = $("#cur-slide");
   if (holder.dataset.idx !== String(si) || holder.dataset.deck !== deckKey()) {
     const was = ctxLeaving(holder.firstElementChild), now = cachedSlide(si, "cur");
-    holder.replaceChildren(now); holder.dataset.idx = String(si); holder.dataset.deck = deckKey(); ctxScroll(now, was);
+    holder.replaceChildren(now); holder.dataset.idx = String(si); holder.dataset.deck = deckKey();
+    if (now._run && !(was && now._ctx && was.g === now._ctx.g)) ctxRunIn(now); else ctxScroll(now, was);
   }
   warmSlides(si);
   let nk = -1;
@@ -4123,7 +4128,7 @@ async function liveCall(tool, args) {
 const liveSig = i => {
   const sl = S.slides[i]; if (!sl) return "";
   const str = JSON.stringify(sl, (k, v) => v instanceof Blob ? "blob:" + v.size + ":" + v.type : v);
-  const sec = secTagFor(i), tag = (sec ? "|" + sec.pos + "|" + sec.text : "") + (liveDyn(i) ? "|dyn2" : "") + "|4k";   // the last part changes when the pictures themselves should be sent again
+  const sec = secTagFor(i), tag = (sec ? "|" + sec.pos + "|" + sec.text : "") + (liveDyn(i) ? "|dyn2" + (S.slides[i].pr ? JSON.stringify((liveDyn(i).run || {})) + (bibleSrc ? "b" : "") : "") : "") + "|4k";   // the last part changes when the pictures themselves should be sent again
   return keyOf(str + "|" + (S.aspect || "") + tag) + keyOf(str.slice(0, 997)).slice(-3) + "x" + str.length.toString(36);
 };
 /* A passage slide in context also goes to the live view as its words and colors, so the viewer can draw it and scroll from
@@ -4131,8 +4136,9 @@ const liveSig = i => {
 function liveDyn(i) {
   const s = S.slides[i]; if (!s || s.made !== "scripture" || s.look !== "context" || !s.ctx || !s.ctx.f || !s.ctx.f.length) return null;
   const th = s.theme || { bg: "#1c2433", fg: "#f3f1ea", accent: "#e2b55e" }, u = x => ({ k: x.k, h: madeTextHtml(x.t) });
-  const near = n => ({ kind: "ctx", g: (s.sc ? s.sc.id : s.ref) + "|" + (s.ver || ""), aspect: S.aspect || 16 / 9, bg: themeBg(th), fg: th.fg, accent: th.accent, family: FONTS[th.body] ? th.body : "Literata", size: s.ctx.size || 4,
-    b: (s.ctx.b || []).slice(-n).map(u), f: s.ctx.f.map(u), a: (s.ctx.a || []).slice(0, n).map(u), ref: s.ref ? (s.ver ? `${s.ref} · ${s.ver}` : s.ref) : "", sec: secTagFor(i) });
+  const pc = presenterColumn(s, i), B = (pc && pc.b) || null, A = (pc && pc.a) || null;
+  const near = n => ({ run: pc && pc.run ? { key: pc.run.key, secs: runSecs(pc.run.n) } : undefined, kind: "ctx", g: (s.sc ? s.sc.id : s.ref) + "|" + (s.ver || ""), aspect: S.aspect || 16 / 9, bg: themeBg(th), fg: th.fg, accent: th.accent, family: FONTS[th.body] ? th.body : "Literata", size: s.ctx.size || 4,
+    b: B ? B.map(u) : (s.ctx.b || []).slice(-n).map(u), f: s.ctx.f.map(u), a: A ? A.map(u) : (s.ctx.a || []).slice(0, n).map(u), ref: s.ref ? (s.ver ? `${s.ref} · ${s.ver}` : s.ref) : "", sec: secTagFor(i) });
   const all = near(SC_CTX_N); return JSON.stringify(all).length < 90000 ? all : near(8);   // the whole section, so the viewer can scroll between any two slides; a very long one sends the verses near the screen
 }
 /* one slide drawn to a canvas, w pixels wide, as the projector shows it */
@@ -5627,7 +5633,7 @@ function normSettings(j, base) {
   const dp = typeof j.defPlace === "string" ? j.defPlace : base.defPlace;
   return { ...base, defVer: cleanVer(j.defVer) || base.defVer, favs: favs.length ? favs : base.favs, claudeFallback: j.claudeFallback !== false,
     services: services && services.length ? services : base.services, places, defPlace: places.find(p => sameName(p, dp)) || "",
-    speaker: typeof j.speaker === "string" ? cleanStr(j.speaker, 80) : base.speaker, wpm: cleanWpm(j.wpm) || base.wpm, aiTier: AI_TIERS[j.aiTier] ? j.aiTier : base.aiTier, imgService: AI_SERVICES[j.imgService] && AI_SERVICES[j.imgService].where === "here" && AI_SERVICES[j.imgService].kind === "image" ? j.imgService : base.imgService, brand: j.brand ? cleanBrand(j.brand, base.brand) : base.brand, secTag: SEC_TAGS[j.secTag] ? j.secTag : base.secTag || "right", updatedAt: +j.updatedAt || 0 };
+    speaker: typeof j.speaker === "string" ? cleanStr(j.speaker, 80) : base.speaker, wpm: cleanWpm(j.wpm) || base.wpm, aiTier: AI_TIERS[j.aiTier] ? j.aiTier : base.aiTier, imgService: AI_SERVICES[j.imgService] && AI_SERVICES[j.imgService].where === "here" && AI_SERVICES[j.imgService].kind === "image" ? j.imgService : base.imgService, brand: j.brand ? cleanBrand(j.brand, base.brand) : base.brand, bible: j.bible === null ? null : j.bible && typeof j.bible === "object" && j.bible.n ? { name: cleanStr(j.bible.name, 80), ver: cleanVer(j.bible.ver) || base.defVer, n: +j.bible.n || 0, books: +j.bible.books || 0, asset: /^[\w-]{1,80}$/.test(j.bible.asset || "") ? j.bible.asset : "" } : base.bible || null, secTag: SEC_TAGS[j.secTag] ? j.secTag : base.secTag || "right", updatedAt: +j.updatedAt || 0 };
 }
 try { const j = JSON.parse(localStorage.getItem("pb-settings") || "null"); if (j && typeof j === "object") settings = normSettings(j, settings); } catch {}
 const svcByName = n => settings.services.find(s => sameName(s.name, n));
@@ -5690,8 +5696,8 @@ function scFromPieces(ps) {
 function readSc(e) {
   let texts = {}; try { texts = JSON.parse(e.getAttribute("data-texts") || "{}") || {}; } catch {}
   const clean = {};
-  for (const [k, v] of Object.entries(texts)) if (cleanVer(k) && v && typeof v.t === "string" && v.t.length < 60000) clean[k] = { t: v.t, s: ["bg", "claude", "typed"].includes(v.s) ? v.s : "typed" };
-  return { id: (e.getAttribute("data-id") || "").replace(/[^\w-]/g, "").slice(0, 24) || uid(), ref: (e.getAttribute("data-ref") || "").slice(0, 80), ver: cleanVer(e.getAttribute("data-ver")) || settings.defVer, texts: clean, stack: cleanStack((() => { try { return JSON.parse(e.getAttribute("data-stack") || "null"); } catch { return null; } })()) };
+  for (const [k, v] of Object.entries(texts)) if (cleanVer(k) && v && typeof v.t === "string" && v.t.length < 60000) clean[k] = { t: v.t, s: ["bg", "claude", "typed", "md"].includes(v.s) ? v.s : "typed" };
+  return { pres: e.getAttribute("data-pres") === "1", id: (e.getAttribute("data-id") || "").replace(/[^\w-]/g, "").slice(0, 24) || uid(), ref: (e.getAttribute("data-ref") || "").slice(0, 80), ver: cleanVer(e.getAttribute("data-ver")) || settings.defVer, texts: clean, stack: cleanStack((() => { try { return JSON.parse(e.getAttribute("data-stack") || "null"); } catch { return null; } })()) };
 }
 const scBusy = new Map();   // "id|ver" -> "loading" | {err}
 function scInnerHtml(d) {
@@ -5706,14 +5712,15 @@ function scInnerHtml(d) {
   else body = `<p class="pb-sc-wait">${esc(d.ver)} text not loaded yet. <button type="button" class="pb-sc-btn" data-act="retry">Load it</button></p>`;
   const bg = `https://www.biblegateway.com/passage/?search=${encodeURIComponent(d.ref)}&version=${encodeURIComponent(d.ver)}`;
   const lg = logosLink(d.ref), lgA = lg ? ` <a href="${esc(lg)}" target="_blank" rel="noopener" title="Open this passage in Logos Bible Software">Open in Logos</a>` : "";
-  if (cur) foot = (cur.s === "claude" ? `<span class="pb-sc-warn">Filled in by Claude. Check the wording against your Bible.</span>` : cur.s === "typed" ? `<span>Pasted text</span>` : `<span>${esc(VER_NAME[d.ver] || d.ver)} · Bible Gateway</span>`) + ` <a href="${esc(bg)}" target="_blank" rel="noopener" title="Open on Bible Gateway">Open</a>${lgA}` + (cur.s !== "bg" ? ` <button type="button" class="pb-sc-btn" data-act="retry">Reload</button>` : "");
+  if (cur) foot = (cur.s === "claude" ? `<span class="pb-sc-warn">Filled in by Claude. Check the wording against your Bible.</span>` : cur.s === "md" ? `<span>From your Bible file</span>` : cur.s === "typed" ? `<span>Pasted text</span>` : `<span>${esc(VER_NAME[d.ver] || d.ver)} · Bible Gateway</span>`) + ` <a href="${esc(bg)}" target="_blank" rel="noopener" title="Open on Bible Gateway">Open</a>${lgA}` + (cur.s !== "bg" ? ` <button type="button" class="pb-sc-btn" data-act="retry">Reload</button>` : "");
   else foot = lgA.trim();
-  return `<div class="pb-sc-head"><span class="pb-sc-kicker">Scripture</span><button type="button" class="pb-sc-ref" data-act="ref" title="Change the reference">${esc(d.ref)}</button><span class="pb-sc-tabs">${tabs}</span><button type="button" class="pb-sc-mk pb-sc-stk-btn" data-act="stackmenu" aria-expanded="${stkOpen}" title="Show other translations stacked under the words you choose">Stack translations${nSel ? " · " + nSel : ""} ▾</button><button type="button" class="pb-sc-mk pb-sc-sl-btn" data-act="slidesmenu" aria-expanded="${slOpen}" title="This passage's slides: make them individual or scrolling, or delete them">${scSlidesLabel(d.id)}</button><button type="button" class="pb-sc-mk pb-sc-copy" data-act="copy" title="Copy this Scripture section and its slides, to paste elsewhere in this sermon or in another">Copy</button><button type="button" class="pb-sc-x" data-act="remove" title="Remove this Scripture section" aria-label="Remove this Scripture section">×</button></div>${stkOpen && cur ? scStackPanel(d, model) : ""}${slOpen ? scSlidesPanel(d) : ""}<div class="pb-sc-body" data-rg="${scRangeSig(d)}">${body}</div><div class="pb-sc-foot">${foot}</div>`;
+  return `<div class="pb-sc-head"><span class="pb-sc-kicker">${d.pres ? "Scripture Presenter" : "Scripture"}</span><button type="button" class="pb-sc-ref" data-act="ref" title="Change the reference">${esc(d.ref)}</button><span class="pb-sc-tabs">${tabs}</span><button type="button" class="pb-sc-mk pb-sc-stk-btn" data-act="stackmenu" aria-expanded="${stkOpen}" title="Show other translations stacked under the words you choose">Stack translations${nSel ? " · " + nSel : ""} ▾</button><button type="button" class="pb-sc-mk pb-sc-sl-btn" data-act="slidesmenu" aria-expanded="${slOpen}" title="This passage's slides: make them individual or scrolling, or delete them">${scSlidesLabel(d.id)}</button><button type="button" class="pb-sc-mk pb-sc-copy" data-act="copy" title="Copy this Scripture section and its slides, to paste elsewhere in this sermon or in another">Copy</button><button type="button" class="pb-sc-x" data-act="remove" title="Remove this Scripture section" aria-label="Remove this Scripture section">×</button></div>${stkOpen && cur ? scStackPanel(d, model) : ""}${slOpen ? scSlidesPanel(d) : ""}<div class="pb-sc-body" data-rg="${scRangeSig(d)}">${body}</div><div class="pb-sc-foot">${foot}</div>`;
 }
 function writeSc(e, d) {
   e.className = "pb-scripture"; e.setAttribute("contenteditable", "false");
   e.setAttribute("data-id", d.id); e.setAttribute("data-ref", d.ref); e.setAttribute("data-ver", d.ver); e.setAttribute("data-texts", JSON.stringify(d.texts));
   if (d.stack) e.setAttribute("data-stack", JSON.stringify(d.stack)); else e.removeAttribute("data-stack");
+  if (d.pres) e.setAttribute("data-pres", "1"); else e.removeAttribute("data-pres");
   e.innerHTML = scInnerHtml(d);
 }
 function scElement(d) { const e = document.createElement("div"); writeSc(e, d); return e; }
@@ -5738,7 +5745,7 @@ const scPlainOf = e => {
   return `${d.ref} (${d.ver}) ${scPlainText(r ? units.slice(r.a, r.z + 1).map(u => u.t).join("") : t.t)}`;
 };
 const edSc = id => ed.querySelector(`.pb-scripture[data-id="${id}"]`);
-function rerenderOne(e) { const src = edSc(e.getAttribute("data-id")) || e; const d = readSc(src); if (e !== src) for (const a of ["data-ref", "data-ver", "data-texts", "data-stack"]) { const v = src.getAttribute(a); if (v == null) e.removeAttribute(a); else e.setAttribute(a, v); } e.innerHTML = scInnerHtml(d); }
+function rerenderOne(e) { const src = edSc(e.getAttribute("data-id")) || e; const d = readSc(src); if (e !== src) for (const a of ["data-ref", "data-ver", "data-texts", "data-stack", "data-pres"]) { const v = src.getAttribute(a); if (v == null) e.removeAttribute(a); else e.setAttribute(a, v); } e.innerHTML = scInnerHtml(d); }
 function rerenderSc(id) { document.querySelectorAll(`.pb-scripture[data-id="${id}"]`).forEach(rerenderOne); secGeo = null; queueGutter(); }
 
 /* ---- stacked translations ----
@@ -5980,8 +5987,9 @@ async function loadSc(id, ver, force) {
 function insertScripture(ref, ver, opts = {}) {
   let range = opts.range;
   if (!range) { const s = getSelection(); range = s && s.rangeCount && ed.contains(s.getRangeAt(0).startContainer) ? s.getRangeAt(0) : savedRange; }
-  snapshot();
+  if (!opts.noSnap) snapshot();
   const d = { id: uid(), ref, ver: ver || settings.defVer, texts: {} };
+  if (opts.pres) d.pres = true; if (opts.text) d.texts[d.ver] = opts.text;
   const node = scElement(d);
   const b = range && ed.contains(range.startContainer) ? topBlock(range.startContainer) : null;
   let rest = null;
@@ -5995,9 +6003,159 @@ function insertScripture(ref, ver, opts = {}) {
   if (!rest) { const nx = node.nextElementSibling; if (nx && nx.tagName === "P" && !nx.textContent.trim()) rest = nx; else { rest = document.createElement("p"); rest.append(document.createElement("br")); } }
   if (!rest.isConnected) node.after(rest);
   try { ed.focus({ preventScroll: true }); const r = document.createRange(); r.setStart(rest, 0); r.collapse(true); const s = getSelection(); s.removeAllRanges(); s.addRange(r); } catch {}
-  hideHint(); onEdit(true); scAuto.add(d.id); loadSc(d.id, d.ver);
+  hideHint(); onEdit(true); scAuto.add(d.id); if (d.texts[d.ver]) autoScSlides(d.id); else loadSc(d.id, d.ver);
   return d.id;
 }
+/* ---------------- Scripture Presenter ---------------- */
+/* Your own Bible, from a Markdown file chosen in Settings. Typing a reference with # in front of it (#john 1:1-20) and
+   pressing Tab finds those verses in the file and makes a Scripture section with scrolling slides. In Present, the first of
+   those slides starts at the beginning of the book, or at the last passage the sermon showed in that book, runs quickly through
+   the text, and slows to rest on the verses. The file's text stays on this device and in the account's files; a slide carries
+   only its own passage, so without the file it still shows, without the run. */
+let bibleSrc = null, bibleLoading = null;   // { name, ver, books: { "John": [[ch, v, text], ...] }, order: [...], n }
+function bookKey(title) {   // a heading's or a line's words as a book of the Bible, the way references name it, or null
+  let t = String(title || "").replace(/[*_#`]/g, "").replace(/\s+/g, " ").trim().replace(/[.:,]$/, ""); if (!t || t.length > 60) return null;
+  const ORD = { first: "1", second: "2", third: "3", "1st": "1", "2nd": "2", "3rd": "3", i: "1", ii: "2", iii: "3" };
+  const tryIt = x => { x = x.replace(/^(\S+)\s/, (m, w) => ORD[w.toLowerCase()] ? ORD[w.toLowerCase()] + " " : m); const r = normalizeRef(x + " 1"); return r && / 1$/.test(r) ? bookOf(r) : null; };
+  return tryIt(t) || tryIt(t.replace(/^(the\s+)?((general\s+)?(book|gospel|epistle|letter)s?\s+(of|according\s+to|to\s+the|to)\s+(the\s+)?((prophet|apostle|saint|st\.?)\s+)?(paul\s+(the\s+apostle\s+)?to\s+(the\s+)?)?)/i, "")) || tryIt(t.replace(/^the\s+/i, ""));
+}
+function parseBibleMd(text) {
+  const books = {}, order = []; let book = null, ch = 0, lastV = 0, cur = null, n = 0;
+  const clean = x => x.replace(/\[\^[^\]]*\]/g, "").replace(/<[^>]+>/g, "").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/[*_`]+/g, "").replace(/\s+/g, " ").trim();
+  const setBook = b => { book = b; if (!books[b]) { books[b] = []; order.push(b); } ch = 0; lastV = 0; cur = null; };
+  const add = (c, v, t) => {
+    if (!book || !(v >= 1)) return;
+    if (c) ch = c; else if (!ch) ch = 1; else if (v === 1 && lastV >= 1) ch++;   // verse 1 again with no chapter heading between: the next chapter
+    cur = [ch, v, clean(t)]; books[book].push(cur); lastV = v; n++;
+  };
+  const MARK = /(?:\*\*|__)\s*(\d{1,3})\s*(?:\*\*|__)|<sup[^>]*>\s*(\d{1,3})\s*<\/sup>|\[(\d{1,3})\]|\^(\d{1,3})\^?/g;
+  for (const raw of String(text || "").split(/\r?\n/)) {
+    const line = raw.trim(); if (!line || /^(---+|\*\*\*+|===+)$/.test(line)) continue;
+    let m = line.match(/^#{1,6}\s+(.*?)\s*#*$/);
+    if (m) {
+      const title = clean(m[1]), bk = bookKey(title);
+      if (bk) { setBook(bk); continue; }                                                     // "# John"
+      const cm = title.match(/^(.*?)[\s,:-]+(?:chapter\s+)?(\d{1,3})$/i), b2 = cm && bookKey(cm[1]);
+      if (b2) { if (b2 !== book) setBook(b2); ch = +cm[2]; lastV = 0; cur = null; continue; }   // "## John 3"
+      const c2 = title.match(/^(?:chapter|psalm|ch\.?)?\s*(\d{1,3})$/i);
+      if (c2 && book) { ch = +c2[1]; lastV = 0; cur = null; continue; }                       // "## Chapter 3"
+      cur = null; continue;                                                                    // a section title: not verse text
+    }
+    m = line.match(/^(?:[-*+]\s+)?(?:\*\*|__)?(.{0,40}?)\s*(\d{1,3}):(\d{1,3})(?:\*\*|__)?[.\s]\s*(\S.*)$/);   // "John 3:16 For God..." or "3:16 For God..."
+    if (m) { const b2 = m[1] ? bookKey(m[1]) : book; if (b2 && (m[1] || book)) { if (b2 !== book) setBook(b2); add(+m[2], +m[3], m[4]); continue; } }
+    const marks = [...line.matchAll(MARK)];
+    if (marks.length && (marks[0].index <= 3 || marks.length > 1)) {   // verse numbers set in the line: **1** ... **2** ..., <sup>1</sup>, [1]
+      if (marks[0].index > 3 && cur) cur[2] = clean(cur[2] + " " + line.slice(0, marks[0].index));
+      marks.forEach((mk, q) => add(0, +(mk[1] || mk[2] || mk[3] || mk[4]), line.slice(mk.index + mk[0].length, q + 1 < marks.length ? marks[q + 1].index : line.length)));
+      continue;
+    }
+    m = line.match(/^(?:[-*+]\s+)?(\d{1,3})[.):]?\s+(\S.*)$/);   // "16 For God..." or "16. For God..."
+    if (m && book && (+m[1] === 1 || (+m[1] > lastV && +m[1] <= lastV + 5))) { add(0, +m[1], m[2]); continue; }
+    if (cur) cur[2] = clean(cur[2] + " " + line);   // a verse carried over to another line
+  }
+  return { books, order, n };
+}
+function bibleFind(ref) {   // the verses a reference names, as places in its book
+  if (!bibleSrc) return null; const book = bookOf(ref), list = bibleSrc.books[book]; if (!list || !list.length) return null;
+  const m = ref.slice(book.length).trim().match(/^(\d+)(?::(\d+))?(?:-(\d+)(?::(\d+))?)?$/); if (!m) return null;
+  let c1 = +m[1], v1 = m[2] ? +m[2] : 1, c2, v2;
+  if (m[2]) { if (m[4]) { c2 = +m[3]; v2 = +m[4]; } else { c2 = c1; v2 = m[3] ? +m[3] : v1; } } else { c2 = m[3] ? +m[3] : c1; v2 = 999; }
+  if (!m[2] && list.every(x => x[0] === 1) && (c1 > 1 || m[3])) { v1 = c1; v2 = m[3] ? +m[3] : c1; c1 = c2 = 1; }   // "Jude 20-21": a book of one chapter
+  const a = list.findIndex(x => x[0] > c1 || (x[0] === c1 && x[1] >= v1)); if (a < 0 || list[a][0] > c2 || (list[a][0] === c2 && list[a][1] > v2)) return null;
+  let z = a; while (z + 1 < list.length && z - a < 199 && (list[z + 1][0] < c2 || (list[z + 1][0] === c2 && list[z + 1][1] <= v2))) z++;
+  return { book, list, a, z };
+}
+function bibleTokens(hit) { const many = hit.list[hit.a][0] !== hit.list[hit.z][0]; return hit.list.slice(hit.a, hit.z + 1).map(x => `{{${many ? x[0] + ":" + x[1] : x[1]}}} ${x[2]}`).join(" "); }
+async function bibleLoad() {   // from this device, or from the account's files on a device that has not seen it yet
+  if (bibleSrc) return bibleSrc; if (bibleLoading) return bibleLoading;
+  bibleLoading = (async () => {
+    try {
+      const rec = await kv.get("bible-src");
+      if (rec && rec.books && rec.n) bibleSrc = { name: rec.name, ver: rec.ver, books: rec.books, order: rec.order || Object.keys(rec.books), n: rec.n };
+      else if (settings.bible && settings.bible.asset) {
+        const text = await (await fetch("/_blob/" + settings.bible.asset)).text(), got = parseBibleMd(text);
+        if (got.n >= 20) { bibleSrc = { name: settings.bible.name, ver: settings.bible.ver, ...got }; kv.put({ k: "bible-src", ...bibleSrc, at: Date.now() }); }
+      }
+    } catch (e) { console.warn("Bible file not loaded", e); }
+    bibleLoading = null; if (bibleSrc) { cacheDeck = null; try { if (view === "present") updatePresent(false); } catch {} }
+    return bibleSrc;
+  })();
+  return bibleLoading;
+}
+setTimeout(() => { bibleLoad(); }, 0);
+async function bibleImport(file, ver) {
+  const text = await file.text(), got = parseBibleMd(text);
+  if (got.n < 20) throw new Error(got.n ? `Only ${got.n} verses could be read from that file.` : "No verses could be read from that file.");
+  ver = cleanVer(String(ver || "").toUpperCase()) || settings.defVer;
+  bibleSrc = { name: String(file.name || "Bible.md").slice(0, 80), ver, ...got };
+  await kv.put({ k: "bible-src", ...bibleSrc, at: Date.now() });
+  settings.bible = { name: bibleSrc.name, ver, n: got.n, books: got.order.length, asset: "" }; saveSettings(); cacheDeck = null;
+  if (cassets) upBlob(new Blob([text], { type: "text/markdown" })).then(r => { if (r && r.asset && settings.bible) { settings.bible.asset = r.asset; saveSettings(); } }).catch(() => {});   // so your other devices can use it
+  return bibleSrc;
+}
+async function bibleRemove() { bibleSrc = null; await kv.del("bible-src"); settings.bible = null; saveSettings(); cacheDeck = null; }
+function renderBibleSetting(msg) {
+  const box = $("#set-bible"); if (!box) return; const b = bibleSrc || (settings.bible && settings.bible.n ? settings.bible : null);
+  const st = el("div", { class: "hint", id: "set-bible-status", role: "status", text: msg || (b ? `${b.name}: ${(b.order ? b.order.length : b.books)} books, ${Number(b.n).toLocaleString()} verses, used as ${b.ver}.${bibleSrc ? "" : " Loading it on this device…"}` : "No Bible file yet.") });
+  const ver = el("input", { type: "text", id: "set-bible-ver", maxlength: "10", "aria-label": "Translation of the file", placeholder: "ESV" }); ver.value = (b && b.ver) || settings.defVer; ver.style.width = "6.5em"; ver.style.flex = "none";
+  const inp = el("input", { type: "file", id: "set-bible-file", accept: ".md,.markdown,.txt,text/markdown,text/plain", "aria-label": "Bible Markdown file" });
+  inp.onchange = async () => { const f = inp.files[0]; if (!f) return; renderBibleSetting("Reading the file…"); try { const got = await bibleImport(f, ver.value); renderBibleSetting(); toast(`${got.order.length} books and ${got.n.toLocaleString()} verses read from ${got.name}`); } catch (e) { renderBibleSetting((e && e.message) || "That file could not be read."); } };
+  const row = el("div", { class: "sc-pop-row" }, el("label", { class: "st-lbl", for: "set-bible-ver", text: "Translation" }), ver, inp, b ? el("button", { type: "button", class: "btn ghost", text: "Remove", onclick: async () => { await bibleRemove(); renderBibleSetting(); } }) : null);
+  box.replaceChildren(st, row);
+  if (b && !bibleSrc) bibleLoad().then(x => { if (x && $("#set-bible-status")) renderBibleSetting(); });
+}
+/* a "#reference" just before the cursor */
+function presAtCaret() {
+  const s = getSelection(); if (!s || !s.rangeCount || !s.isCollapsed) return null;
+  const r = s.getRangeAt(0), n = r.startContainer; if (!ed.contains(n) || n.nodeType !== 3) return null;
+  const b = topBlock(n); if (!b || b.classList.contains("pb-scripture") || b.classList.contains("pb-slide")) return null;
+  const pre = n.data.slice(0, r.startOffset).replace(/ /g, " "), m = pre.match(/#\s?([1-3]?\s?[A-Za-z][A-Za-z. ]{1,24}?\.?\s*\d{1,3}(?::\d{1,3})?(?:\s*[-–]\s*\d{1,3}(?::\d{1,3})?)?)$/); if (!m) return null;
+  const ref = normalizeRef(m[1]); if (!ref) return null;
+  const cut = document.createRange(); cut.setStart(n, r.startOffset - m[0].length); cut.setEnd(n, r.startOffset);
+  return { ref, range: r, cut, alone: b.textContent.replace(/ /g, " ").trim() === m[0].trim() };
+}
+async function insertPresenter(pc) {
+  if (!bibleSrc) await bibleLoad();
+  if (!bibleSrc) { toast("Add your Bible file first: Settings, Scripture, Scripture Presenter."); return; }
+  const hit = bibleFind(pc.ref); if (!hit) { toast(`${pc.ref} was not found in ${bibleSrc.name}.`); return; }
+  const tokens = bibleTokens(hit); if (tokens.length >= 60000) { toast("That passage is too long for one section. Try fewer verses."); return; }
+  snapshot(); pc.cut.deleteContents();
+  const b = topBlock(pc.cut.startContainer), r = document.createRange(); r.setStart(pc.cut.startContainer, pc.cut.startOffset); r.collapse(true);
+  insertScripture(pc.ref, bibleSrc.ver, { range: r, wholePara: !!(b && !b.textContent.trim()), noSnap: true, pres: true, text: { t: tokens, s: "md" } });
+}
+/* what a presenter slide shows: its verses with the book around them and, on the first slide of its passage, the stretch of
+   the book it runs through to get there. Null when the slide is not one, or the Bible file is not on this device. */
+const bkKey = x => x[0] + ":" + x[1], bkUnit = x => ({ k: bkKey(x), t: `{{${x[1] === 1 ? x[0] + ":1" : x[1]}}} ${x[2]}` });
+function presenterColumn(s, idx) {
+  if (!s || !s.pr || !bibleSrc || !s.ctx || !s.ctx.f || !s.ctx.f.length) return null; const list = bibleSrc.books[s.pr.book]; if (!list) return null;
+  const at = k => list.findIndex(x => bkKey(x) === k), a = at(s.ctx.f[0].k), z = at(s.ctx.f[s.ctx.f.length - 1].k); if (a < 0 || z < a) return null;
+  const NEAR = 14; let b = list.slice(Math.max(0, a - NEAR), a), af = list.slice(z + 1, z + 1 + NEAR), run = null;
+  const prev = idx > 0 ? S.slides[idx - 1] : null, first = idx != null && !(prev && prev.look === "context" && prev.sc && s.sc && prev.sc.id === s.sc.id);
+  if (first) {
+    let from = 0;   // the beginning of the book, unless the sermon was last in this book somewhere else
+    for (let k = idx - 1; k >= 0; k--) { const p = S.slides[k]; if (p && p.pr && p.ctx && p.ctx.f && p.ctx.f.length) { if (p.pr.book === s.pr.book) { const q = at(p.ctx.f[p.ctx.f.length - 1].k); if (q >= 0) from = q; } break; } }
+    // a long way is shown as its start and its end; the join passes at full speed
+    if (from < a) { const span = a - from; b = span <= 140 ? list.slice(from, a) : [...list.slice(from, from + 24), ...list.slice(a - 100, a)]; run = { key: bkKey(list[from]), n: Math.min(span, 124) }; }
+    else if (from > z) { const span = from - z; af = span <= 140 ? list.slice(z + 1, from + 1) : [...list.slice(z + 1, z + 101), ...list.slice(from - 23, from + 1)]; run = { key: bkKey(list[from]), n: Math.min(span, 124) }; }
+  }
+  return { b: b.map(bkUnit), f: s.ctx.f, a: af.map(bkUnit), run };
+}
+const runSecs = n => Math.max(1.6, Math.min(4.2, 1.4 + (n || 0) * 0.022));
+function ctxRunIn(box) {   // from where the run starts, fast, slowing to rest on the verses, which come up to full strength as it arrives
+  if (!box || !box._run || !box._ctx || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const col = box.querySelector(".ctx-col"), kids = [...col.children], on = new Set(box._ctx.keys), y0 = ctxY(box, [box._run.key]), y1 = ctxY(box, box._ctx.keys); if (!y0 || !y1 || y0 === y1) return;
+  const dur = runSecs(box._run.n); clearTimeout(box._ctxT); clearTimeout(box._runT);
+  box._ctxAnim = true; col.classList.remove("anim", "lit"); col.style.transition = "none"; col.style.transform = y0; kids.forEach(e => e.classList.remove("on"));
+  void col.offsetHeight;
+  col.style.transition = `transform ${dur}s cubic-bezier(.12,.75,.15,1)`; col.style.transform = y1;
+  box._runT = setTimeout(() => { col.classList.add("lit"); kids.forEach(e => e.classList.toggle("on", on.has(e.dataset.k))); }, dur * 520);
+  box._ctxT = setTimeout(() => { col.style.transition = ""; col.classList.remove("lit"); box._ctxAnim = false; kids.forEach(e => e.classList.toggle("on", on.has(e.dataset.k))); ctxLayout(box); }, dur * 1000 + 250);
+}
+ed.addEventListener("keydown", e => {   // Tab after "#john 1:1-20", or Enter when that is all the line holds
+  if ((e.key !== "Tab" && e.key !== "Enter") || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey || e.target.closest("input,textarea")) return;
+  const pc = presAtCaret(); if (!pc || (e.key === "Enter" && !pc.alone)) return;
+  e.preventDefault(); e.stopImmediatePropagation(); insertPresenter(pc);
+}, true);
 ed.addEventListener("keydown", e => {
   if (e.key !== "Tab" || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey || e.target.closest("input,textarea")) return;
   const r = refAtCaret(); if (!r) return;
@@ -6009,9 +6167,9 @@ const hint = $("#sc-hint"); let hintRef = null;
 function hideHint() { hint.hidden = true; hintRef = null; }
 function updateHint() {
   if (view !== "edit" || document.activeElement !== ed) { hideHint(); return; }
-  const r = refAtCaret(); if (!r) { hideHint(); return; }
+  const pc = presAtCaret(), r = pc || refAtCaret(); if (!r) { hideHint(); return; }
   hintRef = r;
-  $("#sc-hint-ref").textContent = r.ref; $("#sc-hint-ver").textContent = settings.defVer;
+  $("#sc-hint-ref").textContent = r.ref; $("#sc-hint-ver").textContent = pc ? "Presenter" : settings.defVer;
   const rect = r.range.getClientRects()[0] || r.range.getBoundingClientRect();
   hint.hidden = false;
   const w = hint.offsetWidth, x = Math.max(8, Math.min(window.innerWidth - w - 8, rect.left - 8)), y = rect.bottom + 6;
@@ -6022,7 +6180,7 @@ document.addEventListener("selectionchange", queueHint);
 ed.addEventListener("input", queueHint); ed.addEventListener("blur", () => setTimeout(() => { if (document.activeElement !== ed) hideHint(); }, 150));
 window.addEventListener("scroll", () => { if (!hint.hidden) queueHint(); }, { passive: true });
 hint.addEventListener("mousedown", e => e.preventDefault());
-$("#sc-hint-btn").onclick = () => { const r = hintRef || refAtCaret(); if (r) insertScripture(r.ref, settings.defVer, { wholePara: r.wholePara, range: r.range }); };
+$("#sc-hint-btn").onclick = () => { const r = hintRef || presAtCaret() || refAtCaret(); if (r && r.cut) insertPresenter(r); else if (r) insertScripture(r.ref, settings.defVer, { wholePara: r.wholePara, range: r.range }); };
 
 /* toolbar: insert by typing a reference */
 function verOptions(sel, cur) { sel.replaceChildren(); const list = [...settings.favs, ...VERSIONS.map(v => v[0]).filter(v => !settings.favs.includes(v))]; list.forEach(v => sel.append(el("option", { value: v, text: settings.favs.includes(v) ? `★ ${v}` : v }))); sel.value = cur || settings.defVer; }
@@ -6169,7 +6327,7 @@ function openSettings(opts = {}) {
     const cb = el("input", { type: "checkbox", id, value: code }); cb.checked = settings.favs.includes(code);
     box.append(el("label", { class: "fav", for: id }, cb, el("b", { text: code }), el("span", { text: name })));
   });
-  $("#set-claude").checked = settings.claudeFallback;
+  $("#set-claude").checked = settings.claudeFallback; renderBibleSetting();
   setDraft = { services: settings.services.map(s => ({ ...s, orig: s.name })), places: settings.places.map(p => ({ name: p, orig: p, key: uid() })), defKey: null, pick: !!opts.pick };
   setDraft.defKey = (setDraft.places.find(p => sameName(p.name, settings.defPlace)) || {}).key || null;
   if (opts.add && opts.tab === "services") setDraft.services.push({ name: "", day: null, time: "", orig: null, pick: true });
@@ -6269,7 +6427,7 @@ function madeTextHtml(t) { return scMarkHtml(esc(String(t || "")).replace(/\{\{(
 function slideAtSection(si) { let s = -1; for (const x of buildSteps()) if (x.sec != null && x.sec <= si && x.slide != null) s = Math.max(s, x.slide); return s; }
 function insertMadeSlides(target, newSlides, opts = {}) {
   if (!newSlides.length) return;
-  newSlides.forEach(sl => { if (sl.sc) { const se = edSc(sl.sc.id); if (se) { const stk = scStkFor(readSc(se), sl); if (stk) sl.stk = stk; } } });
+  newSlides.forEach(sl => { if (sl.sc) { const se = edSc(sl.sc.id); if (se) { const sd = readSc(se), stk = scStkFor(sd, sl); if (stk) sl.stk = stk; if (sd.pres && sl.look === "context") sl.pr = { book: bookOf(sd.ref) }; else delete sl.pr; } } });
   onEdit(true);
   const groups = groupBlocks([...ed.children]);
   const si = groups.findIndex(g => g.els.includes(target));
@@ -6873,10 +7031,10 @@ function blanksHtml(t, reveal, accent) {
 /* A passage in context sits with the verses in view at the middle of the slide. Its place is measured once the slide is on
    the page, and again whenever its size or its type changes. Moving on in Present scrolls from the last slide's verses to this one's. */
 function ctxAt(box, keys) {   // how far down the column sits, in hundredths of the slide's width, with these verses in the middle
-  const col = box.querySelector(".ctx-col"), w = box.clientWidth; if (!col || !w) return null;
+  const col = box.querySelector(".ctx-col"), bb = box.getBoundingClientRect(), w = bb.width; if (!col || !w) return null;   // the exact width: a long column magnifies a rounded one
   const els = [...col.children].filter(e => keys ? keys.includes(e.dataset.k) : e.classList.contains("on")); if (!els.length) return null;
   const top = els[0].offsetTop, last = els[els.length - 1], bot = last.offsetTop + last.offsetHeight;
-  return (box.clientHeight / 2 - (top + bot) / 2) / w * 100;
+  return (bb.height / 2 - (top + bot) / 2) / w * 100;
 }
 const ctxT = n => `translateY(${n.toFixed(3)}cqw)`;
 function ctxY(box, keys) { const n = ctxAt(box, keys); return n == null ? null : ctxT(n); }
@@ -6907,7 +7065,7 @@ function secTagFor(i) {
   for (let k = i - 1; k >= 0; k--) { const p = S.slides[k]; if (p && p.made === "title" && !p.hidden) { const text = p.section ? secTagText(p.title) : ""; return text ? { text, pos } : null; } }
   return null;
 }
-function renderMade(box, s, sec) {
+function renderMade(box, s, sec, pres) {
   const th = s.theme || { bg: "#1c2433", fg: "#f3f1ea", accent: "#e2b55e" };
   box.classList.add("made", "made-" + s.made); box.style.background = themeBg(th); box.style.color = th.fg; box.style.setProperty("--mk-bg", th.bg);
   if (th.head) box.style.setProperty("--mk-head", fontStack(th.head)); if (th.body) box.style.setProperty("--mk-body", fontStack(th.body));
@@ -6966,7 +7124,8 @@ function renderMade(box, s, sec) {
       if (s.made === "scripture" && s.look === "context" && s.ctx && s.ctx.f && s.ctx.f.length) {   // the passage as one column, this slide's verses in the middle
         const col = el("div", { class: "ctx-col" }); col.style.fontSize = (s.ctx.size || 4) + "cqw";
         const unit = (u, on) => { const d = el("div", { class: "cu" + (on ? " on" : ""), "data-k": u.k }); d.innerHTML = madeTextHtml(u.t); d.querySelectorAll(".vn").forEach(v => { v.style.color = th.accent; }); col.append(d); };
-        (s.ctx.b || []).forEach(u => unit(u)); s.ctx.f.forEach(u => unit(u, true)); (s.ctx.a || []).forEach(u => unit(u));
+        ((pres && pres.b) || s.ctx.b || []).forEach(u => unit(u)); s.ctx.f.forEach(u => unit(u, true)); ((pres && pres.a) || s.ctx.a || []).forEach(u => unit(u));
+        if (pres && pres.run) box._run = pres.run;
         wrap.classList.add("mk-ctx"); wrap.append(col);
         if (s.ref) { const r = el("div", { class: "mk-ref ctx-ref", text: s.ver ? `${s.ref} · ${s.ver}` : s.ref }); r.style.color = th.accent; box.append(r); }
         box._ctx = { g: (s.sc ? s.sc.id : s.ref) + "|" + (s.ver || ""), keys: s.ctx.f.map(u => u.k) };
@@ -7654,7 +7813,7 @@ function autoScSlides(id) {
   const d = readSc(e); if (!d.texts[d.ver]) return;
   scAuto.delete(id);
   if (S.slides.some(s => s.sc && s.sc.id === id)) return;
-  const out = passageSlides(d, 2, deckTheme()); if (!out.length) return;
+  const out = passageSlides(d, 2, deckTheme(), d.pres ? "context" : ""); if (!out.length) return;
   insertMadeSlides(e, out, { from: d.ref });
 }
 
