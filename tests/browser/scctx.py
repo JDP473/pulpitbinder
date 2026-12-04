@@ -42,6 +42,12 @@ async def main():
       await page.select_option("#mk-f-look", "context"); await page.wait_for_timeout(400)
       pv = await page.evaluate("(() => { const s = document.querySelector('#mk-preview .slide'), col = s.querySelector('.ctx-col'), a = s.getBoundingClientRect(), on = [...col.querySelectorAll('.cu.on')], t = on[0].getBoundingClientRect().top, b2 = on[on.length - 1].getBoundingClientRect().bottom; return { on: on.length, all: col.children.length, off: Math.abs((t + b2) / 2 - (a.top + a.height / 2)) / a.height }; })()")
       check(f"{tag} preview shows the verses in view centered, with neighbors {pv}", pv["on"] == 2 and pv["all"] > 2 and pv["off"] < 0.02)
+      # the starting verse: slides begin there, and the earlier verses stay above it, dimmed
+      await page.select_option("#mk-f-from", "2"); await page.wait_for_timeout(400)
+      fr = await page.evaluate("(() => { const ss = [...document.querySelectorAll('#mk-preview .slide')], col = ss[0].querySelector('.ctx-col'), a = ss[0].getBoundingClientRect(), on = [...col.querySelectorAll('.cu.on')], t = on[0].getBoundingClientRect().top, b2 = on[on.length - 1].getBoundingClientRect().bottom; return { n: ss.length, keys: on.map(e => e.dataset.k).join(','), first: col.firstElementChild.dataset.k, off: Math.abs((t + b2) / 2 - (a.top + a.height / 2)) / a.height, btn: document.querySelector('#mk-add').textContent }; })()")
+      check(f"{tag} starting at verse 3 gives three slides from there {fr}", fr["n"] == 3 and fr["keys"] == "1:3,1:4" and fr["first"] == "1:1" and fr["off"] < 0.02 and "3" in fr["btn"])
+      await page.screenshot(path=str(OUT / f"scctx_from_{tag}.png"))
+      await page.select_option("#mk-f-from", "0"); await page.wait_for_timeout(300)
       await page.screenshot(path=str(OUT / f"scctx_maker_{tag}.png"))
       await page.click("#mk-add"); await page.wait_for_timeout(500)
       sl = await page.evaluate("S.slides.filter(s => s.look === 'context').map(s => [s.made, s.look, s.ctx && s.ctx.b.length, s.ctx && s.ctx.f.map(u => u.k).join(','), s.ctx && s.ctx.a.length, s.ctx && s.ctx.size])")
