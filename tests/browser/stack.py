@@ -48,7 +48,7 @@ async def main():
             plain = await page.evaluate("document.querySelector('#editor .pb-scripture[data-id=tst1]').dataset.stack")
             chk(label + " stack saved on section", "LSB" in plain and "sel" in plain, plain[:90])
             # slides
-            await page.click(sec + " [data-act=slides]"); await page.wait_for_timeout(300)
+            await page.click(sec + " [data-act=slidesmenu]"); await page.wait_for_timeout(200); await page.click(sec + " [data-act=slmore]"); await page.wait_for_timeout(300)
             print("kinds:", await page.locator(".mk-kind").all_inner_texts())
             await page.locator(".mk-kind:not([disabled])").first.click(); await page.wait_for_timeout(500)
             await page.screenshot(path=str(OUT / f"stack_{label}_picker.png"))

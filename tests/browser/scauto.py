@@ -63,7 +63,7 @@ async def main():
       await page.click("#editor .pb-scripture[data-ref='Jude 1:20-21'] .pb-sc-paste + p button"); await page.wait_for_timeout(400)
       print(w, "pasted: slides", await page.evaluate(made, id3))
       # 4. making slides by hand still works beside the automatic ones
-      await page.click("#editor .pb-scripture[data-ref='Jude 1:20-21'] [data-act=slides]"); await page.wait_for_timeout(300)
+      await page.click("#editor .pb-scripture[data-ref='Jude 1:20-21'] [data-act=slidesmenu]"); await page.wait_for_timeout(200); await page.click("#editor .pb-scripture[data-ref='Jude 1:20-21'] [data-act=slmore]"); await page.wait_for_timeout(300)
       await page.click("#mk-kinds button:has-text('Key verse')"); await page.wait_for_timeout(200); await page.click("#mk-add"); await page.wait_for_timeout(300)
       print(w, "key verse too", await page.evaluate("(id => S.slides.filter(s => s.sc && s.sc.id === id).map(s => s.made))", id3))
       await page.evaluate("document.querySelector(\"#editor .pb-scripture[data-ref='Jude 1:20-21']\").scrollIntoView({ block: 'center' })"); await page.wait_for_timeout(500)

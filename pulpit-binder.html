@@ -174,6 +174,11 @@ main{padding-block:18px 40px}
 .sec .pb-sc-x,.sec .pb-sc-mk{display:none}
 .pb-sc-mk{font:600 11.5px var(--f-ui);border:1px solid var(--sc-line);background:var(--surface);color:var(--sc-accent);border-radius:5px;padding:5px 8px;cursor:pointer;white-space:nowrap}
 .pb-sc-mk:hover{border-color:var(--sc-accent)}
+.pb-sc-btn.pb-sc-del{color:var(--danger);border-color:color-mix(in srgb,var(--danger) 45%,var(--sc-line))}
+.pb-sc-sl-panel .pb-sc-stk-opts .pb-sc-btn{min-height:30px;padding:4px 10px}
+.pb-sc-stk-opt[role=radio] .pb-sc-box{border-radius:50%}
+.pb-sc-sl-panel .pb-sc-stk-opt{font-family:var(--f-ui);font-size:13px}
+.pb-sc-stk-opt:disabled,.pb-sc-btn:disabled{opacity:.5;cursor:default}
 .sc-fmt{position:fixed;z-index:27;display:flex;align-items:center;gap:2px;padding:4px;background:var(--ink);border-radius:9px;box-shadow:0 6px 18px rgba(0,0,0,.28)}
 .sc-fmt[hidden]{display:none}
 .sc-fmt button{border:0;background:transparent;color:var(--bg);min-width:32px;height:32px;border-radius:6px;cursor:pointer;font:600 14px var(--f-ui);display:inline-grid;place-items:center;padding:0 6px}
@@ -4940,7 +4945,7 @@ function updateHist() {
 }
 function snapshot(opts) { undoStack.push(histState(opts && opts.meta)); if (undoStack.length > 80) undoStack.shift(); redoStack = []; burstT && clearTimeout(burstT); burstT = 0; burstKind = ""; updateHist(); }
 function applyHist(u) {
-  ed.innerHTML = typeof u === "string" ? u : u.h; keepTail();
+  ed.innerHTML = typeof u === "string" ? u : u.h; keepTail(); setTimeout(refreshScSlideBtns, 0);
   if (u.deck && DECK_KEYS.some(k => u.deck[k] !== S[k])) {   // a deck was loaded or removed: put the files and their slides back together
     Object.assign(S, u.deck); S.slides = u.slides; S.manual = u.manual; applyPdf(); liveDeckSoon(); S.deckVer = Date.now(); cacheDeck = null; renderDeckStatus(); renderBindings(); renderTags(); if (view === "present") renderPresent();
   }
@@ -5620,7 +5625,7 @@ const scBusy = new Map();   // "id|ver" -> "loading" | {err}
 function scInnerHtml(d) {
   const tabsList = [...settings.favs]; if (!tabsList.includes(d.ver)) tabsList.push(d.ver);
   const tabs = tabsList.map(v => `<button type="button" class="pb-sc-tab" data-act="ver" data-v="${v}" aria-pressed="${v === d.ver}" title="${esc(VER_NAME[v] || v)}">${v}</button>`).join("");
-  const cur = d.texts[d.ver], busy = scBusy.get(d.id + "|" + d.ver), stk = d.stack || { vers: [], sel: [] }, nSel = stk.sel.filter(x => x.b === d.ver).length, stkOpen = scStackOpen === d.id;
+  const cur = d.texts[d.ver], busy = scBusy.get(d.id + "|" + d.ver), stk = d.stack || { vers: [], sel: [] }, nSel = stk.sel.filter(x => x.b === d.ver).length, stkOpen = scStackOpen === d.id, slOpen = scSlidesOpen === d.id;
   const model = cur && (stkOpen || nSel) && stk.vers.length ? scStackModel(d, d.ver) : null;
   let body, foot = "";
   if (cur) body = model ? scBodyStacked(d, model) : scBodyHtml(cur.t);
@@ -5631,7 +5636,7 @@ function scInnerHtml(d) {
   const lg = logosLink(d.ref), lgA = lg ? ` <a href="${esc(lg)}" target="_blank" rel="noopener" title="Open this passage in Logos Bible Software">Open in Logos</a>` : "";
   if (cur) foot = (cur.s === "claude" ? `<span class="pb-sc-warn">Filled in by Claude. Check the wording against your Bible.</span>` : cur.s === "typed" ? `<span>Pasted text</span>` : `<span>${esc(VER_NAME[d.ver] || d.ver)} · Bible Gateway</span>`) + ` <a href="${esc(bg)}" target="_blank" rel="noopener" title="Open on Bible Gateway">Open</a>${lgA}` + (cur.s !== "bg" ? ` <button type="button" class="pb-sc-btn" data-act="retry">Reload</button>` : "");
   else foot = lgA.trim();
-  return `<div class="pb-sc-head"><span class="pb-sc-kicker">Scripture</span><button type="button" class="pb-sc-ref" data-act="ref" title="Change the reference">${esc(d.ref)}</button><span class="pb-sc-tabs">${tabs}</span><button type="button" class="pb-sc-mk pb-sc-stk-btn" data-act="stackmenu" aria-expanded="${stkOpen}" title="Show other translations stacked under the words you choose">Stack translations${nSel ? " · " + nSel : ""} ▾</button><button type="button" class="pb-sc-mk" data-act="slides" title="Make slides from this passage">+ Slides</button><button type="button" class="pb-sc-x" data-act="remove" title="Remove this Scripture section" aria-label="Remove this Scripture section">×</button></div>${stkOpen && cur ? scStackPanel(d, model) : ""}<div class="pb-sc-body">${body}</div><div class="pb-sc-foot">${foot}</div>`;
+  return `<div class="pb-sc-head"><span class="pb-sc-kicker">Scripture</span><button type="button" class="pb-sc-ref" data-act="ref" title="Change the reference">${esc(d.ref)}</button><span class="pb-sc-tabs">${tabs}</span><button type="button" class="pb-sc-mk pb-sc-stk-btn" data-act="stackmenu" aria-expanded="${stkOpen}" title="Show other translations stacked under the words you choose">Stack translations${nSel ? " · " + nSel : ""} ▾</button><button type="button" class="pb-sc-mk pb-sc-sl-btn" data-act="slidesmenu" aria-expanded="${slOpen}" title="This passage's slides: make them individual or scrolling, or delete them">${scSlidesLabel(d.id)}</button><button type="button" class="pb-sc-x" data-act="remove" title="Remove this Scripture section" aria-label="Remove this Scripture section">×</button></div>${stkOpen && cur ? scStackPanel(d, model) : ""}${slOpen ? scSlidesPanel(d) : ""}<div class="pb-sc-body">${body}</div><div class="pb-sc-foot">${foot}</div>`;
 }
 function writeSc(e, d) {
   e.className = "pb-scripture"; e.setAttribute("contenteditable", "false");
@@ -5654,6 +5659,35 @@ const cleanStack = x => {
   const sel = Array.isArray(x && x.sel) ? x.sel.filter(s => s && cleanVer(s.b) && /^\d{1,3}:\d{1,3}$/.test(String(s.v)) && Number.isInteger(s.a) && Number.isInteger(s.e) && s.a >= 0 && s.e >= s.a).slice(0, 300).map(s => ({ b: s.b, v: String(s.v), a: s.a, e: s.e, k: String(s.k || "").slice(0, 120) })) : [];
   return vers.length || sel.length ? { vers, sel } : null;
 };
+/* A Scripture section's slides, managed from the section: what it has, a change between individual and scrolling slides, and
+   a way to delete them. Its passage slides are the ones made from its verses; a key verse slide is counted and deleted with them. */
+let scSlidesOpen = null;   // the section whose Slides panel is open
+function scSlidesOf(id) {
+  const all = []; S.slides.forEach((x, i) => { if (x.sc && x.sc.id === id) all.push(i); });
+  const pass = all.filter(i => S.slides[i].made === "scripture"), ctx = pass.filter(i => S.slides[i].look === "context").length;
+  return { all, pass, kind: !pass.length ? "" : ctx === pass.length ? "scroll" : ctx ? "mixed" : "plain" };
+}
+const scSlidesLabel = id => { const n = S ? scSlidesOf(id).all.length : 0; return (n ? `Slides · ${n}` : "+ Slides") + " ▾"; };
+function scSlidesPanel(d) {
+  const o = scSlidesOf(d.id), n = o.all.length, has = !!d.texts[d.ver];
+  const opt = (k, name, note) => `<button type="button" role="radio" class="pb-sc-stk-opt" data-act="slkind" data-k="${k}" aria-checked="${o.kind === k}"${has ? "" : " disabled"}><i class="pb-sc-box"></i>${name} <em>${note}</em></button>`;
+  const what = !n ? "This passage has no slides." : `This passage has ${n} slide${n === 1 ? "" : "s"}${o.kind === "scroll" ? ", scrolling" : o.kind === "plain" ? ", individual" : o.kind === "mixed" ? ", some individual and some scrolling" : ""}${n > o.pass.length ? `, ${n - o.pass.length === n ? "" : "with "}${n - o.pass.length} key verse` : ""}.`;
+  return `<div class="pb-sc-stk-panel pb-sc-sl-panel" role="group" aria-label="This passage's slides"><div class="pb-sc-stk-hint">${what}${has ? "" : ` Load the ${esc(d.ver)} text to make slides.`}</div><div class="pb-sc-stk-opts" role="radiogroup" aria-label="Kind of slides">${opt("plain", "Individual slides", "the verses alone")}${opt("scroll", "Scrolling passage", "in context")}</div><div class="pb-sc-stk-opts"><button type="button" class="pb-sc-btn" data-act="slmore"${has ? "" : " disabled"}>${o.kind === "scroll" ? "Start, end, and text size…" : "More kinds and choices…"}</button>${n ? `<button type="button" class="pb-sc-btn pb-sc-del" data-act="sldelete">Delete ${n === 1 ? "its slide" : `its ${n} slides`}</button>` : ""}</div></div>`;
+}
+/* the count on each section's Slides button follows the deck */
+function refreshScSlideBtns() { ed.querySelectorAll(".pb-scripture").forEach(e => { const b = e.querySelector(".pb-sc-sl-btn"), id = e.getAttribute("data-id"); if (!b) return; if (scSlidesOpen === id) rerenderOne(e); else { const t = scSlidesLabel(id); if (b.textContent !== t) b.textContent = t; } }); }
+function dropSectionSlides(id, passageOnly) { const o = scSlidesOf(id), idx = (passageOnly ? o.pass : o.all).slice().reverse(); idx.forEach(dropSlide); return idx.length; }
+function setSectionSlides(e, look) {   // this section's passage slides made again as individual or scrolling slides, keeping their theme, verses per slide, and text size
+  const d = readSc(e); if (!d.texts[d.ver]) { toast(`Load the ${d.ver} text first, then make slides`); return; }
+  const o = scSlidesOf(d.id), first = S.slides[o.pass[0]], units = scUnits(d), at = k => units.findIndex(u => scKey(u) === k);
+  const per = first ? Math.max(1, Math.min(3, ...o.pass.map(i => { const x = S.slides[i].sc, a = at(x.a), z = at(x.z); return a >= 0 && z >= a ? z - a + 1 : 1; }))) : 2, zoom = first ? scZoom(first.zoom) : 1;
+  let slides = passageSlides(d, per, first && first.theme ? first.theme : deckTheme()).map(x => zoom === 1 ? x : { ...x, zoom });
+  if (look === "context") slides = withContext(slides, scCtxList(units), zoom);
+  if (!slides.length) return;
+  snapshot(); const had = dropSectionSlides(d.id, true);
+  const pos = insertMadeSlides(e, slides, { noSnap: true }), name = look === "context" ? "scrolling" : "individual";
+  if (pos != null) toast(had ? `${d.ref} now has ${slides.length} ${name} slide${slides.length === 1 ? "" : "s"}. Undo brings the old ones back.` : `${slides.length} ${name} slide${slides.length === 1 ? "" : "s"} made for ${d.ref}`);
+}
 let scStackOpen = null;   // the section whose Stack translations panel is open
 const segHtml = (s, p) => { let h = esc(s); if (p.i) h = `<i>${h}</i>`; if (p.h) h = `<mark class="hl-${p.h}">${h}</mark>`; if (p.u) h = `<u>${h}</u>`; if (p.b) h = `<b>${h}</b>`; return h; };
 /* the text as a run of events: verse numbers, line breaks, spaces, and words. Words are numbered within their verse the same
@@ -5929,6 +5963,10 @@ document.addEventListener("click", e => {
     if (!d.texts[d.ver]) loadSc(id, d.ver);
   } else if (act === "retry") loadSc(id, d.ver, true);
   else if (act === "stackmenu") { if (!ed.contains(box)) return; scStackOpen = scStackOpen === id ? null : id; rerenderSc(id); }
+  else if (act === "slidesmenu") { if (!ed.contains(box)) return; const was = scSlidesOpen; scSlidesOpen = was === id ? null : id; if (was && was !== id) rerenderSc(was); rerenderSc(id); }
+  else if (act === "slkind") { if (!ed.contains(box)) return; const k = btn.dataset.k; if (scSlidesOf(id).kind === k) return; setSectionSlides(src, k === "scroll" ? "context" : ""); rerenderSc(id); }
+  else if (act === "slmore") { if (!ed.contains(box)) return; const o = scSlidesOf(id); if (!(o.kind === "scroll" && editPassageSet(S.slides[o.pass[0]]))) makeScriptureSlides(id); }
+  else if (act === "sldelete") { if (!ed.contains(box)) return; const n = scSlidesOf(id).all.length; if (!n) return; snapshot(); dropSectionSlides(id, false); deckEdited(); rerenderSc(id); toast(`${n === 1 ? "The slide" : `The ${n} slides`} for ${d.ref} ${n === 1 ? "is" : "are"} deleted. Undo brings ${n === 1 ? "it" : "them"} back.`); }
   else if (act === "stackver") {
     if (!ed.contains(box)) return;
     const v = btn.dataset.v, st = d.stack || { vers: [], sel: [] }, on = st.vers.includes(v);
@@ -6159,7 +6197,7 @@ function insertMadeSlides(target, newSlides, opts = {}) {
   toast((count === 1 ? `Slide ${pos + 1} added` : `Slides ${pos + 1}–${pos + count} added`) + (opts.from ? ` for ${opts.from}` : ""));
   return pos;
 }
-function deckEdited() { liveDeckSoon(); S.deckVer = Date.now(); cacheDeck = null; refreshCueLabels(); onEdit(true); deckViewsSoon(); queueGutter(); }
+function deckEdited() { liveDeckSoon(); S.deckVer = Date.now(); cacheDeck = null; refreshCueLabels(); refreshScSlideBtns(); onEdit(true); deckViewsSoon(); queueGutter(); }
 /* The slide list in Details and the Bindings list are out of sight while you write, so a change to the deck redraws them when
    the browser is free instead of making you wait. Opening Bindings draws it fresh in any case. */
 let deckViewsT = 0;
@@ -7319,8 +7357,7 @@ $("#mk-add").onclick = () => {
   // section was added, or an earlier set), so the section is not shown twice. A key verse slide stays.
   let swapped = 0;
   if (s.kind === "scripture" && s.d && mk.draft.made === "passage") {
-    const old = S.slides.map((x, i) => x.made === "scripture" && x.sc && x.sc.id === s.d.id ? i : -1).filter(i => i >= 0);
-    if (old.length) { if (!snapped) { snapshot(); snapped = true; } old.reverse().forEach(dropSlide); swapped = old.length; }
+    if (scSlidesOf(s.d.id).pass.length) { if (!snapped) { snapshot(); snapped = true; } swapped = dropSectionSlides(s.d.id, true); }
   }
   closePicker();
   const pos = insertMadeSlides(target, slides, { noSnap: snapped });
