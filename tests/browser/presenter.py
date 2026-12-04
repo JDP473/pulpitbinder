@@ -4,7 +4,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 from playwright.async_api import async_playwright
 HTML = open(ROOT / "pulpit-binder.html").read()
 assert HTML.count("setSideTab(sideTab);\n})();") == 1
-HTML = HTML.replace("setSideTab(sideTab);\n})();", "setSideTab(sideTab); Object.assign(window, { setView, openSettings, liveDyn, parseBibleMd, bibleFind, ctxLayout }); Object.defineProperty(window, 'S', { get: () => S }); Object.defineProperty(window, 'bibleSrc', { get: () => bibleSrc });\n})();")
+HTML = HTML.replace("setSideTab(sideTab);\n})();", "setSideTab(sideTab); Object.assign(window, { setView, openSettings, liveDyn, parseBibleMd, bibleFind, ctxLayout, biblePathHint }); Object.defineProperty(window, 'S', { get: () => S }); Object.defineProperty(window, 'bibleSrc', { get: () => bibleSrc });\n})();")
 OUT = ROOT / "tests" / "out"; OUT.mkdir(exist_ok=True)
 with tempfile.TemporaryDirectory() as td:
   (pathlib.Path(td) / "w.mjs").write_text(open(ROOT / "live" / "worker.js").read() + "\nexport { VIEWER };\n")
@@ -57,6 +57,27 @@ async def main():
       await page.evaluate("openSettings()"); await page.wait_for_timeout(400)
       await page.evaluate("document.querySelector('#set-tab-scripture') && document.querySelector('#set-tab-scripture').click()"); await page.wait_for_timeout(200)
       await page.evaluate("document.querySelector('#set-bible').scrollIntoView({ block: 'center' })")
+      # first as a folder of files by chapter and by book, the way some Markdown Bibles come
+      hints = await page.evaluate("['Bible/43 - John/John 03.md', 'John/3.md', 'John 3.md', 'NT/62 1 John/1 John 2.md', '1John2.md', 'Psalms/Psalm 119.md', 'Jude.md', '65_Jude/Jude_1.md', 'Genesis/Ch 12.md', 'README.md'].map(p => { const h = biblePathHint(p); return (h.book || '-') + ' ' + (h.ch || '-'); })")
+      check(f"{tag} a file's place says what it holds {hints}", hints == ["John 3", "John 3", "John 3", "1 John 2", "1 John 2", "Psalm 119", "Jude -", "Jude 1", "Genesis 12", "- -"])
+      with tempfile.TemporaryDirectory() as td:
+        root = pathlib.Path(td) / "Sample Bible"; (root / "43 - John").mkdir(parents=True); (root / "62 - 1 John").mkdir(); (root / "65 - Jude").mkdir()
+        (root / "README.md").write_text("# About\n\nThis folder holds a sample.\n")
+        (root / "43 - John" / "John 01.md").write_text("---\ntitle: John 1\n---\n\n# The Gospel of John\n\n" + "\n".join(f"{v} {line('John', 1, v)}" for v in range(1, 31)))
+        (root / "43 - John" / "John 02.md").write_text("# A title that is not a book\n\n" + " ".join(f"**{v}** {line('John', 2, v)}" for v in range(1, 31)))
+        (root / "43 - John" / "John 03.md").write_text("\n\n".join(f"###### {v}\n{line('John', 3, v)}" for v in range(1, 31)))
+        (root / "43 - John" / "John 10.md").write_text("\n".join(f"{v} {line('John', 10, v)}" for v in range(1, 6)))
+        (root / "62 - 1 John" / "1 John 1.md").write_text("\n".join(f"{v} {line('First John', 1, v)}" for v in range(1, 11)))
+        (root / "65 - Jude" / "Jude.md").write_text("\n".join(f"{v} {line('Jude', 1, v)}" for v in range(1, 26)))
+        fold = False
+        try: await page.set_input_files("#set-bible-dir", str(root)); fold = True
+        except Exception as e: print("    folder upload not available here:", str(e)[:80])
+        if fold:
+          await page.wait_for_timeout(900); st = await page.evaluate("document.querySelector('#set-bible-status').textContent")
+          gf = await page.evaluate("({ order: bibleSrc.order, per: bibleSrc.order.map(b => bibleSrc.books[b].length), chs: [...new Set(bibleSrc.books['John'].map(x => x[0]))], v3: bibleSrc.books['John'].find(x => x[0] === 3 && x[1] === 16), name: bibleSrc.name })")
+          print("   ", tag, "folder:", st, gf)
+          check(f"{tag} a folder of chapter files is read as one Bible", gf["order"] == ["John", "1 John", "Jude"] and gf["per"] == [95, 10, 25] and gf["chs"] == [1, 2, 3, 10] and gf["v3"] == [3, 16, line("John", 3, 16)] and "Sample Bible" in gf["name"] and "6 files" in gf["name"])
+          await page.screenshot(path=str(OUT / f"presenter_folder_{tag}.png"))
       await page.set_input_files("#set-bible-file", files=[{"name": "sample-bible.md", "mimeType": "text/markdown", "buffer": BIBLE.encode()}]); await page.wait_for_timeout(800)
       st = await page.evaluate("document.querySelector('#set-bible-status').textContent")
       got = await page.evaluate("({ order: bibleSrc.order, n: bibleSrc.n, per: bibleSrc.order.map(b => bibleSrc.books[b].length), j2: bibleSrc.books['John'].filter(x => x[0] === 2).length, j4: bibleSrc.books['John'].filter(x => x[0] === 4).length, t: bibleSrc.books['John'][44], f: bibleSrc.books['1 John'][10] })")
