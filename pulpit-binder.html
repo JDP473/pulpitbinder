@@ -4035,9 +4035,9 @@ const liveSig = i => {
    one slide's verses to the next, as Present does. Its picture still goes along, for a viewer that cannot. */
 function liveDyn(i) {
   const s = S.slides[i]; if (!s || s.made !== "scripture" || s.look !== "context" || !s.ctx || !s.ctx.f || !s.ctx.f.length) return null;
-  const th = s.theme || { bg: "#1c2433", fg: "#f3f1ea", accent: "#e2b55e" }, u = x => ({ k: x.k, h: madeTextHtml(x.t) });
+  const th = s.theme || { bg: "#1c2433", fg: "#f3f1ea", accent: "#e2b55e" }, u = x => ({ k: x.k, h: madeTextHtml(x.t) });   // below, the viewer gets only the verses near the screen
   return { kind: "ctx", g: (s.sc ? s.sc.id : s.ref) + "|" + (s.ver || ""), aspect: S.aspect || 16 / 9, bg: themeBg(th), fg: th.fg, accent: th.accent, family: FONTS[th.body] ? th.body : "Literata", size: s.ctx.size || 4,
-    b: (s.ctx.b || []).map(u), f: s.ctx.f.map(u), a: (s.ctx.a || []).map(u), ref: s.ref ? (s.ver ? `${s.ref} · ${s.ver}` : s.ref) : "", sec: secTagFor(i) };
+    b: (s.ctx.b || []).slice(-8).map(u), f: s.ctx.f.map(u), a: (s.ctx.a || []).slice(0, 8).map(u), ref: s.ref ? (s.ver ? `${s.ref} · ${s.ver}` : s.ref) : "", sec: secTagFor(i) };
 }
 /* one slide drawn to a canvas, w pixels wide, as the projector shows it */
 async function slideCanvas(i, w = 1600) {
@@ -6829,8 +6829,9 @@ const bookOf = ref => (ref.match(/^(.*?)\s+\d/) || [, ref])[1];
 const unitRef = (book, a, z) => a.ch === z.ch ? `${book} ${a.ch}:${a.v}${z.v !== a.v ? "-" + z.v : ""}` : `${book} ${a.ch}:${a.v}-${z.ch}:${z.v}`;
 // a Scripture section as passage slides, a few verses each, each one following its verses in the section
 /* A passage slide in context carries its neighbors with it: ctx {size, b: verses before, f: the verses in view, a: verses after},
-   each {k: chapter:verse, t: words}. Every slide of one passage shares a text size, so the passage reads as one column that scrolls. */
-const SC_CTX_N = 4;
+   each {k: chapter:verse, t: words}. Every slide of one passage shares a text size, so the passage reads as one column that scrolls.
+   Each slide carries every verse of its section, most of them off the screen, so Present can scroll from any slide to any other. */
+const SC_CTX_N = 200;
 const scCtxList = units => units.map(u => ({ k: scKey(u), t: u.t.replace(/\n{2,}/g, "\n").trim() }));
 function scCtxOf(list, a, z, size) {
   const i = list.findIndex(u => u.k === a), j = list.findIndex(u => u.k === z); if (i < 0 || j < i) return null;
@@ -7006,7 +7007,7 @@ function renderMkFields() {
   else if (k === "point") { field("Number", tx("mk-f-num", d.num, v => d.num = v, "II.")); field("Main point", ta("mk-f-text", d.text, 2, v => d.text = v)); }
   else if (k === "passage") { const sel = el("select", { id: "mk-f-per" }); [[1, "One verse per slide"], [2, "About two verses per slide"], [3, "About three verses per slide"]].forEach(([v, t]) => sel.append(el("option", { value: String(v), text: t }))); sel.value = String(d.per); sel.onchange = () => { d.per = +sel.value; renderMkPreview(); }; field("Verses per slide", sel);
     const lk = el("select", { id: "mk-f-look" }); [["plain", "Plain, the verses alone"], ["context", "In context, scrolling through the passage"]].forEach(([v, t]) => lk.append(el("option", { value: v, text: t }))); lk.value = d.look === "context" ? "context" : "plain"; lk.onchange = () => { d.look = lk.value; renderMkFields(); renderMkPreview(); };
-    field("Style", lk, d.look === "context" ? "Each slide keeps the verses before and after it on screen, dimmed, and the passage scrolls to the next verses when you move on in Present. The live view link scrolls the same way. A saved PowerPoint shows each slide still." : ""); }
+    field("Style", lk, d.look === "context" ? "Each slide carries the whole section, with its own verses in the middle and the rest dimmed above and below or off the screen, and the passage scrolls to the next verses when you move on in Present. The live view link scrolls the same way. A saved PowerPoint shows each slide still." : ""); }
   else if (k === "keyverse") { const sel = el("select", { id: "mk-f-vi" }); const book = bookOf(mk.src.ref); scUnits(mk.src.d).forEach((u, i) => sel.append(el("option", { value: String(i), text: `${unitRef(book, u, u)}: ${scPlainText(u.t).slice(0, 60)}…` }))); sel.value = String(d.vi); sel.onchange = () => { d.vi = +sel.value; renderMkPreview(); }; field("Verse", sel); }
   else if (k === "photo") {
     const inp = el("input", { type: "file", id: "mk-f-img", accept: "image/*" });

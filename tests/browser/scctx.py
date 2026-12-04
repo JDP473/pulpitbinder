@@ -45,7 +45,7 @@ async def main():
       await page.screenshot(path=str(OUT / f"scctx_maker_{tag}.png"))
       await page.click("#mk-add"); await page.wait_for_timeout(500)
       sl = await page.evaluate("S.slides.filter(s => s.look === 'context').map(s => [s.made, s.look, s.ctx && s.ctx.b.length, s.ctx && s.ctx.f.map(u => u.k).join(','), s.ctx && s.ctx.a.length, s.ctx && s.ctx.size])")
-      check(f"{tag} four context slides, one text size {[x[3] for x in sl]}", len(sl) == 4 and all(x[0] == "scripture" and x[1] == "context" for x in sl) and [x[3] for x in sl] == ["1:1,1:2", "1:3,1:4", "1:5,1:6", "1:7,1:8"] and len({x[5] for x in sl}) == 1 and sl[0][2] == 0 and sl[1][2] == 2 and sl[3][4] == 0)
+      check(f"{tag} four context slides, one text size {[x[3] for x in sl]}", len(sl) == 4 and all(x[0] == "scripture" and x[1] == "context" for x in sl) and [x[3] for x in sl] == ["1:1,1:2", "1:3,1:4", "1:5,1:6", "1:7,1:8"] and len({x[5] for x in sl}) == 1 and sl[0][2] == 0 and sl[1][2] == 2 and sl[3][4] == 0 and sl[0][4] == 6 and sl[3][2] == 6)
       # every slide, still, side by side
       await page.evaluate("document.querySelector('#tb-preview').click()"); await page.wait_for_timeout(600)
       await page.screenshot(path=str(OUT / f"scctx_slides_{tag}.png")); await page.keyboard.press("Escape")
@@ -67,6 +67,11 @@ async def main():
       check(f"{tag} the passage is moving partway through mid={mid and mid['off']} lit={mid and mid['lit']}", mid and mid["anim"] and abs(mid["off"]) > 0.01)
       check(f"{tag} and settles on the next verses {end}", end and end["keys"] == "1:3,1:4" and abs(end["off"]) < 0.02 and not end["anim"] and end["lit"] == 1 and end["dim"] < 0.5)
       await page.screenshot(path=str(OUT / f"scctx_present_{tag}.png"))
+      # a jump across the whole section still scrolls, since every verse is on every slide
+      await page.evaluate("document.querySelector('#btn-next').click()"); await page.wait_for_timeout(1300)
+      await page.evaluate("document.querySelector('#btn-next').click()"); await page.wait_for_timeout(1300)
+      far = await page.evaluate(STATE)
+      check(f"{tag} the last slide holds all eight verses {far and far['n']}", far and far["keys"] == "1:7,1:8" and far["n"] == 8 and abs(far["off"]) < 0.02)
       check(f"{tag} no sideways scroll", await page.evaluate("document.documentElement.scrollWidth") <= w)
       # the saved PowerPoint: still, with a verse of context either side
       await page.evaluate("setView('build')"); await page.wait_for_timeout(500)
