@@ -195,6 +195,14 @@ main{padding-block:18px 40px}
 .slide.made-quote .mk::before{content:"\201C";font-family:var(--f-read);font-size:14cqw;line-height:.5;opacity:.3;text-align:center;height:5cqw}
 .slide.made .mk-ref{font:700 2.3cqw/1 var(--f-ui);letter-spacing:.1em;text-transform:uppercase}
 .slide.made-scripture .mk-ref{align-self:flex-end}
+/* a passage in context: the verses on this slide at full strength in the middle, their neighbors dimmed above and below */
+.slide.made .mk.mk-ctx{padding:0;display:block;overflow:hidden;-webkit-mask-image:linear-gradient(to bottom,transparent 2%,#000 16%,#000 78%,transparent 90%);mask-image:linear-gradient(to bottom,transparent 2%,#000 16%,#000 78%,transparent 90%)}
+.slide.made .ctx-col{position:absolute;left:8cqw;right:8cqw;top:0;display:flex;flex-direction:column;gap:.5em;font-family:var(--mk-body,var(--f-read));line-height:1.38;text-wrap:pretty}
+.slide.made .ctx-col .cu{opacity:.36}
+.slide.made .ctx-col .cu.on{opacity:1}
+.slide.made .ctx-col.anim{transition:transform .9s cubic-bezier(.3,.1,.2,1)}
+.slide.made .ctx-col.anim .cu{transition:opacity .9s ease}
+.slide.made .mk-ref.ctx-ref{position:absolute;right:8cqw;bottom:5cqw;z-index:1}
 .slide.made mark{color:#1b1f27;border-radius:.4cqw;padding:0 .35cqw;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .slide.made mark.hl-yellow{background:#fff0a6}.slide.made mark.hl-green{background:#d4f2d0}.slide.made mark.hl-blue{background:#d6e6ff}.slide.made mark.hl-pink{background:#fbd9e8}
 .slide.made .vn{font:700 .52em/1 var(--f-ui);vertical-align:.7em;margin:0 .18em 0 .05em}
@@ -3912,7 +3920,8 @@ function updatePresent(scroll = true) {
   const si = st.slide;
   const holder = $("#cur-slide");
   if (holder.dataset.idx !== String(si) || holder.dataset.deck !== deckKey()) {
-    holder.replaceChildren(cachedSlide(si, "cur")); holder.dataset.idx = String(si); holder.dataset.deck = deckKey();
+    const was = holder.firstElementChild && holder.firstElementChild._ctx, now = cachedSlide(si, "cur");
+    holder.replaceChildren(now); holder.dataset.idx = String(si); holder.dataset.deck = deckKey(); ctxScroll(now, was);
   }
   warmSlides(si);
   let nk = -1;
@@ -4031,6 +4040,7 @@ async function slideCanvas(i, w = 1600) {
   try {
     if (document.fonts && document.fonts.ready) await document.fonts.ready;
     await Promise.all([...box.querySelectorAll("img")].map(im => im.decode ? im.decode().catch(() => {}) : null));
+    if (box._ctx) ctxLayout(box);
     return await h2c(box, { backgroundColor: null, scale: 1, logging: false, width: w, height: Math.round(w / (S.aspect || 16 / 9)) });
   } finally { host.remove(); }
 }
@@ -6650,6 +6660,25 @@ function fitSize(w, big) { return big ? (w <= 4 ? 9 : w <= 7 ? 7.6 : w <= 10 ? 6
 function blanksHtml(t, reveal, accent) {
   return esc(t).replace(/\[\[([^\]]+?)\]\]/g, (m, w) => reveal ? `<span class="mk-fill" style="color:${accent};border-color:${accent}">${w}</span>` : `<span class="mk-blank" style="border-color:${accent}">${" ".repeat(Math.max(6, Math.round(w.length * 1.6)))}</span>`);
 }
+/* A passage in context sits with the verses in view at the middle of the slide. Its place is measured once the slide is on
+   the page, and again whenever its size or its type changes. Moving on in Present scrolls from the last slide's verses to this one's. */
+function ctxY(box, keys) {
+  const col = box.querySelector(".ctx-col"), w = box.clientWidth; if (!col || !w) return null;
+  const els = [...col.children].filter(e => keys ? keys.includes(e.dataset.k) : e.classList.contains("on")); if (!els.length) return null;
+  const top = els[0].offsetTop, last = els[els.length - 1], bot = last.offsetTop + last.offsetHeight;
+  return `translateY(${((box.clientHeight / 2 - (top + bot) / 2) / w * 100).toFixed(3)}cqw)`;
+}
+function ctxLayout(box) { if (box._ctxAnim) return; const y = ctxY(box); if (y) box.querySelector(".ctx-col").style.transform = y; }
+function ctxScroll(box, from) {
+  if (!box || !box._ctx || !from || from.g !== box._ctx.g || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const col = box.querySelector(".ctx-col"), kids = [...col.children], on = new Set(box._ctx.keys);
+  col.classList.remove("anim"); kids.forEach(e => e.classList.add("on")); kids.forEach(e => e.classList.toggle("on", on.has(e.dataset.k)));
+  const y0 = ctxY(box, from.keys), y1 = ctxY(box); if (!y0 || !y1 || y0 === y1) return;
+  box._ctxAnim = true; col.style.transform = y0; kids.forEach(e => e.classList.toggle("on", from.keys.includes(e.dataset.k)));
+  void col.offsetHeight;
+  col.classList.add("anim"); col.style.transform = y1; kids.forEach(e => e.classList.toggle("on", on.has(e.dataset.k)));
+  clearTimeout(box._ctxT); box._ctxT = setTimeout(() => { col.classList.remove("anim"); box._ctxAnim = false; ctxLayout(box); }, 1100);
+}
 /* Slides under a section header carry its title along the upper or lower edge, until the next section header or title slide.
    The place is chosen in Materials, Slide theme, for this sermon, and the last choice is the starting point for the next. */
 const secTagPos = () => { const v = S.mat && S.mat.secTag; return SEC_TAGS[v] ? v : SEC_TAGS[settings.secTag] ? settings.secTag : "right"; };
@@ -6715,6 +6744,16 @@ function renderMade(box, s, sec) {
       refLine(); break;
     }
     default: {   // quote, scripture, keyverse; chosen words carry their other translations underneath
+      if (s.made === "scripture" && s.look === "context" && s.ctx && s.ctx.f && s.ctx.f.length) {   // the passage as one column, this slide's verses in the middle
+        const col = el("div", { class: "ctx-col" }); col.style.fontSize = (s.ctx.size || 4) + "cqw";
+        const unit = (u, on) => { const d = el("div", { class: "cu" + (on ? " on" : ""), "data-k": u.k }); d.innerHTML = madeTextHtml(u.t); d.querySelectorAll(".vn").forEach(v => { v.style.color = th.accent; }); col.append(d); };
+        (s.ctx.b || []).forEach(u => unit(u)); s.ctx.f.forEach(u => unit(u, true)); (s.ctx.a || []).forEach(u => unit(u));
+        wrap.classList.add("mk-ctx"); wrap.append(col);
+        if (s.ref) { const r = el("div", { class: "mk-ref ctx-ref", text: s.ver ? `${s.ref} · ${s.ver}` : s.ref }); r.style.color = th.accent; box.append(r); }
+        box._ctx = { g: (s.sc ? s.sc.id : s.ref) + "|" + (s.ver || ""), keys: s.ctx.f.map(u => u.k) };
+        try { const ro = new ResizeObserver(() => ctxLayout(box)); ro.observe(box); ro.observe(col); } catch {}
+        break;
+      }
       const stacked = !!(s.stk && s.stk.length && s.sc && (s.made === "scripture" || s.made === "keyverse"));
       const tb = textBlock(stacked ? scSlideHtml(s) : madeTextHtml(s.text), fitSize(w) * (s.made === "keyverse" ? 1.25 : 1) * (stacked ? 0.88 : 1));
       if (stacked) { tb.querySelectorAll(".sc-stk-v").forEach(v => { v.style.color = th.accent; }); tb.querySelectorAll(".sc-var.sel").forEach(v => { v.style.borderBottomColor = th.accent; }); }
@@ -6774,7 +6813,20 @@ function scUnits(d) { const cur = d.texts[d.ver]; return cur ? unitsFromTokens(c
 const bookOf = ref => (ref.match(/^(.*?)\s+\d/) || [, ref])[1];
 const unitRef = (book, a, z) => a.ch === z.ch ? `${book} ${a.ch}:${a.v}${z.v !== a.v ? "-" + z.v : ""}` : `${book} ${a.ch}:${a.v}-${z.ch}:${z.v}`;
 // a Scripture section as passage slides, a few verses each, each one following its verses in the section
-function passageSlides(d, per, theme) {
+/* A passage slide in context carries its neighbors with it: ctx {size, b: verses before, f: the verses in view, a: verses after},
+   each {k: chapter:verse, t: words}. Every slide of one passage shares a text size, so the passage reads as one column that scrolls. */
+const SC_CTX_N = 4;
+const scCtxList = units => units.map(u => ({ k: scKey(u), t: u.t.replace(/\n{2,}/g, "\n").trim() }));
+function scCtxOf(list, a, z, size) {
+  const i = list.findIndex(u => u.k === a), j = list.findIndex(u => u.k === z); if (i < 0 || j < i) return null;
+  return { size, b: list.slice(Math.max(0, i - SC_CTX_N), i), f: list.slice(i, j + 1), a: list.slice(j + 1, j + 1 + SC_CTX_N) };
+}
+function withContext(slides, list) {
+  const size = +Math.min(4.4, fitSize(Math.max(1, ...slides.map(x => words(scPlainText(x.text)).length))) * 0.86).toFixed(2);
+  return slides.map(x => { const ctx = x.sc && scCtxOf(list, x.sc.a, x.sc.z, size); return ctx ? { ...x, look: "context", ctx } : x; });
+}
+function passageSlides(d, per, theme, look) {
+  if (look === "context") return withContext(passageSlides(d, per, theme), scCtxList(scUnits(d)));
   const units = scUnits(d), book = bookOf(d.ref), out = [];
   for (let i = 0; i < units.length; i += per) { const cs = units.slice(i, i + per), ref = unitRef(book, cs[0], cs[cs.length - 1]), text = cs.map(u => u.t).join("").replace(/\n{2,}/g, "\n").trim(); out.push({ made: "scripture", title: `${ref} (${d.ver})`, body: [scPlainText(text)], text, ref, ver: d.ver, theme: { ...theme }, notes: "", sc: { id: d.id, a: scKey(cs[0]), z: scKey(cs[cs.length - 1]) } }); }
   return out;
@@ -6822,7 +6874,7 @@ async function chooseKind(key) {
   const s = mk.src, theme = mk.edit && mk.edit.orig.made && mk.edit.orig.theme ? { ...mk.edit.orig.theme } : deckTheme();
   const base = { theme, notes: "" };
   if (key === "quote") mk.draft = { ...base, made: "quote", text: s.text, ref: "" };
-  else if (key === "passage") mk.draft = { ...base, made: "passage", per: 2 };
+  else if (key === "passage") mk.draft = { ...base, made: "passage", per: 2, look: "plain" };
   else if (key === "keyverse") mk.draft = { ...base, made: "keyverse", vi: 0 };
   else if (key === "title") mk.draft = { ...base, made: "title", kicker: tagsOf(S.meta)[0] || "", ttl: S.meta.title || "", ref: S.meta.text || (s.kind === "scripture" ? s.ref : ""), pic: theme.img ? "theme" : "none", img: null };
   else if (key === "section") { const h = headingAbove(s.target); mk.draft = { ...base, made: "title", section: true, kicker: h.kicker, ttl: h.text || (s.kind === "scripture" ? s.ref : s.text.split(/\s+/).slice(0, 9).join(" ")), ref: s.kind === "scripture" ? `${s.ref}` : "", pic: theme.img ? "theme" : "none", img: null }; }
@@ -6885,7 +6937,7 @@ function cleanSvg(svg) {
 function draftSlides() {
   const d = mk.draft, s = mk.src;
   const title = t => { const w = String(t || "").replace(/\[\[|\]\]/g, "").split(/\s+/); return w.slice(0, 8).join(" ") + (w.length > 8 ? "…" : ""); };
-  if (d.made === "passage") return passageSlides(s.d, d.per, d.theme);
+  if (d.made === "passage") { const out = passageSlides(s.d, d.per, d.theme); return d.look !== "context" ? out : withContext(out, d.ctx0 && d.ctx0.length ? d.ctx0 : scCtxList(scUnits(s.d))); }
   if (d.made === "keyverse") { const units = scUnits(s.d), u = units[d.vi] || units[0]; if (!u) return []; const ref = unitRef(bookOf(s.ref), u, u); const text = u.t.replace(/^\{\{[\d:]+\}\}\s*/, "").trim(); return [{ made: "keyverse", title: `${ref} (${s.ver})`, body: [scPlainText(text)], text, ref, ver: s.ver, theme: d.theme, notes: "", sc: { id: s.d.id, a: scKey(u), z: scKey(u) } }]; }
   if (d.made === "blanks") { const one = { ...d, title: title(d.text), body: [d.text.replace(/\[\[|\]\]/g, "")] }; return /\[\[[^\]]+\]\]/.test(d.text) ? [{ ...one, reveal: false }, { ...one, reveal: true }] : [{ ...one, made: "quote" }]; }
   if (d.made === "title") return [{ made: "title", section: !!d.section, kicker: d.kicker || "", title: d.ttl || "", ref: d.ref || "", img: d.pic === "own" ? d.img : null, noImg: d.pic === "none", theme: d.theme, notes: "", body: [d.kicker, d.ref].filter(Boolean) }].filter(x => x.title || x.kicker);
@@ -6937,7 +6989,9 @@ function renderMkFields() {
     field("What it shows", ta("mk-f-info", d.info, 7, v => d.info = v), IG_HINT[d.layout]);
   }
   else if (k === "point") { field("Number", tx("mk-f-num", d.num, v => d.num = v, "II.")); field("Main point", ta("mk-f-text", d.text, 2, v => d.text = v)); }
-  else if (k === "passage") { const sel = el("select", { id: "mk-f-per" }); [[1, "One verse per slide"], [2, "About two verses per slide"], [3, "About three verses per slide"]].forEach(([v, t]) => sel.append(el("option", { value: String(v), text: t }))); sel.value = String(d.per); sel.onchange = () => { d.per = +sel.value; renderMkPreview(); }; field("Verses per slide", sel); }
+  else if (k === "passage") { const sel = el("select", { id: "mk-f-per" }); [[1, "One verse per slide"], [2, "About two verses per slide"], [3, "About three verses per slide"]].forEach(([v, t]) => sel.append(el("option", { value: String(v), text: t }))); sel.value = String(d.per); sel.onchange = () => { d.per = +sel.value; renderMkPreview(); }; field("Verses per slide", sel);
+    const lk = el("select", { id: "mk-f-look" }); [["plain", "Plain, the verses alone"], ["context", "In context, scrolling through the passage"]].forEach(([v, t]) => lk.append(el("option", { value: v, text: t }))); lk.value = d.look === "context" ? "context" : "plain"; lk.onchange = () => { d.look = lk.value; renderMkFields(); renderMkPreview(); };
+    field("Style", lk, d.look === "context" ? "Each slide keeps the verses before and after it on screen, dimmed, and the passage scrolls to the next verses when you move on in Present. The live view link and a saved PowerPoint show each slide still." : ""); }
   else if (k === "keyverse") { const sel = el("select", { id: "mk-f-vi" }); const book = bookOf(mk.src.ref); scUnits(mk.src.d).forEach((u, i) => sel.append(el("option", { value: String(i), text: `${unitRef(book, u, u)}: ${scPlainText(u.t).slice(0, 60)}…` }))); sel.value = String(d.vi); sel.onchange = () => { d.vi = +sel.value; renderMkPreview(); }; field("Verse", sel); }
   else if (k === "photo") {
     const inp = el("input", { type: "file", id: "mk-f-img", accept: "image/*" });
@@ -7193,7 +7247,7 @@ function slideSource(s, idx) {
 function draftFromSlide(s, src) {
   const base = { theme: s.theme ? { ...s.theme } : deckTheme(), notes: s.notes || "" }, rv = { ref: s.ref || "", ver: s.ver || "" };
   switch (s.made) {
-    case "scripture": return ["passage", { ...base, made: "passage", per: Math.max(1, Math.min(3, scUnits(src.d).length || 1)) }];
+    case "scripture": return ["passage", { ...base, made: "passage", per: Math.max(1, Math.min(3, scUnits(src.d).length || 1)), look: s.look === "context" ? "context" : "plain", ctx0: s.ctx ? [...(s.ctx.b || []), ...(s.ctx.f || []), ...(s.ctx.a || [])] : null }];
     case "keyverse": return ["keyverse", { ...base, made: "keyverse", vi: 0 }];
     case "quote": return ["quote", { ...base, made: "quote", text: s.text || "", ref: s.ref || "" }];
     case "statement": case "question": case "blanks": return [s.made, { ...base, made: s.made, text: s.text || "", ...(s.kicker ? { kicker: s.kicker } : {}), ...rv }];
@@ -7318,10 +7372,11 @@ function syncScSlides(id) {
     if (i < 0 || j < i) return s;
     const text = scSlideText(s, units.slice(i, j + 1)), sc = { id, a: scKey(units[i]), z: scKey(units[j]) };
     const stk = scStkFor(d, { ...s, sc }), stkSame = JSON.stringify(stk) === JSON.stringify(s.stk || null);
-    if (s.sc && text === s.text && stkSame) return s;
+    const ctx = s.look === "context" ? scCtxOf(scCtxList(units), sc.a, sc.z, (s.ctx && s.ctx.size) || 4) : null, ctxSame = !ctx || JSON.stringify(ctx) === JSON.stringify(s.ctx || null);
+    if (s.sc && text === s.text && stkSame && ctxSame) return s;
     if (!s.sc) linked = true;
-    if (text !== s.text || !stkSame) changed = true;
-    const o = { ...s, sc, text, body: [scPlainText(text)] }; if (stk) o.stk = stk; else delete o.stk;
+    if (text !== s.text || !stkSame || !ctxSame) changed = true;
+    const o = { ...s, sc, text, body: [scPlainText(text)] }; if (stk) o.stk = stk; else delete o.stk; if (ctx) o.ctx = ctx;
     return o;
   });
   if (changed) deckEdited(); else if (linked) save();
@@ -10369,7 +10424,13 @@ async function deckPptx(onStep) {
       }
       case "quote": blocks.push([P(R("“", { size: 10, font: "Literata", color: rgba(fg, 0.3) }), { algn: "ctr", lh: 0.6 })]); rich(s.text, { size: fitSize(w), b: true, font: head, lh: 1.38 / 1.2 }, "ctr"); ref("l"); break;
       case "keyverse": rich(s.text, { size: fitSize(w) * 1.25, lh: 1.38 / 1.2 }, "ctr"); ref("ctr"); break;
-      case "scripture": rich(s.text, { size: fitSize(w), lh: 1.38 / 1.2 }, "l"); ref("r"); break;
+      case "scripture":
+        if (s.look === "context" && s.ctx && s.ctx.f && s.ctx.f.length) {   // still, with one verse of context either side
+          const size = s.ctx.size || 4, dim = rgba(fg, 0.36), b = (s.ctx.b || []).slice(-1)[0], a = (s.ctx.a || [])[0];
+          if (b) rich(b.t, { size, lh: 1.38 / 1.2, color: dim }, "l"); rich(s.text, { size, lh: 1.38 / 1.2 }, "l"); if (a) rich(a.t, { size, lh: 1.38 / 1.2, color: dim }, "l");
+          ref("r"); break;
+        }
+        rich(s.text, { size: fitSize(w), lh: 1.38 / 1.2 }, "l"); ref("r"); break;
       default: rich(s.text, { size: fitSize(w), lh: 1.38 / 1.2 }, "l"); ref("l");
     }
     const paras = []; blocks.forEach((b, i) => b.forEach((p, j) => paras.push(j === 0 && i > 0 ? { ...p, spcBef: pt(2.6) } : p)));
