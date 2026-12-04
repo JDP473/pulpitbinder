@@ -223,6 +223,8 @@ main{padding-block:18px 40px}
 .slide.made .mk-img.contain{left:10%;right:10%;top:6%;bottom:20%;width:80%;height:74%;object-fit:contain}
 .slide.made .mk-shade{position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.72),rgba(0,0,0,.05) 65%)}
 .slide.made .mk.mk-bottom{justify-content:flex-end;z-index:1}
+.slide.made .mk-sec{position:absolute;bottom:2.3cqw;max-width:60%;z-index:2;font:600 1.7cqw/1.2 var(--f-ui);letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.78}
+.slide.made .mk-sec.left{left:4cqw}.slide.made .mk-sec.right{right:4cqw;text-align:right}
 .slide.made-art .mk-cap{text-align:center;font-family:var(--f-ui);font-weight:600}
 .slide.made-photo .mk-cap,.slide.made .mk-cap.on-pic{font-weight:700;line-height:1.15;text-wrap:balance;text-align:left;font-family:var(--f-read)}
 .mk-err{padding:16px;text-align:center;line-height:1.45;grid-auto-flow:row}
@@ -2546,7 +2548,7 @@ function renderSlide(idx, { small = false } = {}) {
   if (!s) return el("div", { class: "slide none", text: S.slides.length ? "No slide" : "No slides loaded" });
   const box = el("div", { class: "slide", role: "img", "aria-label": `Slide ${idx + 1}: ${s.title || "untitled"}` });
   box.style.aspectRatio = String(S.aspect || 16 / 9);
-  if (s.made) renderMade(box, s);
+  if (s.made) renderMade(box, s, secTagFor(idx));
   else if (s.exact) { box.classList.add("exact"); box.append(el("img", { class: "full", src: blobURL(s.exact), alt: "" })); }
   else if (s.model) { box.classList.add("drawn"); drawModel(box, s.model); }
   else {
@@ -3991,7 +3993,8 @@ async function liveCall(tool, args) {
 const liveSig = i => {
   const sl = S.slides[i]; if (!sl) return "";
   const str = JSON.stringify(sl, (k, v) => v instanceof Blob ? "blob:" + v.size + ":" + v.type : v);
-  return keyOf(str + "|" + (S.aspect || "")) + keyOf(str.slice(0, 997)).slice(-3) + "x" + str.length.toString(36);
+  const sec = secTagFor(i), tag = sec ? "|" + sec.pos + "|" + sec.text : "";
+  return keyOf(str + "|" + (S.aspect || "") + tag) + keyOf(str.slice(0, 997)).slice(-3) + "x" + str.length.toString(36);
 };
 /* one slide drawn to a canvas, w pixels wide, as the projector shows it */
 async function slideCanvas(i, w = 1600) {
@@ -5404,6 +5407,8 @@ const imgReady = () => { const s = imgService(); return srvImg(s) ? srvReady(s) 
 const imgWho = () => { const s = imgService(); return s === "claude-draw" ? "Claude" : s === "none" ? "Pictures" : srvImg(s) ? AI_SERVICES[s].short : "Canva"; };
 let settings = { defVer: "ESV", favs: ["ESV", "LSB", "NASB", "NKJV"], claudeFallback: true, services: DEF_SERVICES, places: ["Bridge Creek church of Christ"], defPlace: "Bridge Creek church of Christ", speaker: "Jarred Pettijohn", wpm: 140, aiTier: "balanced", imgService: "canva", brand: { name: "", tagline: "", times: "", address: "", web: "", color: "", logo: "" }, updatedAt: 0 };
 if (HOSTED) settings = { ...settings, places: [], defPlace: "", speaker: window.claude.hosted.name || "", imgService: "claude-draw" };
+/* where a slide carries the name of the section it falls under */
+const SEC_TAGS = { right: "Lower right", left: "Lower left", off: "Don't show it" };
 const cleanVer = v => (typeof v === "string" && /^[A-Z0-9]{2,10}$/.test(v)) ? v : null;
 const cleanStr = (s, n) => typeof s === "string" ? s.replace(/\s+/g, " ").trim().slice(0, n) : "";
 const cleanTime = t => typeof t === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(t) ? t : "";
@@ -5431,7 +5436,7 @@ function normSettings(j, base) {
   const dp = typeof j.defPlace === "string" ? j.defPlace : base.defPlace;
   return { ...base, defVer: cleanVer(j.defVer) || base.defVer, favs: favs.length ? favs : base.favs, claudeFallback: j.claudeFallback !== false,
     services: services && services.length ? services : base.services, places, defPlace: places.find(p => sameName(p, dp)) || "",
-    speaker: typeof j.speaker === "string" ? cleanStr(j.speaker, 80) : base.speaker, wpm: cleanWpm(j.wpm) || base.wpm, aiTier: AI_TIERS[j.aiTier] ? j.aiTier : base.aiTier, imgService: AI_SERVICES[j.imgService] && AI_SERVICES[j.imgService].where === "here" && AI_SERVICES[j.imgService].kind === "image" ? j.imgService : base.imgService, brand: j.brand ? cleanBrand(j.brand, base.brand) : base.brand, updatedAt: +j.updatedAt || 0 };
+    speaker: typeof j.speaker === "string" ? cleanStr(j.speaker, 80) : base.speaker, wpm: cleanWpm(j.wpm) || base.wpm, aiTier: AI_TIERS[j.aiTier] ? j.aiTier : base.aiTier, imgService: AI_SERVICES[j.imgService] && AI_SERVICES[j.imgService].where === "here" && AI_SERVICES[j.imgService].kind === "image" ? j.imgService : base.imgService, brand: j.brand ? cleanBrand(j.brand, base.brand) : base.brand, secTag: SEC_TAGS[j.secTag] ? j.secTag : base.secTag || "right", updatedAt: +j.updatedAt || 0 };
 }
 try { const j = JSON.parse(localStorage.getItem("pb-settings") || "null"); if (j && typeof j === "object") settings = normSettings(j, settings); } catch {}
 const svcByName = n => settings.services.find(s => sameName(s.name, n));
@@ -6565,7 +6570,16 @@ function fitSize(w, big) { return big ? (w <= 4 ? 9 : w <= 7 ? 7.6 : w <= 10 ? 6
 function blanksHtml(t, reveal, accent) {
   return esc(t).replace(/\[\[([^\]]+?)\]\]/g, (m, w) => reveal ? `<span class="mk-fill" style="color:${accent};border-color:${accent}">${w}</span>` : `<span class="mk-blank" style="border-color:${accent}">${" ".repeat(Math.max(6, Math.round(w.length * 1.6)))}</span>`);
 }
-function renderMade(box, s) {
+/* Slides under a section header carry its title in a lower corner, until the next section header or title slide.
+   The corner is chosen in Materials, Slide theme, for this sermon, and the last choice is the starting point for the next. */
+const secTagPos = () => { const v = S.mat && S.mat.secTag; return SEC_TAGS[v] ? v : SEC_TAGS[settings.secTag] ? settings.secTag : "right"; };
+const secTagText = t => { t = String(t || "").replace(/\s+/g, " ").trim(); return t.length > 64 ? t.slice(0, 62).trimEnd() + "…" : t; };
+function secTagFor(i) {
+  const s = S.slides[i], pos = secTagPos(); if (!s || !s.made || s.made === "title" || pos === "off") return null;
+  for (let k = i - 1; k >= 0; k--) { const p = S.slides[k]; if (p && p.made === "title" && !p.hidden) { const text = p.section ? secTagText(p.title) : ""; return text ? { text, pos } : null; } }
+  return null;
+}
+function renderMade(box, s, sec) {
   const th = s.theme || { bg: "#1c2433", fg: "#f3f1ea", accent: "#e2b55e" };
   box.classList.add("made", "made-" + s.made); box.style.background = themeBg(th); box.style.color = th.fg; box.style.setProperty("--mk-bg", th.bg);
   if (th.head) box.style.setProperty("--mk-head", fontStack(th.head)); if (th.body) box.style.setProperty("--mk-body", fontStack(th.body));
@@ -6628,6 +6642,7 @@ function renderMade(box, s) {
     }
   }
   box.append(wrap);
+  if (sec && sec.text && s.made !== "title") { const t = el("div", { class: "mk-sec " + (sec.pos === "left" ? "left" : "right"), text: sec.text }); if ((s.made === "photo" || s.made === "art") && s.img) { t.style.color = "#fff"; t.style.textShadow = "0 0 .6cqw rgba(0,0,0,.7)"; t.style.opacity = "1"; } box.append(t); }
 }
 
 /* ---------------- "What kind of slide?" ---------------- */
@@ -9924,6 +9939,8 @@ function themeSamples(th) {
     { made: "question", text: (matLines(matM().questions)[0]) || "What is the next faithful step this light shows you today?", kicker: "Ask yourself", label: "Question" }
   ].filter(Boolean).map(x => ({ ...x, theme: th, title: x.title || "", body: [] }));
 }
+/* the samples after the section header carry its name, as the slides under one do */
+function sampleSec(list, i) { const pos = secTagPos(), h = list.slice(0, i).reverse().find(x => x.made === "title"); const text = h && h.section && list[i].made !== "title" && pos !== "off" ? secTagText(h.title) : ""; return text ? { text, pos } : null; }
 function renderThemePanel() {
   const m = thM(), list = $("#th-list"); list.replaceChildren();
   if (!m.themes.length) m.themes = localThemes();
@@ -9958,8 +9975,13 @@ function renderThemePanel() {
   if (srvImg(imgService()) && !imgReady()) pic.append(el("div", { class: "hint" }, HOSTED ? `Add your ${imgWho()} key in ` : `${imgWho()} paints pictures on sermon.freely.church, not on this page. Choose another service in Settings, or use your own picture.`, HOSTED ? el("a", { href: "/account#pictures", text: "Account" }) : null, HOSTED ? " to paint a header picture here, or use your own picture." : null));
   if (thBusy) pic.append(el("div", { class: "mk-wait", style: "aspect-ratio:auto;padding:12px" }, el("span", { class: "spin" }), imgService() === "claude-draw" ? "Claude is drawing…" : `${imgWho()} is painting… usually under a minute`));
   ed2.append(pic);
+  // the section name in a corner of the slides under a section header
+  const tag = el("select", { id: "th-sectag", class: "sm" }, ...Object.entries(SEC_TAGS).map(([v, t]) => el("option", { value: v, text: t }))); tag.value = secTagPos();
+  tag.onchange = () => { m.secTag = settings.secTag = tag.value; saveSettings(); deckEdited(); save(); renderThemePanel(); };
+  ed2.append(el("div", { class: "th-pic" }, el("div", { class: "field" }, el("label", { for: "th-sectag", text: "Section name on slides" }), tag),
+    el("div", { class: "hint", text: "Slides that follow a section header carry its title in this corner, until the next section header. It shows on screen, in the live view, and in the saved PowerPoint." })));
   // previews on this sermon's own words
-  themeSamples(th).forEach(sl => { const f = el("div", { class: "slide" }); f.style.aspectRatio = String(S.aspect || 16 / 9); renderMade(f, sl); prev.append(el("figure", { class: "th-fig" }, f, el("figcaption", { class: "hint", text: sl.label }))); });
+  themeSamples(th).forEach((sl, i, all) => { const f = el("div", { class: "slide" }); f.style.aspectRatio = String(S.aspect || 16 / 9); renderMade(f, sl, sampleSec(all, i)); prev.append(el("figure", { class: "th-fig" }, f, el("figcaption", { class: "hint", text: sl.label }))); });
   const made = S.slides.filter(x => x.made).length, inUse = m.slideTheme && m.slideTheme.id === th.id;
   $("#th-use").textContent = inUse ? "In use for new slides" : "Use for new slides"; $("#th-use").disabled = false;
   $("#th-restyle").textContent = made ? `Restyle the ${made} slide${made === 1 ? "" : "s"} made here` : "Restyle slides made here"; $("#th-restyle").disabled = !made;
@@ -10173,7 +10195,7 @@ async function deckPptx(onStep) {
   const FULL = { x: 0, y: 0, w: 1, h: 1 };
 
   // a slide made here: its theme's background as a picture, then its words as one editable text box
-  async function made(c, s) {
+  async function made(c, s, sec) {
     const th = s.theme || { bg: "#1c2433", fg: "#f3f1ea", accent: "#e2b55e" }, fg = th.fg || "#f3f1ea", acc = th.accent || "#e2b55e";
     const head = th.head || "Literata", body = th.body || "Literata";
     const hdr = s.made === "title" && !s.noImg ? (s.img || th.img || null) : null;
@@ -10267,6 +10289,8 @@ async function deckPptx(onStep) {
     }
     const paras = []; blocks.forEach((b, i) => b.forEach((p, j) => paras.push(j === 0 && i > 0 ? { ...p, spcBef: pt(2.6) } : p)));
     if (paras.length) sp(c, box, { name: "Text", body: pxBody(paras, { anchor, fit: true }) });
+    if (sec && sec.text) { const u = CX / CY / 100, onPic = (s.made === "photo" || s.made === "art") && s.img;   // the section name, in its corner, as its own text box
+      sp(c, { x: sec.pos === "left" ? 0.04 : 0.36, y: 1 - 5.6 * u, w: 0.6, h: 3.6 * u }, { name: "Section", body: pxBody([P(R(sec.text, { size: 1.7, b: true, caps: true, spc: 0.17, color: onPic ? "#ffffff" : rgba(fg, 0.78) }), { algn: sec.pos === "left" ? "l" : "r" })], { anchor: "b" }) }); }
   }
   // text read from a PowerPoint slide, back into PowerPoint's terms
   const modelParas = tx => tx.paras.map(p => ({ algn: ["l", "ctr", "r", "just", "dist"].includes(p.algn) ? p.algn : null, lnSpc: p.lh ? p.lh / 1.2 : 0, spcBef: (p.spcBef || 0) * PT, marL: (p.marL || 0) * CX, indent: (p.indent || 0) * CX,
@@ -10313,7 +10337,7 @@ async function deckPptx(onStep) {
   const notes = deckNotes(), slides = [];
   for (let i = 0; i < S.slides.length; i++) {
     const s = S.slides[i], c = ctx(); if (onStep) onStep(i + 1, S.slides.length);
-    if (s.made) await made(c, s);
+    if (s.made) await made(c, s, secTagFor(i));
     else if (s.exact) { bgColor(c, "#ffffff"); const img = await getImg(s.exact); if (img) pic(c, contain(img, FULL), img, { name: "Slide picture" }); }
     else if (s.model) await model(c, s.model);
     else await plain(c, s);
