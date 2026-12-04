@@ -891,7 +891,9 @@ body.sl-dragging,body.sl-dragging *{cursor:grabbing!important}
 .sec .sc-chunk:first-child{border-top:0}
 .sec.on .sc-chunk:not(.on){opacity:.55}
 .sec .sc-chunk.on{background:color-mix(in srgb,var(--sc-accent) 12%,transparent)}
-.sec .sc-chunk .sc-chunk-n{display:block;font:600 11px/1 var(--f-mono);letter-spacing:.04em;color:var(--sc-accent);margin-bottom:6px}
+.sec .sc-lead{padding:6px 12px 10px;margin:0 -12px;font-size:.78em;line-height:1.5;opacity:.6;border-bottom:1px dashed var(--sc-line)}
+.sec .sc-lead + .sc-chunk{border-top:0}
+.sec .sc-chunk .sc-chunk-n,.sec .sc-lead .sc-chunk-n{display:block;font:600 11px/1 var(--f-mono);letter-spacing:.04em;color:var(--sc-accent);margin-bottom:6px}
 .sec p:last-child{margin:0}
 .sec .cue{display:inline-block;font-family:var(--f-mono);font-size:11px;letter-spacing:.04em;color:var(--accent);background:transparent;border:1px solid var(--accent);border-radius:4px;padding:0 5px;cursor:pointer}
 .sec .cue.extra{border-style:dashed}
@@ -3919,9 +3921,13 @@ function chunkScripture(d, i) {
   const starts = own.map(k => units.findIndex(u => scKey(u) === S.slides[steps[k].slide].sc.a));
   if (starts.some((v, n) => v < 0 || (n && v <= starts[n - 1]))) return;   // slides out of order with the passage: leave the section whole
   body.replaceChildren();
+  const para = us => us.map(u => "<p>" + madeTextHtml(u.t.replace(/\n{2,}/g, "\n").trim()) + "</p>").join("");
+  if (starts[0] > 0) {   // the slides start partway in: the verses before them are set apart and small, and the first block opens on the starting verse
+    const lead = el("div", { class: "sc-lead" }); lead.innerHTML = para(units.slice(0, starts[0])); lead.prepend(el("span", { class: "sc-chunk-n", text: "BEFORE THE SLIDES" })); body.append(lead);
+  }
   own.forEach((k, n) => {
     const c = el("div", { class: "sc-chunk", "data-step": String(k), onclick: ev => { ev.stopPropagation(); if (!followScroll) go(k); }, ondblclick: ev => { ev.stopPropagation(); if (followScroll) go(k); } });
-    c.innerHTML = units.slice(n ? starts[n] : 0, n + 1 < own.length ? starts[n + 1] : units.length).map(u => "<p>" + madeTextHtml(u.t.replace(/\n{2,}/g, "\n").trim()) + "</p>").join("");
+    c.innerHTML = para(units.slice(starts[n], n + 1 < own.length ? starts[n + 1] : units.length));
     c.prepend(el("span", { class: "sc-chunk-n", text: `SLIDE ${steps[k].slide + 1}` }));
     body.append(c);
   });
@@ -6544,7 +6550,10 @@ Return ONLY JSON: {"lines":[{"n":1,"tone":"plain","pause":0.3}]} with one entry 
 };
 function deleteSlideAt(idx) {
   if (!S.slides[idx]) return;
-  snapshot();
+  snapshot(); dropSlide(idx);
+  deckEdited(); toast(`Slide ${idx + 1} deleted. Undo brings it back.`);
+}
+function dropSlide(idx) {   // one slide out of the deck, with the cues and pins that pointed at it or past it put right
   S.slides.splice(idx, 1);
   ed.querySelectorAll(".pb-slide").forEach(c => {
     const n = +c.dataset.n; if (!n) return; const k = +c.dataset.k || 1;
@@ -6552,7 +6561,6 @@ function deleteSlideAt(idx) {
     else if (n - 1 > idx) c.dataset.n = String(n - 1);
   });
   for (const [k, v] of Object.entries(S.manual)) { if (v === idx) delete S.manual[k]; else if (v != null && v > idx) S.manual[k] = v - 1; }
-  deckEdited(); toast(`Slide ${idx + 1} deleted. Undo brings it back.`);
 }
 
 /* from highlighted text */
@@ -7290,8 +7298,16 @@ $("#mk-add").onclick = () => {
       else target = b;
     }
   }
+  // New passage slides for a Scripture section take the place of the passage slides it already has (the ones made when the
+  // section was added, or an earlier set), so the section is not shown twice. A key verse slide stays.
+  let swapped = 0;
+  if (s.kind === "scripture" && s.d && mk.draft.made === "passage") {
+    const old = S.slides.map((x, i) => x.made === "scripture" && x.sc && x.sc.id === s.d.id ? i : -1).filter(i => i >= 0);
+    if (old.length) { if (!snapped) { snapshot(); snapped = true; } old.reverse().forEach(dropSlide); swapped = old.length; }
+  }
   closePicker();
-  insertMadeSlides(target, slides, { noSnap: snapped });
+  const pos = insertMadeSlides(target, slides, { noSnap: snapped });
+  if (swapped && pos != null) toast(`${slides.length === 1 ? `Slide ${pos + 1}` : `Slides ${pos + 1}–${pos + slides.length}`} added, in place of the ${swapped === 1 ? "passage slide" : `${swapped} passage slides`} this section had. Undo brings ${swapped === 1 ? "it" : "them"} back.`);
   if (target && target.isConnected && ed.contains(target)) {
     try { setCaret(target, 0); } catch {}   // keep writing where you were; the dialog hands focus back here without scrolling
     const d = at == null ? 0 : target.getBoundingClientRect().top - at;   // the new cue line pushes the words down; follow them so they stay put on screen
