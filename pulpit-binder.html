@@ -786,7 +786,22 @@ body.sg-resizing{cursor:col-resize;user-select:none}
 .ls-read .ls-sc{border-left:4px solid var(--sc-accent);background:var(--sc-bg);border-radius:3px 8px 8px 3px;padding:8px 12px;margin:0 0 .85em}
 .ls-read .ls-sc .ls-ref{display:block;font:700 11px/1.4 var(--f-ui);letter-spacing:.12em;text-transform:uppercase;color:var(--sc-accent);margin-bottom:4px}
 /* Slides tab: the deck in order, dragged to reorder */
-.sl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:18px 16px}
+.sl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--sl-w,210px)),1fr));gap:18px 16px}
+.sl-size{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);font-weight:500}
+.sl-size input{width:clamp(90px,14vw,170px);accent-color:var(--accent);margin:0}
+/* the slides, full screen, to scroll through */
+.pv{position:fixed;inset:0;z-index:45;display:flex;flex-direction:column;background:#0b0e14}
+.pv[hidden]{display:none}
+.pv-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--surface);color:var(--ink);border-bottom:1px solid var(--line);padding:calc(8px + env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) 8px max(12px,env(safe-area-inset-left,0px))}
+.pv-bar b{font-family:var(--f-read);font-size:1.05rem}
+.pv-list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;align-items:center;gap:22px;padding:22px 16px calc(40px + env(safe-area-inset-bottom,0px));scroll-snap-type:y proximity;outline:0}
+.pv-fig{margin:0;flex:none;width:min(100%,calc((100dvh - 170px) * var(--pv-a,1.7778)));display:flex;flex-direction:column;gap:6px;scroll-snap-align:center}
+.pv-fig .slide{border-radius:4px;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+.pv-fig .slide .n{display:none}
+.pv-fig.cur .slide{outline:2px solid #e2b55e;outline-offset:3px}
+.pv-cap{display:flex;gap:8px;align-items:baseline;font-size:13px;color:#aeb3be;min-width:0}
+.pv-cap b{font-family:var(--f-mono);color:#e8eaf0}
+.pv-cap span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sl-card{position:relative;display:flex;flex-direction:column;gap:6px;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--surface);cursor:grab;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .sl-card:hover{border-color:var(--muted)}
 .sl-card:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -809,7 +824,7 @@ body.sg-resizing{cursor:col-resize;user-select:none}
 .sl-ghost .slide .n{display:none}
 body.sl-dragging,body.sl-dragging *{cursor:grabbing!important}
 @media (pointer:coarse){.sl-act .icon-btn{width:40px;height:40px}.sl-act .btn{min-height:40px}}
-@media (max-width:560px){.sl-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px}.sl-card{padding:6px;gap:4px}.sl-at{display:none}.sl-act{flex-wrap:wrap}.sl-act .btn{margin-left:0;flex:1 1 100%;min-height:36px}.sl-card.drop-before::before{left:-7px}.sl-card.drop-after::after{right:-7px}}
+@media (max-width:560px){.sl-grid{gap:12px 10px}.sl-grid:not(.sized){grid-template-columns:repeat(2,minmax(0,1fr))}.pv-bar .pv-hide{display:none}.sl-card{padding:6px;gap:4px}.sl-at{display:none}.sl-act{flex-wrap:wrap}.sl-act .btn{margin-left:0;flex:1 1 100%;min-height:36px}.sl-card.drop-before::before{left:-7px}.sl-card.drop-after::after{right:-7px}}
 .bind-list{display:flex;flex-direction:column;gap:10px}
 .bind{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:14px;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
 @media (max-width:640px){.bind{grid-template-columns:minmax(0,1fr)}}
@@ -1659,6 +1674,8 @@ body[data-view="dash"] #btn-del{display:flex}
         <div class="panel">
           <div class="bind-head">
             <h2>Slides</h2><span class="hint" id="sl-summary"></span><div class="spacer"></div>
+            <label class="sl-size" for="sl-size">Size <input type="range" id="sl-size" min="110" max="640" step="10" value="210" aria-label="Size of the slides on this tab"></label>
+            <button type="button" class="btn" id="sl-preview" title="See the slides full screen and scroll through them">Full screen</button>
             <button type="button" class="btn ghost" id="sl-undo" disabled>Undo</button>
           </div>
           <div class="hint" id="sl-hint">Drag a slide to move it, or use its arrows. Slide cues in the manuscript follow the slide to its new place.</div>
@@ -1750,6 +1767,7 @@ body[data-view="dash"] #btn-del{display:flex}
           <button class="tb wide" data-cmd="pause" title="Insert a pause cue">Pause</button>
           <button class="tb wide tb-sc" id="tb-scripture" title="Insert a Scripture section. Or type a reference and press Tab.">+ Scripture</button>
           <select id="ed-slide" aria-label="Insert slide cue"></select>
+          <button class="tb wide" id="tb-preview" title="See the slides full screen and scroll through them">Preview slides</button>
           <span class="sep"></span>
           <span class="tb-group"><button class="tb" data-cmd="undo" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button><button class="tb" data-cmd="redo" title="Redo" aria-label="Redo">↷</button></span>
           <div class="spacer keep"></div>
@@ -2093,6 +2111,12 @@ body[data-view="dash"] #btn-del{display:flex}
       <div class="sc-pop-row"><button type="button" class="btn" id="es-back">‹ Change the request</button><button type="button" class="btn" id="es-again">Try again</button><div class="spacer"></div><button type="button" class="btn ghost" id="es-cancel2">Cancel</button><button type="button" class="btn primary" id="es-accept">Accept</button></div>
     </div>
   </div>
+</div>
+<div class="pv" id="pv-modal" hidden role="dialog" aria-modal="true" aria-label="Slides, full screen">
+  <div class="pv-bar"><b class="pv-hide">Slides</b><span class="hint" id="pv-count" aria-live="polite"></span><div class="spacer"></div>
+    <button type="button" class="icon-btn" id="pv-prev" title="Previous slide" aria-label="Previous slide">↑</button><button type="button" class="icon-btn" id="pv-next" title="Next slide" aria-label="Next slide">↓</button>
+    <button type="button" class="btn" id="pv-edit">Edit slide</button><button type="button" class="btn primary" id="pv-close">Close</button></div>
+  <div class="pv-list" id="pv-list" tabindex="0" role="list" aria-label="Slides in order"></div>
 </div>
 <div class="modal" id="lv-modal" hidden role="dialog" aria-modal="true" aria-labelledby="lv-title">
   <div class="modal-card lv-card">
@@ -5251,7 +5275,7 @@ function openGutterPop(anchorEl, x) {
     el("label", { class: "g-pop-h", for: "g-pop-sel", text: "This paragraph shows" }), sel,
     slideHdLinks(S.slides[x.slide]),
     S.slides[x.slide] ? el("button", { type: "button", class: "btn primary", text: S.slides[x.slide].made ? "Edit slide" : "Change kind of slide", onclick: () => editSlide(x.slide) }) : null,
-    el("div", { class: "sg-act" }, S.slides[x.slide] ? el("button", { class: "btn ghost", text: "Copy picture", title: "Copy this slide as a full-size picture to paste into PowerPoint", onclick: () => copySlidePic(x.slide) }) : null, S.slides[x.slide] && S.slides[x.slide].img ? el("button", { class: "btn ghost", text: "Replace picture", onclick: () => replacePicture(x.slide) }) : null, S.slides[x.slide] && S.slides[x.slide].made ? el("button", { class: "btn ghost", text: "Delete slide", onclick: () => { closeGutterPop(); deleteSlideAt(x.slide); } }) : null, x.extra ? placeHere : null, el("button", { class: "btn ghost", text: "Close", onclick: closeGutterPop })));
+    el("div", { class: "sg-act" }, S.slides[x.slide] ? el("button", { class: "btn ghost", text: "View full screen", onclick: () => openPreview(x.slide) }) : null, S.slides[x.slide] ? el("button", { class: "btn ghost", text: "Copy picture", title: "Copy this slide as a full-size picture to paste into PowerPoint", onclick: () => copySlidePic(x.slide) }) : null, S.slides[x.slide] && S.slides[x.slide].img ? el("button", { class: "btn ghost", text: "Replace picture", onclick: () => replacePicture(x.slide) }) : null, S.slides[x.slide] && S.slides[x.slide].made ? el("button", { class: "btn ghost", text: "Delete slide", onclick: () => { closeGutterPop(); deleteSlideAt(x.slide); } }) : null, x.extra ? placeHere : null, el("button", { class: "btn ghost", text: "Close", onclick: closeGutterPop })));
   pop.style.top = anchorEl.style.top; pop.onclick = e => e.stopPropagation();
   $("#gutter").append(pop); gutterPop = pop; sel.focus({ preventScroll: true });
 }
@@ -6082,6 +6106,59 @@ function moveSlide(from, to) {
   deckEdited();
 }
 let slDrag = null;
+/* ---------------- slides, full screen ---------------- */
+/* Every slide in order, each as large as the window allows, to scroll through while writing. Slides are drawn as they
+   come near the screen, so a long deck opens at once. */
+let pv = null;
+function openPreview(at = 0) {
+  if (!S.slides.length) { toast("No slides yet. Load a deck or make a slide first."); return; }
+  if (pv) closePreview(true); closeGutterPop();
+  const list = $("#pv-list"), n = S.slides.length; list.replaceChildren(); list.style.setProperty("--pv-a", String(S.aspect || 16 / 9));
+  const figs = S.slides.map((sl, i) => {
+    const hold = el("div", { class: "slide" }); hold.style.aspectRatio = String(S.aspect || 16 / 9);
+    const f = el("figure", { class: "pv-fig", role: "listitem", "data-i": String(i) }, hold, el("figcaption", { class: "pv-cap" }, el("b", { text: String(i + 1) }), el("span", { text: (sl.title || (sl.made ? "Made slide" : "Untitled")) + (sl.hidden ? " · hidden when you present" : "") })));
+    list.append(f); return f;
+  });
+  const draw = f => { if (f.dataset.done) return; f.dataset.done = "1"; f.firstElementChild.replaceWith(renderSlide(+f.dataset.i)); };
+  let io = null; try { io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) draw(e.target); }), { root: list, rootMargin: "120% 0px" }); figs.forEach(f => io.observe(f)); } catch { figs.forEach(draw); }
+  pv = { io, figs, cur: -1, back: document.activeElement, deck: S.slides };
+  $("#pv-modal").hidden = false;
+  at = Math.max(0, Math.min(n - 1, at | 0)); draw(figs[at]); figs[at].scrollIntoView({ block: "center" }); pvMark(at); list.focus({ preventScroll: true });
+}
+function pvMark(i) {
+  if (!pv || i === pv.cur) return; pv.cur = i;
+  pv.figs.forEach((f, k) => f.classList.toggle("cur", k === i));
+  $("#pv-count").textContent = `${i + 1} of ${pv.figs.length}`; $("#pv-prev").disabled = i <= 0; $("#pv-next").disabled = i >= pv.figs.length - 1;
+  const sl = S.slides[i]; $("#pv-edit").textContent = sl && sl.made ? "Edit slide" : "Change kind of slide";
+}
+function pvGo(i) { if (!pv) return; i = Math.max(0, Math.min(pv.figs.length - 1, i)); pv.figs[i].scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); pvMark(i); }
+function closePreview(quiet) {
+  if (!pv) return; const back = pv.back; if (pv.io) pv.io.disconnect(); pv = null;
+  $("#pv-modal").hidden = true; $("#pv-list").replaceChildren();
+  if (!quiet && back && back.isConnected && back.focus) back.focus({ preventScroll: true });
+}
+{ let raf = 0;
+  $("#pv-list").addEventListener("scroll", () => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; if (!pv) return;
+    const r = $("#pv-list").getBoundingClientRect(), mid = r.top + r.height / 2; let best = 0, d = Infinity;
+    pv.figs.forEach((f, k) => { const b = f.getBoundingClientRect(), x = Math.abs(b.top + b.height / 2 - mid); if (x < d) { d = x; best = k; } }); pvMark(best); }); }, { passive: true });
+  $("#pv-prev").onclick = () => pvGo(pv.cur - 1); $("#pv-next").onclick = () => pvGo(pv.cur + 1); $("#pv-close").onclick = () => closePreview();
+  $("#pv-edit").onclick = () => { if (!pv) return; const i = pv.cur; closePreview(true); editSlide(i); };
+  $("#pv-list").addEventListener("click", e => { const f = e.target.closest(".pv-fig"); if (f && pv) pvMark(+f.dataset.i); });
+  document.addEventListener("keydown", e => {
+    if (!pv || $("#pv-modal").hidden) return;
+    const k = e.key, go = { ArrowDown: 1, ArrowRight: 1, PageDown: 1, " ": 1, ArrowUp: -1, ArrowLeft: -1, PageUp: -1 }[k];
+    if (k === "Escape") { e.preventDefault(); e.stopPropagation(); closePreview(); }
+    else if (e.target.closest && e.target.closest("button")) return;
+    else if (go) { e.preventDefault(); pvGo(pv.cur + go); }
+    else if (k === "Home") { e.preventDefault(); pvGo(0); } else if (k === "End") { e.preventDefault(); pvGo(pv.figs.length - 1); }
+  }, true);
+  $("#tb-preview").onclick = () => openPreview(0); $("#sl-preview").onclick = () => { const c = document.activeElement && document.activeElement.closest(".sl-card"); openPreview(c ? +c.dataset.i : 0); };
+  // the size of the slides on the Slides tab, remembered on this device
+  const sz = $("#sl-size"), grid = $("#sl-grid"), set = v => { grid.style.setProperty("--sl-w", v + "px"); grid.classList.add("sized"); };
+  try { const v = +localStorage.getItem("pb-sl-size"); if (v >= +sz.min && v <= +sz.max) { sz.value = String(v); set(v); } } catch {}
+  if (!grid.classList.contains("sized") && matchMedia("(max-width:560px)").matches) sz.value = "160";
+  sz.addEventListener("input", () => { set(+sz.value); try { localStorage.setItem("pb-sl-size", sz.value); } catch {} });
+}
 function renderSlidesTab() {
   const grid = $("#sl-grid"); if (!grid || !S) return;
   const had = document.activeElement && grid.contains(document.activeElement) ? document.activeElement.closest(".sl-card") : null, keep = had ? had.dataset.i : null;   // a redraw keeps the keyboard on the same slide
@@ -6105,6 +6182,7 @@ function renderSlidesTab() {
       el("div", { class: "sl-act" },
         btn("Move earlier", "←", i === 0, () => slMoveBy(i, -1)),
         btn("Move later", "→", i === m - 1, () => slMoveBy(i, 1)),
+        btn("View full screen", "⤢", false, () => openPreview(i)),
         el("button", { type: "button", class: "btn ghost", text: sl.made ? "Edit" : "Change", title: sl.made ? "Edit this slide" : "Make this slide into a new kind", onclick: e => { e.stopPropagation(); editSlide(i); } })));
     grid.append(card);
   });
