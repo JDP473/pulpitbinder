@@ -52,6 +52,11 @@ async def main():
       await page.evaluate("(() => { let e = document.querySelector('#mat-theme'); while (e && e !== document.body) { e.hidden = false; e.style.display = e.style.display === 'none' ? '' : e.style.display; e = e.parentElement; } document.querySelector('#th-sectag').scrollIntoView({ block: 'center' }); })()")
       await page.wait_for_timeout(300)
       await page.screenshot(path=str(OUT / f"sectag_panel_{tag}.png"))
+      # the wider choice of typefaces, grouped, for headings and body text
+      fonts = await page.evaluate("({ n: document.querySelectorAll('#th-head option').length, g: [...document.querySelectorAll('#th-head optgroup')].map(o => o.label), b: document.querySelectorAll('#th-body option').length })")
+      check(f"{tag} {fonts['n']} typefaces in {len(fonts['g'])} groups", fonts["n"] >= 30 and fonts["b"] == fonts["n"] and len(fonts["g"]) == 3)
+      await page.select_option("#th-head", "Cinzel"); await page.select_option("#th-body", "Open Sans"); await page.wait_for_timeout(300)
+      check(f"{tag} a new typeface takes on the samples", "Cinzel" in await page.evaluate("getComputedStyle(document.querySelector('#th-prev .mk-title')).fontFamily") and "Open Sans" in await page.evaluate("getComputedStyle(document.querySelector('#th-prev .made-scripture .mk-text')).fontFamily"))
       await page.select_option("#th-sectag", "left"); await page.wait_for_timeout(300)
       check(f"{tag} lower left takes", await page.evaluate("secTagFor(3).pos") == "left" and await page.evaluate("S.mat.secTag") == "left" and await page.evaluate("document.querySelectorAll('#th-prev .mk-sec.p-left').length") >= 1)
       await page.evaluate("document.querySelector('#th-prev').scrollIntoView({ block: 'start' })"); await page.wait_for_timeout(200)

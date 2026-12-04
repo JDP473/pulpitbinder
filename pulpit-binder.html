@@ -2,6 +2,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&family=Schibsted+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Playfair+Display:wght@600;700&family=Cormorant+Garamond:wght@500;600;700&family=DM+Serif+Display&family=Lora:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=Montserrat:wght@500;700&family=Oswald:wght@500;600&family=Inter:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Merriweather:wght@400;700&family=EB+Garamond:wght@400;600;700&family=Libre+Baskerville:wght@400;700&family=Crimson+Pro:wght@400;600;700&family=Bitter:wght@400;600;700&family=PT+Serif:wght@400;700&family=Spectral:wght@400;600;700&family=Noto+Serif:wght@400;600;700&family=Open+Sans:wght@400;600;700&family=Lato:wght@400;700&family=Roboto:wght@400;500;700&family=Poppins:wght@400;600;700&family=Raleway:wght@400;600;700&family=Nunito:wght@400;600;700&family=Work+Sans:wght@400;600;700&family=Source+Sans+3:wght@400;600;700&family=PT+Sans:wght@400;700&family=Bebas+Neue&family=Cinzel:wght@500;700&family=Abril+Fatface&family=Anton&family=League+Spartan:wght@500;700&family=Archivo+Black&family=Alfa+Slab+One&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <style>
 /* Layout: a working bench (Build), a pulpit view (Present: manuscript left, slide right), and a study sheet (Analysis). */
@@ -9955,11 +9956,15 @@ $("#set-logo-clear").onclick = () => { setDraft.brandLogo = ""; setLogoBox(); };
 /* A theme is the look of the slides made in Pulpit Binder: colors, a texture, a heading and a body typeface, and an
    optional header picture for title and section slides. Claude proposes themes from the sermon's text and mood; the
    chosen one styles new slides, can restyle the ones already made, and saves as backgrounds for other software. */
-const FONTS = {
-  "Literata": '"Literata", Georgia, serif', "Playfair Display": '"Playfair Display", Georgia, serif', "Cormorant Garamond": '"Cormorant Garamond", Garamond, Georgia, serif',
-  "DM Serif Display": '"DM Serif Display", Georgia, serif', "Lora": '"Lora", Georgia, serif', "Source Serif 4": '"Source Serif 4", Georgia, serif',
-  "Montserrat": '"Montserrat", "Segoe UI", sans-serif', "Oswald": '"Oswald", "Arial Narrow", sans-serif', "Inter": '"Inter", "Segoe UI", sans-serif', "Schibsted Grotesk": '"Schibsted Grotesk", "Segoe UI", sans-serif'
+/* the typefaces a theme can use, grouped as the lists in Materials show them; each loads from Google Fonts only when a slide uses it */
+const FONT_GROUPS = {
+  "Serif": { "Literata": "Georgia, serif", "Playfair Display": "Georgia, serif", "Cormorant Garamond": "Garamond, Georgia, serif", "Lora": "Georgia, serif", "Source Serif 4": "Georgia, serif",
+    "Merriweather": "Georgia, serif", "EB Garamond": "Garamond, Georgia, serif", "Libre Baskerville": "Baskerville, Georgia, serif", "Crimson Pro": "Georgia, serif", "Bitter": "Georgia, serif", "PT Serif": "Georgia, serif", "Spectral": "Georgia, serif", "Noto Serif": "Georgia, serif" },
+  "Sans serif": { "Montserrat": '"Segoe UI", sans-serif', "Inter": '"Segoe UI", sans-serif', "Schibsted Grotesk": '"Segoe UI", sans-serif',
+    "Open Sans": '"Segoe UI", sans-serif', "Lato": '"Segoe UI", sans-serif', "Roboto": '"Segoe UI", sans-serif', "Poppins": '"Segoe UI", sans-serif', "Raleway": '"Segoe UI", sans-serif', "Nunito": '"Segoe UI", sans-serif', "Work Sans": '"Segoe UI", sans-serif', "Source Sans 3": '"Segoe UI", sans-serif', "PT Sans": '"Segoe UI", sans-serif' },
+  "Display, best for headings": { "DM Serif Display": "Georgia, serif", "Oswald": '"Arial Narrow", sans-serif', "Bebas Neue": '"Arial Narrow", Impact, sans-serif', "Cinzel": "Georgia, serif", "Abril Fatface": "Georgia, serif", "Anton": 'Impact, "Arial Narrow", sans-serif', "League Spartan": '"Segoe UI", sans-serif', "Archivo Black": '"Arial Black", sans-serif', "Alfa Slab One": "Rockwell, Georgia, serif" }
 };
+const FONTS = Object.fromEntries(Object.values(FONT_GROUPS).flatMap(g => Object.entries(g).map(([f, back]) => [f, `"${f}", ${back}`])));
 const TEXTURES = { plain: "Plain", gradient: "Soft gradient", vignette: "Glow", lines: "Fine lines", dots: "Paper dots" };
 const fontStack = f => FONTS[f] || FONTS.Literata;
 const hexOf = c => { const r = stHex(c); return "#" + r.map(v => Math.max(0, Math.min(255, v)).toString(16).padStart(2, "0")).join(""); };
@@ -10036,10 +10041,11 @@ function renderThemePanel() {
   // the look
   const color = (label, key) => { const i = el("input", { type: "color", id: "th-" + key, class: "brand-color", "aria-label": label }); i.value = hexOf(th[key]); i.oninput = () => { th[key] = i.value; thChanged(true); }; return el("label", { class: "th-col", for: "th-" + key }, i, el("span", { text: label })); };
   const sel = (label, key, opts) => { const s = el("select", { id: "th-" + key, class: "sm" }, ...Object.entries(opts).map(([v, t]) => el("option", { value: v, text: typeof t === "string" ? t : v }))); s.value = th[key]; s.onchange = () => { th[key] = s.value; thChanged(true); }; return el("div", { class: "field" }, el("label", { for: "th-" + key, text: label }), s); };
+  const fontSel = (label, key) => { const s = el("select", { id: "th-" + key, class: "sm" }, ...Object.entries(FONT_GROUPS).map(([g, fs]) => el("optgroup", { label: g }, ...Object.keys(fs).map(f => { const o = el("option", { value: f, text: f }); o.style.fontFamily = FONTS[f]; return o; })))); s.value = th[key]; s.style.fontFamily = fontStack(th[key]); s.onchange = () => { th[key] = s.value; thChanged(true); }; return el("div", { class: "field" }, el("label", { for: "th-" + key, text: label }), s); };
   const name = el("input", { type: "text", id: "th-name", maxlength: "40" }); name.value = th.name; name.oninput = () => { th.name = name.value; thChanged(false); };
   ed2.append(el("div", { class: "field" }, el("label", { for: "th-name", text: "Theme name" }), name),
     el("div", { class: "th-cols" }, color("Background", "bg"), color("Second background", "bg2"), color("Text", "fg"), color("Accent", "accent")),
-    el("div", { class: "row2" }, sel("Headings", "head", Object.fromEntries(Object.keys(FONTS).map(f => [f, f]))), sel("Body text", "body", Object.fromEntries(Object.keys(FONTS).map(f => [f, f])))),
+    el("div", { class: "row2" }, fontSel("Headings", "head"), fontSel("Body text", "body")),
     sel("Texture", "tex", TEXTURES));
   // the header picture
   const pic = el("div", { class: "th-pic" });
