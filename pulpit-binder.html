@@ -4922,9 +4922,47 @@ ed.addEventListener("keydown", e => {
   snapshot(); $("#ed-block").value = tag; cmd("formatBlock", `<${tag}>`);
 });
 ed.addEventListener("input", () => { if (S.example) { S.example = false; renderTags(); } onEdit(); });
+/* Copying and pasting Scripture sections. A section travels on the clipboard as itself (its reference, translation, text, and
+   stacks) and, for other programs, as the Markdown block that Markdown view writes. Its slides cannot ride on the clipboard, so
+   they are remembered here while the page is open: pasting the section, in this sermon or another, brings copies of them along.
+   Without them (after a reload, or on another device) the pasted section gets its passage slides made, as a new section does. */
+const scClip = new Map();   // section id -> its slides at the time it was copied
+const scClipSlides = id => S.slides.filter(x => x.sc && x.sc.id === id).map(x => ({ ...x, sc: { ...x.sc }, theme: x.theme ? { ...x.theme } : x.theme }));
+function scRemember(els) { scClip.clear(); els.forEach(e => { const id = e.getAttribute("data-id"); if (id) scClip.set(id, scClipSlides(id)); }); }
+async function copyScripture(e) {
+  const d = readSc(e), t = d.texts[d.ver], n = scSlidesOf(d.id).all.length; scRemember([e]);
+  const html = scElement(d).outerHTML, text = `::: scripture ${d.ref} ${d.ver} #${d.id}\n${t ? t.t.replace(SC_MARK_RE, "").trim() + "\n" : ""}:::`;
+  let done = false;
+  try { if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) { await navigator.clipboard.write([new ClipboardItem({ "text/html": new Blob([html], { type: "text/html" }), "text/plain": new Blob([text], { type: "text/plain" }) })]); done = true; } } catch {}
+  if (!done) {   // where this page may not write to the clipboard directly, the browser's own copy command carries it
+    const on = ev => { ev.clipboardData.setData("text/html", html); ev.clipboardData.setData("text/plain", text); ev.preventDefault(); };
+    document.addEventListener("copy", on, true); try { done = document.execCommand("copy"); } catch {} document.removeEventListener("copy", on, true);
+  }
+  toast(done ? `${d.ref} copied${n ? ` with its ${n === 1 ? "slide" : n + " slides"}` : ""}. Click where it should go and paste.` : "This browser would not let the page copy. Select across the section and press Ctrl+C instead.");
+}
+// a selection copied or cut with the keyboard: remember the slides of the sections in it
+["copy", "cut"].forEach(t => ed.addEventListener(t, () => { try { const s = getSelection(); if (!s.rangeCount || s.isCollapsed) return; const r = s.getRangeAt(0), els = [...ed.querySelectorAll(".pb-scripture")].filter(e => r.intersectsNode(e)); if (els.length) scRemember(els); } catch {} }));
+/* After a paste: each section that came in gets its place in this sermon. One whose id is already here is a copy, so it takes
+   a new id; then its slides come with it, from what was remembered at the copy, or as copies of the original's, or made new. */
+function settlePastedScripture(before) {
+  const fresh = [...ed.querySelectorAll(".pb-scripture")].filter(e => !before.has(e)); if (!fresh.length) return;
+  fresh.forEach(e => {
+    const orig = e.getAttribute("data-id") || "", d = readSc(e);
+    const twin = orig && [...ed.querySelectorAll(".pb-scripture")].some(o => o !== e && o.getAttribute("data-id") === orig);
+    if (twin || !orig) { d.id = uid(); writeSc(e, d); }
+    const here = S.slides.some(x => x.sc && x.sc.id === d.id);   // a section cut and pasted back keeps its id and the slides it already has
+    let src = here ? [] : (scClip.get(orig) && scClip.get(orig).length ? scClip.get(orig) : twin ? scClipSlides(orig) : []);
+    if (src.length) insertMadeSlides(e, src.map(x => ({ ...x, sc: { ...x.sc, id: d.id }, theme: x.theme ? { ...x.theme } : x.theme })), { noSnap: true, from: d.ref });
+    else if (!here) { scAuto.add(d.id); if (d.texts[d.ver]) autoScSlides(d.id); else loadSc(d.id, d.ver); }
+    rerenderSc(d.id);
+  });
+  keepTail();
+}
 ed.addEventListener("paste", e => {
   const dt = e.clipboardData; if (!dt) return;
   e.preventDefault();
+  const hadSc = new Set(ed.querySelectorAll(".pb-scripture")), bringsSc = /pb-scripture/.test(dt.getData("text/html")) || /^\s{0,3}:::\s*scripture/mi.test(dt.getData("text/plain"));
+  if (bringsSc) snapshot();
   const html = dt.getData("text/html"); let text = dt.getData("text/plain");
   const fmd = splitFrontMatter(text);   // pasted Markdown that starts with a details block fills in the sermon's details
   if (fmd.fm) { text = fmd.body; const done = applyDetails(detectDetails([], fmd.fm).found); if (done.length) toast(`Filled in ${done.join(", ")} from the details block.`); }
@@ -4934,7 +4972,7 @@ ed.addEventListener("paste", e => {
   else if (/\n/.test(text) || blockish) document.execCommand("insertHTML", false, sanitize(mdToHtml(text)));
   else if (/[*_=+`]|\[pause\]/.test(text)) document.execCommand("insertHTML", false, mdInline(text));
   else document.execCommand("insertText", false, text);
-  normalizeEditor(); onEdit();
+  normalizeEditor(); if (bringsSc) { try { settlePastedScripture(hadSc); } catch (err) { console.warn(err); } } onEdit();
 });
 function normalizeEditor() {
   ed.querySelectorAll("span[style*='background']").forEach(sp => { if (sp.closest(".pb-scripture")) return; const m = document.createElement("mark"); m.className = "hl-" + nearestHl(sp.style.backgroundColor); m.append(...sp.childNodes); sp.replaceWith(m); });
@@ -5670,7 +5708,7 @@ function scInnerHtml(d) {
   const lg = logosLink(d.ref), lgA = lg ? ` <a href="${esc(lg)}" target="_blank" rel="noopener" title="Open this passage in Logos Bible Software">Open in Logos</a>` : "";
   if (cur) foot = (cur.s === "claude" ? `<span class="pb-sc-warn">Filled in by Claude. Check the wording against your Bible.</span>` : cur.s === "typed" ? `<span>Pasted text</span>` : `<span>${esc(VER_NAME[d.ver] || d.ver)} · Bible Gateway</span>`) + ` <a href="${esc(bg)}" target="_blank" rel="noopener" title="Open on Bible Gateway">Open</a>${lgA}` + (cur.s !== "bg" ? ` <button type="button" class="pb-sc-btn" data-act="retry">Reload</button>` : "");
   else foot = lgA.trim();
-  return `<div class="pb-sc-head"><span class="pb-sc-kicker">Scripture</span><button type="button" class="pb-sc-ref" data-act="ref" title="Change the reference">${esc(d.ref)}</button><span class="pb-sc-tabs">${tabs}</span><button type="button" class="pb-sc-mk pb-sc-stk-btn" data-act="stackmenu" aria-expanded="${stkOpen}" title="Show other translations stacked under the words you choose">Stack translations${nSel ? " · " + nSel : ""} ▾</button><button type="button" class="pb-sc-mk pb-sc-sl-btn" data-act="slidesmenu" aria-expanded="${slOpen}" title="This passage's slides: make them individual or scrolling, or delete them">${scSlidesLabel(d.id)}</button><button type="button" class="pb-sc-x" data-act="remove" title="Remove this Scripture section" aria-label="Remove this Scripture section">×</button></div>${stkOpen && cur ? scStackPanel(d, model) : ""}${slOpen ? scSlidesPanel(d) : ""}<div class="pb-sc-body" data-rg="${scRangeSig(d)}">${body}</div><div class="pb-sc-foot">${foot}</div>`;
+  return `<div class="pb-sc-head"><span class="pb-sc-kicker">Scripture</span><button type="button" class="pb-sc-ref" data-act="ref" title="Change the reference">${esc(d.ref)}</button><span class="pb-sc-tabs">${tabs}</span><button type="button" class="pb-sc-mk pb-sc-stk-btn" data-act="stackmenu" aria-expanded="${stkOpen}" title="Show other translations stacked under the words you choose">Stack translations${nSel ? " · " + nSel : ""} ▾</button><button type="button" class="pb-sc-mk pb-sc-sl-btn" data-act="slidesmenu" aria-expanded="${slOpen}" title="This passage's slides: make them individual or scrolling, or delete them">${scSlidesLabel(d.id)}</button><button type="button" class="pb-sc-mk pb-sc-copy" data-act="copy" title="Copy this Scripture section and its slides, to paste elsewhere in this sermon or in another">Copy</button><button type="button" class="pb-sc-x" data-act="remove" title="Remove this Scripture section" aria-label="Remove this Scripture section">×</button></div>${stkOpen && cur ? scStackPanel(d, model) : ""}${slOpen ? scSlidesPanel(d) : ""}<div class="pb-sc-body" data-rg="${scRangeSig(d)}">${body}</div><div class="pb-sc-foot">${foot}</div>`;
 }
 function writeSc(e, d) {
   e.className = "pb-scripture"; e.setAttribute("contenteditable", "false");
@@ -6039,6 +6077,7 @@ document.addEventListener("click", e => {
     writeSc(src, d); rerenderSc(id); onEdit(true); syncScSlides(id);
   }
   else if (act === "slides") { if (ed.contains(box)) makeScriptureSlides(id); }
+  else if (act === "copy") { if (ed.contains(box)) copyScripture(src); }
   else if (act === "remove") { if (!ed.contains(box)) return; snapshot(); src.remove(); onEdit(true); toast("Scripture section removed. Undo brings it back."); }
   else if (act === "ref") {
     if (!ed.contains(box)) return;
