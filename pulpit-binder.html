@@ -4839,7 +4839,13 @@ function syncBlockSelect() {
 function loadEditor() {
   if (!S.html) S.html = textToHtml(S.transcript || "");
   ed.innerHTML = sanitize(S.html);
-  refreshCueLabels();
+  refreshCueLabels(); keepTail();
+}
+/* A Scripture section or a slide cue cannot hold the cursor, so when one is the last thing in the manuscript an empty
+   paragraph is kept after it: there is always somewhere to click and go on writing. */
+function keepTail() {
+  const last = ed.lastElementChild; if (!last || !(last.classList.contains("pb-scripture") || last.classList.contains("pb-slide") || last.getAttribute("contenteditable") === "false")) return;
+  const p = document.createElement("p"); p.append(document.createElement("br")); ed.append(p);
 }
 function refreshCueLabels() {
   ed.querySelectorAll(".pb-slide").forEach(c => { const n = +c.dataset.n, k = +c.dataset.k || 1; const s = n && S.slides[n - 1]; c.textContent = n ? (k > 1 ? `SLIDES ${n}–${n + k - 1}${s && s.title ? " · " + s.title : ""}` : `SLIDE ${n}${s && s.title ? " · " + s.title : ""}`) : "NEXT SLIDE"; c.setAttribute("contenteditable", "false"); });
@@ -4849,7 +4855,7 @@ function refreshCueLabels() {
 function onEdit(immediate) {
   clearTimeout(edT);
   const run = () => {
-    edT = null; S.html = ed.innerHTML; S.transcript = plainFromHtml(S.html);
+    edT = null; keepTail(); S.html = ed.innerHTML; S.transcript = plainFromHtml(S.html);
     rebuild(); save(); renderEditStats(); if (sideTab === "ol") renderOutline(); else renderSuggestions(); queueGutter();
   };
   if (immediate) run(); else edT = setTimeout(run, 350);
@@ -4919,7 +4925,7 @@ function updateHist() {
 }
 function snapshot(opts) { undoStack.push(histState(opts && opts.meta)); if (undoStack.length > 80) undoStack.shift(); redoStack = []; burstT && clearTimeout(burstT); burstT = 0; burstKind = ""; updateHist(); }
 function applyHist(u) {
-  ed.innerHTML = typeof u === "string" ? u : u.h;
+  ed.innerHTML = typeof u === "string" ? u : u.h; keepTail();
   if (u.deck && DECK_KEYS.some(k => u.deck[k] !== S[k])) {   // a deck was loaded or removed: put the files and their slides back together
     Object.assign(S, u.deck); S.slides = u.slides; S.manual = u.manual; applyPdf(); liveDeckSoon(); S.deckVer = Date.now(); cacheDeck = null; renderDeckStatus(); renderBindings(); renderTags(); if (view === "present") renderPresent();
   }
