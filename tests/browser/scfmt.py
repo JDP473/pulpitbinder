@@ -26,8 +26,8 @@ async def main():
       await page.evaluate("document.querySelector('#editor').dispatchEvent(new Event('input'))"); await page.wait_for_timeout(600)
       print(w, "section", await page.evaluate("document.querySelectorAll('#editor .pb-scripture').length"))
       # a section drawn from its text, then select words in verse 1 and 2 and bold them
-      await page.click("#editor .pb-scripture[data-id=sctest] .pb-sc-mk"); await page.wait_for_timeout(500)
-      await page.click("#mk-kinds button:has-text('Passage')"); await page.wait_for_timeout(300)
+      await page.click("#editor .pb-scripture[data-id=sctest] .pb-sc-sl-btn"); await page.wait_for_timeout(200); await page.click("#editor .pb-scripture[data-id=sctest] [data-act=slmore]"); await page.wait_for_timeout(500)
+      await page.click("#mk-kinds button:has-text('Passage') >> nth=0"); await page.wait_for_timeout(300)
       await page.select_option("#mk-f-per", "2"); await page.wait_for_timeout(200); await page.click("#mk-add"); await page.wait_for_timeout(500)
       print(w, "slides", await page.evaluate("S.slides.filter(s => s.made === 'scripture').map(s => [s.text, JSON.stringify(s.sc)])"))
       sel = """(([a, z]) => { const body = document.querySelector('#editor .pb-scripture[data-id=sctest] .pb-sc-body'); const tn = []; const w = document.createTreeWalker(body, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) if (!n.parentElement.closest('.vn')) tn.push(n);

@@ -896,7 +896,13 @@ body.sl-dragging,body.sl-dragging *{cursor:grabbing!important}
 .sec .sc-chunk:first-child{border-top:0}
 .sec.on .sc-chunk:not(.on){opacity:.55}
 .sec .sc-chunk.on{background:color-mix(in srgb,var(--sc-accent) 12%,transparent)}
-.sec .sc-lead{padding:6px 12px 10px;margin:0 -12px;font-size:.78em;line-height:1.5;opacity:.6;border-bottom:1px dashed var(--sc-line)}
+.sec .sc-lead{padding:6px 12px 10px;margin:0 -12px;font-size:.55em;line-height:1.45;opacity:.6;border-bottom:1px dashed var(--sc-line)}
+.sec .sc-lead .sc-chunk-n{font-size:10px}
+/* verses of a Scripture section that its slides do not cover: small, and not counted in the sermon's words */
+.pb-sc-off{font-size:.55em;line-height:1.45;opacity:.6;margin:0 0 .9em}
+.pb-sc-off:last-child{margin:.9em 0 0}
+.pb-sc-off::before{content:attr(data-note);display:block;font:600 10px/1 var(--f-mono);letter-spacing:.04em;text-transform:uppercase;color:var(--sc-accent);margin-bottom:4px}
+.pb-sc-off p{margin:0 0 .4em}
 .sec .sc-lead + .sc-chunk{border-top:0}
 .sec .sc-lead.sc-tail{border-bottom:0;border-top:1px dashed var(--sc-line);padding:10px 12px 6px}
 .sec .sc-chunk .sc-chunk-n,.sec .sc-lead .sc-chunk-n{display:block;font:600 11px/1 var(--f-mono);letter-spacing:.04em;color:var(--sc-accent);margin-bottom:6px}
@@ -3956,10 +3962,10 @@ function updatePresent(scroll = true) {
   if (sEl) {
     sEl.classList.add("on");
     const chunk = sEl.querySelector(`.sc-chunk[data-step="${cur}"]`); if (chunk) chunk.classList.add("on");
-    if (scroll && (st.sec !== shownSec || chunk)) {
-      const ms = $("#manuscript");
+    if (scroll) {   // Next, Previous, or a jump: the step's own place comes to the line, so the text and the slide agree and a later scroll picks up from here
+      const ms = $("#manuscript"), y = stepTop(cur);
       progScrollUntil = Date.now() + 1200;
-      ms.scrollTo({ top: Math.max(0, (chunk && chunk.previousElementSibling ? chunkTop(chunk) : sEl.offsetTop) - ms.clientHeight * READ_LINE + 12), behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      ms.scrollTo({ top: Math.max(0, (y == null ? sEl.offsetTop : y) - ms.clientHeight * READ_LINE + 12), behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     }
     shownSec = st.sec;
   }
@@ -4011,18 +4017,47 @@ const READ_LINE = 0.35;
 let shownSec = null, progScrollUntil = 0, scrollRaf = 0;
 let followScroll = true; try { followScroll = localStorage.getItem("pb-follow") !== "0"; } catch {}
 let secGeo = null;   // [{top, h}] per section, measured once instead of on every scroll frame
+const MIN_STEP = 130;   // the least scrolling a slide gets, more than one turn of a mouse wheel, so scrolling comes to every slide
 function measureSecs() {
-  const ms = $("#manuscript");
-  secGeo = [...ms.querySelectorAll(".sec")].map((e, i) => {
-    const g = { top: e.offsetTop, h: e.offsetHeight }, cs = [...e.querySelectorAll(".sc-chunk")]; if (!cs.length) return g;
-    // one zone per block of verses; a slide of the section that is not one of its passage slides shares the zone before it
-    const own = cs.map(c => +c.dataset.step); g.zones = cs.map((c, n) => ({ top: n ? chunkTop(c) : g.top, steps: [] }));
-    steps.forEach((x, k) => { if (x.sec !== i) return; let z = 0; own.forEach((o, n) => { if (o <= k) z = n; }); g.zones[z].steps.push(k); });
+  const ms = $("#manuscript"), els = [...ms.querySelectorAll(".sec")], by = els.map(() => []);
+  steps.forEach((x, k) => { if (x.sec != null && by[x.sec]) by[x.sec].push(k); });
+  // first, a part of the manuscript that brings up several slides is given room for each of them
+  els.forEach((e, i) => {
+    if (e.dataset.fit) return; e.dataset.fit = "1"; const ks = by[i], cs = [...e.querySelectorAll(".sc-chunk")];
+    if (!cs.length) { if (ks.length > 1) e.style.minHeight = ks.length * MIN_STEP + "px"; return; }
+    const own = cs.map(c => +c.dataset.step), lead = ks.filter(k => k < own[0]).length, sc = e.querySelector(".pb-scripture");
+    if (lead && sc) { const have = chunkTop(cs[0]) - e.offsetTop, need = lead * MIN_STEP; if (have < need) sc.style.marginTop = Math.ceil(need - have) + "px"; }   // slides that come up before the passage's own, such as a heading's
+    cs.forEach((c, n) => { const cnt = ks.filter(k => k >= own[n] && (n + 1 >= own.length || k < own[n + 1])).length; if (cnt > 1) c.style.minHeight = cnt * MIN_STEP + "px"; });
+  });
+  secGeo = els.map((e, i) => {
+    const g = { top: e.offsetTop, h: e.offsetHeight, steps: by[i] }, cs = [...e.querySelectorAll(".sc-chunk")]; if (!cs.length) return g;
+    // one zone per block of verses, and one above them for the slides that come before the passage's own; a later slide that is not a passage slide shares the block before it
+    const own = cs.map(c => +c.dataset.step), lead = by[i].filter(k => k < own[0]);
+    g.zones = cs.map((c, n) => ({ top: n || lead.length ? chunkTop(c) : g.top, steps: [] }));
+    by[i].forEach(k => { if (k < own[0]) return; let z = 0; own.forEach((o, n) => { if (o <= k) z = n; }); g.zones[z].steps.push(k); });
+    if (lead.length) g.zones.unshift({ top: g.top, steps: lead });
     return g;
   });
 }
+/* where in the manuscript a step sits: the top of its paragraph, or its share of a paragraph or block that carries several slides */
+function stepTop(k) {
+  const st = steps[k]; if (!st || st.sec == null) return null;
+  if (!secGeo || secGeo.length !== sections.length) measureSecs();
+  const g = secGeo[st.sec]; if (!g) return null;
+  let top = g.top, h = g.h, ks = g.steps;
+  if (g.zones) { const z = g.zones.findIndex(q => q.steps.includes(k)); if (z >= 0) { ks = g.zones[z].steps; top = g.zones[z].top; h = (z + 1 < g.zones.length ? g.zones[z + 1].top : g.top + g.h) - top; } }
+  const n = Math.max(1, ks.length), at = Math.max(0, ks.indexOf(k));
+  if (!at) { const c = document.querySelector(`#sec-${st.sec} .sc-chunk[data-step="${k}"]`); if (c && c.previousElementSibling) return chunkTop(c); }   // past the verses set apart above it
+  return top + (at / n) * h;
+}
 /* the dashed line is drawn exactly where the slides change: a percentage alone lands well above it, since it is measured without the manuscript's deep bottom padding */
-function placeReadLine() { const ms = $("#manuscript"); if (ms.clientHeight) ms.style.setProperty("--read-line", Math.round(ms.clientHeight * READ_LINE - (parseFloat(getComputedStyle(ms).paddingTop) || 0)) + "px"); }
+/* Room is left above the first paragraph and below the last, so that scrolled to the very top the line rests on the first
+   paragraph (and so the first slide), and the last paragraph can still be brought up to it. */
+function placeReadLine() {
+  const ms = $("#manuscript"), H = ms.clientHeight; if (!H) return;
+  const top = Math.max(14, Math.round(H * READ_LINE) - 12); ms.style.paddingTop = top + "px"; ms.style.paddingBottom = Math.round(H * (1 - READ_LINE)) + "px";
+  ms.style.setProperty("--read-line", Math.round(H * READ_LINE - top) + "px");
+}
 try { new ResizeObserver(() => { secGeo = null; placeReadLine(); }).observe($("#manuscript")); } catch {}
 function syncFromScroll() {
   if (view !== "present" || !followScroll || !steps.length) return;
@@ -4033,9 +4068,8 @@ function syncFromScroll() {
   let si = 0;
   if (ms.scrollTop + ms.clientHeight >= ms.scrollHeight - 2 && secGeo[secGeo.length - 1].top + secGeo[secGeo.length - 1].h <= ms.scrollTop + ms.clientHeight) si = secGeo.length - 1;
   else { let lo = 0, hi = secGeo.length - 1; while (lo <= hi) { const mid = (lo + hi) >> 1; if (secGeo[mid].top <= line) { si = mid; lo = mid + 1; } else hi = mid - 1; } }
-  const g = secGeo[si]; let ks = [], top = g.top, h = g.h;
+  const g = secGeo[si]; let ks = g.steps, top = g.top, h = g.h;
   if (g.zones) { let z = 0; g.zones.forEach((q, n) => { if (q.top <= line) z = n; }); ks = g.zones[z].steps; top = g.zones[z].top; h = (z + 1 < g.zones.length ? g.zones[z + 1].top : g.top + g.h) - top; }
-  else steps.forEach((x, k) => { if (x.sec === si) ks.push(k); });
   if (!ks.length) return;
   const frac = Math.min(0.999, Math.max(0, (line - top) / Math.max(1, h)));
   const k = ks[Math.min(ks.length - 1, Math.floor(frac * ks.length))];
@@ -5628,7 +5662,7 @@ function scInnerHtml(d) {
   const cur = d.texts[d.ver], busy = scBusy.get(d.id + "|" + d.ver), stk = d.stack || { vers: [], sel: [] }, nSel = stk.sel.filter(x => x.b === d.ver).length, stkOpen = scStackOpen === d.id, slOpen = scSlidesOpen === d.id;
   const model = cur && (stkOpen || nSel) && stk.vers.length ? scStackModel(d, d.ver) : null;
   let body, foot = "";
-  if (cur) body = model ? scBodyStacked(d, model) : scBodyHtml(cur.t);
+  if (cur) body = model ? scBodyStacked(d, model) : scBodyRanged(d, cur.t);
   else if (busy === "loading") body = `<p class="pb-sc-wait">Loading ${esc(d.ver)}…</p>`;
   else if (busy && busy.err) body = `<p class="pb-sc-err">${esc(busy.err)}</p><p><button type="button" class="pb-sc-btn" data-act="retry">Try again</button> <button type="button" class="pb-sc-btn" data-act="paste">Paste the text</button></p>`;
   else body = `<p class="pb-sc-wait">${esc(d.ver)} text not loaded yet. <button type="button" class="pb-sc-btn" data-act="retry">Load it</button></p>`;
@@ -5636,7 +5670,7 @@ function scInnerHtml(d) {
   const lg = logosLink(d.ref), lgA = lg ? ` <a href="${esc(lg)}" target="_blank" rel="noopener" title="Open this passage in Logos Bible Software">Open in Logos</a>` : "";
   if (cur) foot = (cur.s === "claude" ? `<span class="pb-sc-warn">Filled in by Claude. Check the wording against your Bible.</span>` : cur.s === "typed" ? `<span>Pasted text</span>` : `<span>${esc(VER_NAME[d.ver] || d.ver)} · Bible Gateway</span>`) + ` <a href="${esc(bg)}" target="_blank" rel="noopener" title="Open on Bible Gateway">Open</a>${lgA}` + (cur.s !== "bg" ? ` <button type="button" class="pb-sc-btn" data-act="retry">Reload</button>` : "");
   else foot = lgA.trim();
-  return `<div class="pb-sc-head"><span class="pb-sc-kicker">Scripture</span><button type="button" class="pb-sc-ref" data-act="ref" title="Change the reference">${esc(d.ref)}</button><span class="pb-sc-tabs">${tabs}</span><button type="button" class="pb-sc-mk pb-sc-stk-btn" data-act="stackmenu" aria-expanded="${stkOpen}" title="Show other translations stacked under the words you choose">Stack translations${nSel ? " · " + nSel : ""} ▾</button><button type="button" class="pb-sc-mk pb-sc-sl-btn" data-act="slidesmenu" aria-expanded="${slOpen}" title="This passage's slides: make them individual or scrolling, or delete them">${scSlidesLabel(d.id)}</button><button type="button" class="pb-sc-x" data-act="remove" title="Remove this Scripture section" aria-label="Remove this Scripture section">×</button></div>${stkOpen && cur ? scStackPanel(d, model) : ""}${slOpen ? scSlidesPanel(d) : ""}<div class="pb-sc-body">${body}</div><div class="pb-sc-foot">${foot}</div>`;
+  return `<div class="pb-sc-head"><span class="pb-sc-kicker">Scripture</span><button type="button" class="pb-sc-ref" data-act="ref" title="Change the reference">${esc(d.ref)}</button><span class="pb-sc-tabs">${tabs}</span><button type="button" class="pb-sc-mk pb-sc-stk-btn" data-act="stackmenu" aria-expanded="${stkOpen}" title="Show other translations stacked under the words you choose">Stack translations${nSel ? " · " + nSel : ""} ▾</button><button type="button" class="pb-sc-mk pb-sc-sl-btn" data-act="slidesmenu" aria-expanded="${slOpen}" title="This passage's slides: make them individual or scrolling, or delete them">${scSlidesLabel(d.id)}</button><button type="button" class="pb-sc-x" data-act="remove" title="Remove this Scripture section" aria-label="Remove this Scripture section">×</button></div>${stkOpen && cur ? scStackPanel(d, model) : ""}${slOpen ? scSlidesPanel(d) : ""}<div class="pb-sc-body" data-rg="${scRangeSig(d)}">${body}</div><div class="pb-sc-foot">${foot}</div>`;
 }
 function writeSc(e, d) {
   e.className = "pb-scripture"; e.setAttribute("contenteditable", "false");
@@ -5645,7 +5679,26 @@ function writeSc(e, d) {
   e.innerHTML = scInnerHtml(d);
 }
 function scElement(d) { const e = document.createElement("div"); writeSc(e, d); return e; }
-const scPlainOf = e => { const d = readSc(e); const t = d.texts[d.ver]; return `${d.ref} (${d.ver})${t ? " " + scPlainText(t.t) : ""}`; };
+/* The verses of a section that its slides cover: from the first passage slide's first verse to the last one's last. Verses
+   outside that (before a later start, after an earlier end) are not read from the slides, so they are shown small and are
+   left out of the sermon's words and its time. Null when the slides cover the whole section or it has none. */
+function scRange(id, units) {
+  if (!S || !S.slides) return null; let a = Infinity, z = -1;
+  S.slides.forEach(x => { if (x.made !== "scripture" || !x.sc || x.sc.id !== id) return; const p = units.findIndex(u => scKey(u) === x.sc.a), q = units.findIndex(u => scKey(u) === x.sc.z); if (p >= 0) a = Math.min(a, p); if (q >= 0) z = Math.max(z, q); });
+  return z < a || (a === 0 && z === units.length - 1) ? null : { a, z };
+}
+const scRangeSig = d => { const t = d.texts[d.ver]; if (!t) return ""; const r = scRange(d.id, unitsFromTokens(t.t, d.ref)); return r ? r.a + "-" + r.z : ""; };
+function scBodyRanged(d, t) {
+  const units = unitsFromTokens(t, d.ref), r = scRange(d.id, units); if (!r || units.map(u => u.t).join("") !== t) return scBodyHtml(t);
+  const part = us => scBodyHtml(us.map(u => u.t).join("").replace(/^\n+|\n+$/g, ""));
+  const off = (us, note) => us.length ? `<div class="pb-sc-off" data-note="${note}">${part(us)}</div>` : "";
+  return off(units.slice(0, r.a), "Before the slides, not counted") + part(units.slice(r.a, r.z + 1)) + off(units.slice(r.z + 1), "After the slides, not counted");
+}
+const scPlainOf = e => {
+  const d = readSc(e), t = d.texts[d.ver]; if (!t) return `${d.ref} (${d.ver})`;
+  const units = unitsFromTokens(t.t, d.ref), r = scRange(d.id, units);
+  return `${d.ref} (${d.ver}) ${scPlainText(r ? units.slice(r.a, r.z + 1).map(u => u.t).join("") : t.t)}`;
+};
 const edSc = id => ed.querySelector(`.pb-scripture[data-id="${id}"]`);
 function rerenderOne(e) { const src = edSc(e.getAttribute("data-id")) || e; const d = readSc(src); if (e !== src) for (const a of ["data-ref", "data-ver", "data-texts", "data-stack"]) { const v = src.getAttribute(a); if (v == null) e.removeAttribute(a); else e.setAttribute(a, v); } e.innerHTML = scInnerHtml(d); }
 function rerenderSc(id) { document.querySelectorAll(`.pb-scripture[data-id="${id}"]`).forEach(rerenderOne); secGeo = null; queueGutter(); }
@@ -5675,7 +5728,7 @@ function scSlidesPanel(d) {
   return `<div class="pb-sc-stk-panel pb-sc-sl-panel" role="group" aria-label="This passage's slides"><div class="pb-sc-stk-hint">${what}${has ? "" : ` Load the ${esc(d.ver)} text to make slides.`}</div><div class="pb-sc-stk-opts" role="radiogroup" aria-label="Kind of slides">${opt("plain", "Individual slides", "the verses alone")}${opt("scroll", "Scrolling passage", "in context")}</div><div class="pb-sc-stk-opts"><button type="button" class="pb-sc-btn" data-act="slmore"${has ? "" : " disabled"}>${o.kind === "scroll" ? "Start, end, and text size…" : "More kinds and choices…"}</button>${n ? `<button type="button" class="pb-sc-btn pb-sc-del" data-act="sldelete">Delete ${n === 1 ? "its slide" : `its ${n} slides`}</button>` : ""}</div></div>`;
 }
 /* the count on each section's Slides button follows the deck */
-function refreshScSlideBtns() { ed.querySelectorAll(".pb-scripture").forEach(e => { const b = e.querySelector(".pb-sc-sl-btn"), id = e.getAttribute("data-id"); if (!b) return; if (scSlidesOpen === id) rerenderOne(e); else { const t = scSlidesLabel(id); if (b.textContent !== t) b.textContent = t; } }); }
+function refreshScSlideBtns() { ed.querySelectorAll(".pb-scripture").forEach(e => { const b = e.querySelector(".pb-sc-sl-btn"), id = e.getAttribute("data-id"); if (!b) return; const bd = e.querySelector(".pb-sc-body"); if (scSlidesOpen === id || (bd && (bd.dataset.rg || "") !== scRangeSig(readSc(e)))) rerenderOne(e); else { const t = scSlidesLabel(id); if (b.textContent !== t) b.textContent = t; } }); }
 function dropSectionSlides(id, passageOnly) { const o = scSlidesOf(id), idx = (passageOnly ? o.pass : o.all).slice().reverse(); idx.forEach(dropSlide); return idx.length; }
 function setSectionSlides(e, look) {   // this section's passage slides made again as individual or scrolling slides, keeping their theme, verses per slide, and text size
   const d = readSc(e); if (!d.texts[d.ver]) { toast(`Load the ${d.ver} text first, then make slides`); return; }
