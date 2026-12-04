@@ -10,7 +10,7 @@ const same = (a, b) => { a = String(a); b = String(b); let d = a.length ^ b.leng
 
 const TOOLS = [
   { name: "live_open", description: "Start or refresh a live link. Returns which slide numbers still need a picture.", inputSchema: { type: "object", properties: { code: { type: "string" }, secret: { type: "string" }, title: { type: "string" }, hashes: { type: "array", items: { type: "string" }, description: "One fingerprint per slide" } }, required: ["code", "secret", "hashes"] } },
-  { name: "live_slide", description: "Store one slide picture (base64 JPEG).", inputSchema: { type: "object", properties: { code: { type: "string" }, secret: { type: "string" }, index: { type: "integer" }, hash: { type: "string" }, image: { type: "string" } }, required: ["code", "secret", "index", "hash", "image"] } },
+  { name: "live_slide", description: "Store one slide picture (base64 JPEG).", inputSchema: { type: "object", properties: { code: { type: "string" }, secret: { type: "string" }, index: { type: "integer" }, hash: { type: "string" }, image: { type: "string" }, data: { type: "string", description: "Optional JSON for a slide the viewer draws and animates itself" } }, required: ["code", "secret", "index", "hash", "image"] } },
   { name: "live_show", description: "Show this slide on every viewer.", inputSchema: { type: "object", properties: { code: { type: "string" }, secret: { type: "string" }, index: { type: "integer" } }, required: ["code", "secret", "index"] } },
   { name: "live_close", description: "End the link and delete its pictures.", inputSchema: { type: "object", properties: { code: { type: "string" }, secret: { type: "string" } }, required: ["code", "secret"] } },
   { name: "ghost_check", description: "Say whether the Ghost blog is set up, and return its title and address.", inputSchema: { type: "object", properties: {} } },
@@ -113,12 +113,13 @@ export class Room {
     this.sql = state.storage.sql; this.clients = new Set(); this.ping = null;
     this.sql.exec("CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS slides (idx INTEGER PRIMARY KEY, hash TEXT, img BLOB)");
+    try { this.sql.exec("ALTER TABLE slides ADD COLUMN data TEXT"); } catch {}   // links opened before slides carried data
   }
   get(k, d = null) { const r = this.sql.exec("SELECT v FROM meta WHERE k=?", k).toArray(); return r.length ? JSON.parse(r[0].v) : d; }
   set(k, v) { this.sql.exec("INSERT OR REPLACE INTO meta (k, v) VALUES (?, ?)", k, JSON.stringify(v)); }
   view() {
-    const hashes = this.get("hashes", []); const have = new Set(this.sql.exec("SELECT idx FROM slides").toArray().map(r => r.idx));
-    return { live: !!this.get("secret"), title: this.get("title", ""), cur: this.get("cur", 0), count: hashes.length, hashes: hashes.map((h, i) => have.has(i) ? h : ""), ver: this.get("ver", 0) };
+    const hashes = this.get("hashes", []); const rows = this.sql.exec("SELECT idx, data IS NOT NULL AS d FROM slides").toArray(), have = new Set(rows.map(r => r.idx));
+    return { live: !!this.get("secret"), title: this.get("title", ""), cur: this.get("cur", 0), count: hashes.length, hashes: hashes.map((h, i) => have.has(i) ? h : ""), dyn: rows.filter(r => r.d).map(r => r.idx), ver: this.get("ver", 0) };
   }
   push() { this.set("ver", this.get("ver", 0) + 1); const s = "data: " + JSON.stringify(this.view()) + "\n\n"; for (const w of this.clients) { try { w.write(new TextEncoder().encode(s)); } catch { this.clients.delete(w); } } }
   async fetch(req) {
@@ -129,6 +130,11 @@ export class Room {
       const r = this.sql.exec("SELECT hash, img FROM slides WHERE idx=?", parseInt(p[1], 10)).toArray();
       if (!r.length) return new Response("Not found", { status: 404 });
       return new Response(r[0].img, { headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=31536000, immutable", etag: '"' + r[0].hash + '"' } });
+    }
+    if (p[0] === "data") {
+      const r = this.sql.exec("SELECT hash, data FROM slides WHERE idx=?", parseInt(p[1], 10)).toArray();
+      if (!r.length || !r[0].data) return new Response("Not found", { status: 404 });
+      return new Response(r[0].data, { headers: { "content-type": "application/json", "cache-control": "public, max-age=31536000, immutable", etag: '"' + r[0].hash + '"' } });
     }
     if (p[0] === "events") {
       const { readable, writable } = new TransformStream(); const w = writable.getWriter(); const enc = new TextEncoder();
@@ -156,7 +162,8 @@ export class Room {
       if (i < 0 || i >= hashes.length || String(m.hash) !== hashes[i]) return J({ error: "stale_slide" }, 409);
       if (typeof m.image !== "string" || m.image.length > 1500000) return J({ error: "image_too_large" }, 413);
       let bin; try { bin = Uint8Array.from(atob(m.image), c => c.charCodeAt(0)); } catch { return J({ error: "bad_image" }, 400); }
-      this.sql.exec("INSERT OR REPLACE INTO slides (idx, hash, img) VALUES (?, ?, ?)", i, hashes[i], bin);
+      let data = null; if (typeof m.data === "string" && m.data.length <= 100000) { try { JSON.parse(m.data); data = m.data; } catch {} }
+      this.sql.exec("INSERT OR REPLACE INTO slides (idx, hash, img, data) VALUES (?, ?, ?, ?)", i, hashes[i], bin, data);
       this.push(); return J({ ok: true });
     }
     if (m.op === "show") { this.set("cur", Math.max(0, m.index | 0)); this.push(); return J({ ok: true }); }
@@ -170,19 +177,82 @@ export class Room {
 
 const VIEWER = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Live slides</title>
 <style>html,body{margin:0;height:100%;overflow:hidden;background:var(--bg,#000);cursor:none}#st{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font:20px/1.4 system-ui,sans-serif;color:#8b8478;text-align:center;padding:24px}
-img{position:fixed;inset:0;width:100%;height:100%;object-fit:contain;display:block}img[hidden],#st[hidden]{display:none}</style></head><body>
-<div id="st">Waiting for the service to begin</div><img id="im" alt="" hidden>
+img{position:fixed;inset:0;width:100%;height:100%;object-fit:contain;display:block}img[hidden],#st[hidden],#dy[hidden]{display:none}
+#dy{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+.sl{position:relative;overflow:hidden;container-type:inline-size;flex:none;width:min(100vw,calc(100vh * var(--a,1.7778)));aspect-ratio:var(--a,1.7778)}
+.mk{position:absolute;inset:0;overflow:hidden;-webkit-mask-image:linear-gradient(to bottom,transparent 2%,#000 16%,#000 78%,transparent 90%);mask-image:linear-gradient(to bottom,transparent 2%,#000 16%,#000 78%,transparent 90%)}
+.col{position:absolute;left:8cqw;right:8cqw;top:0;display:flex;flex-direction:column;gap:.5em;line-height:1.38;text-wrap:pretty}
+.cu{opacity:.36}.cu.on{opacity:1}
+.col.anim{transition:transform .9s cubic-bezier(.3,.1,.2,1)}.col.anim .cu{transition:opacity .9s ease}
+.vn{font:700 .52em/1 "Schibsted Grotesk",system-ui,sans-serif;vertical-align:.7em;margin:0 .18em 0 .05em}
+mark{color:#1b1f27;border-radius:.4cqw;padding:0 .35cqw;background:#fff0a6}mark.hl-green{background:#d4f2d0}mark.hl-blue{background:#d6e6ff}mark.hl-pink{background:#fbd9e8}
+.ref{position:absolute;right:8cqw;bottom:5cqw;font:700 2.3cqw/1 "Schibsted Grotesk",system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase}
+.sec{position:absolute;bottom:2.3cqw;max-width:60%;font:600 1.7cqw/1.2 "Schibsted Grotesk",system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.78}
+.sec.p-tl,.sec.p-tc,.sec.p-tr{bottom:auto;top:2.3cqw}.sec.p-left,.sec.p-tl{left:4cqw}.sec.p-right,.sec.p-tr{right:4cqw;text-align:right}.sec.p-center,.sec.p-tc{left:20%;width:60%;text-align:center}</style></head><body>
+<div id="st">Waiting for the service to begin</div><img id="im" alt="" hidden><div id="dy" hidden></div>
 <script>
 const q=new URLSearchParams(location.search),code=location.pathname.split("/")[2],B="/v/"+code+"/";
 const bg=q.get("bg");if(bg==="transparent")document.documentElement.style.setProperty("--bg","transparent");else if(/^[0-9a-f]{3,8}$/i.test(bg||""))document.documentElement.style.setProperty("--bg","#"+bg);
 if(q.get("fit")==="cover")document.getElementById("im").style.objectFit="cover";
-const im=document.getElementById("im"),st=document.getElementById("st");let last=null,seen=new Set();
+const im=document.getElementById("im"),st=document.getElementById("st"),dy=document.getElementById("dy");let last=null,seen=new Set();
+// A passage slide in context arrives as words and colors too. It is drawn here, and moving on to the next verses of the same passage scrolls to them.
+const dcache=new Map(),asked=new Set(),fonts=new Set();let now=null;
+const mk=(t,c)=>{const e=document.createElement(t);e.className=c;return e};
+const hex=(c,d)=>/^#[0-9a-f]{6}$/i.test(c||"")?c:d;
+function clean(html){
+  const t=document.createElement("template");t.innerHTML=String(html||"");const ok={SUP:1,I:1,B:1,U:1,MARK:1,BR:1};
+  (function walk(n){for(const c of Array.from(n.childNodes)){
+    if(c.nodeType===1){if(!ok[c.tagName]){c.replaceWith(document.createTextNode(c.textContent));continue}
+      const cl=c.getAttribute("class")||"";for(const a of Array.from(c.attributes))c.removeAttribute(a.name);if(/^[a-z0-9 -]{1,40}$/.test(cl))c.setAttribute("class",cl);walk(c)}
+    else if(c.nodeType!==3)c.remove()}})(t.content);
+  return t.content;
+}
+function font(f){if(fonts.has(f))return;fonts.add(f);const l=document.createElement("link");l.rel="stylesheet";l.href="https://fonts.googleapis.com/css2?family="+f.split(" ").join("+")+"&display=swap";document.head.append(l)}
+function build(d){
+  const box=mk("div","sl"),a=+d.aspect;box.style.setProperty("--a",String(a>0.5&&a<4?a:16/9));
+  box.style.background=typeof d.bg==="string"&&d.bg.length<700&&!/url|image|[;{}<>]/i.test(d.bg)?d.bg:"#1c2433";
+  const fg=hex(d.fg,"#f3f1ea"),acc=hex(d.accent,"#e2b55e");box.style.color=fg;
+  const fam=/^[A-Za-z0-9 ]{1,40}$/.test(d.family||"")?d.family:"";if(fam)font(fam);font("Schibsted Grotesk:wght@600;700");
+  const wrap=mk("div","mk"),col=mk("div","col"),keys=[];col.style.fontFamily=(fam?'"'+fam+'", ':"")+"Georgia, serif";col.style.fontSize=Math.max(1.5,Math.min(8,+d.size||4))+"cqw";
+  const unit=(u,on)=>{const e=mk("div","cu"+(on?" on":""));e.dataset.k=String(u.k);e.append(clean(u.h));e.querySelectorAll(".vn").forEach(v=>{v.style.color=acc});col.append(e);if(on)keys.push(String(u.k))};
+  (d.b||[]).slice(0,8).forEach(u=>unit(u));(d.f||[]).slice(0,12).forEach(u=>unit(u,true));(d.a||[]).slice(0,8).forEach(u=>unit(u));
+  wrap.append(col);box.append(wrap);
+  if(d.ref){const r=mk("div","ref");r.textContent=String(d.ref).slice(0,80);r.style.color=acc;box.append(r)}
+  if(d.sec&&d.sec.text){const s=mk("div","sec p-"+(/^[a-z]{1,8}$/.test(d.sec.pos||"")?d.sec.pos:"right"));s.textContent=String(d.sec.text).slice(0,80);box.append(s)}
+  return{box,col,keys,g:String(d.g||""),anim:false};
+}
+function yOf(o,keys){
+  const w=o.box.clientWidth;if(!w)return null;const els=Array.from(o.col.children).filter(e=>keys.indexOf(e.dataset.k)>=0);if(!els.length)return null;
+  const z=els[els.length-1];return"translateY("+((o.box.clientHeight/2-(els[0].offsetTop+z.offsetTop+z.offsetHeight)/2)/w*100).toFixed(3)+"cqw)";
+}
+function place(o){if(o.anim)return;const y=yOf(o,o.keys);if(y)o.col.style.transform=y}
+function lit(o,keys){for(const e of o.col.children)e.classList.toggle("on",keys.indexOf(e.dataset.k)>=0)}
+function showDyn(key,d){
+  if(now&&now.key===key)return;
+  const o=build(d),was=now;o.key=key;now=o;dy.replaceChildren(o.box);dy.hidden=false;im.hidden=true;st.hidden=true;place(o);
+  try{const ro=new ResizeObserver(()=>place(o));ro.observe(o.box);ro.observe(o.col)}catch(e){}
+  if(!was||was.g!==o.g||matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  const y0=yOf(o,was.keys),y1=yOf(o,o.keys);if(!y0||!y1||y0===y1)return;
+  o.anim=true;o.col.style.transform=y0;lit(o,was.keys);void o.col.offsetHeight;
+  o.col.classList.add("anim");o.col.style.transform=y1;lit(o,o.keys);
+  setTimeout(()=>{o.col.classList.remove("anim");o.anim=false;place(o)},1100);
+}
+function getDyn(i,h){
+  const key=i+":"+h;if(asked.has(key))return Promise.resolve();asked.add(key);
+  return fetch(B+"data/"+i+"?h="+h).then(r=>r.ok?r.json():null).then(d=>{dcache.set(key,d&&d.kind==="ctx"&&Array.isArray(d.f)&&d.f.length?d:null)}).catch(()=>{asked.delete(key)});
+}
 function show(v){
-  last=v;const h=v.hashes[v.cur];
-  if(!v.live||!v.count){st.hidden=false;im.hidden=true;st.textContent=v.live?"Waiting for the service to begin":"This link is not live";return}
-  if(!h){st.hidden=false;im.hidden=true;st.textContent="Loading";return}
+  last=v;const h=v.hashes[v.cur],dyn=v.dyn||[];
+  if(!v.live||!v.count){st.hidden=false;im.hidden=true;dy.hidden=true;now=null;st.textContent=v.live?"Waiting for the service to begin":"This link is not live";return}
+  if(!h){st.hidden=false;im.hidden=true;dy.hidden=true;now=null;st.textContent="Loading";return}
+  for(const j of[v.cur+1,v.cur+2,v.cur-1])if(v.hashes[j]){if(dyn.indexOf(j)>=0)getDyn(j,v.hashes[j]);if(!seen.has(j+v.hashes[j])){seen.add(j+v.hashes[j]);new Image().src=B+"img/"+j+"?h="+v.hashes[j]}}
+  if(dyn.indexOf(v.cur)>=0){
+    const key=v.cur+":"+h,d=dcache.get(key);
+    if(d){showDyn(key,d);return}
+    if(!dcache.has(key))getDyn(v.cur,h).then(()=>{if(last===v&&dcache.get(key))show(v)});
+  }
+  dy.hidden=true;now=null;dy.replaceChildren();
   im.src=B+"img/"+v.cur+"?h="+h;im.hidden=false;st.hidden=true;
-  for(const j of[v.cur+1,v.cur+2,v.cur-1])if(v.hashes[j]&&!seen.has(j+v.hashes[j])){seen.add(j+v.hashes[j]);new Image().src=B+"img/"+j+"?h="+v.hashes[j]}
 }
 let poll=null;
 function startPoll(){if(poll)return;poll=setInterval(()=>fetch(B+"state").then(r=>r.json()).then(v=>{if(!last||v.ver!==last.ver)show(v)}).catch(()=>{}),1500)}
