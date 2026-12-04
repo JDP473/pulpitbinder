@@ -53,7 +53,7 @@ async def main():
       await page.wait_for_timeout(300)
       await page.screenshot(path=str(OUT / f"sectag_panel_{tag}.png"))
       await page.select_option("#th-sectag", "left"); await page.wait_for_timeout(300)
-      check(f"{tag} lower left takes", await page.evaluate("secTagFor(3).pos") == "left" and await page.evaluate("S.mat.secTag") == "left" and await page.evaluate("document.querySelectorAll('#th-prev .mk-sec.left').length") >= 1)
+      check(f"{tag} lower left takes", await page.evaluate("secTagFor(3).pos") == "left" and await page.evaluate("S.mat.secTag") == "left" and await page.evaluate("document.querySelectorAll('#th-prev .mk-sec.p-left').length") >= 1)
       await page.evaluate("document.querySelector('#th-prev').scrollIntoView({ block: 'start' })"); await page.wait_for_timeout(200)
       await page.screenshot(path=str(OUT / f"sectag_preview_{tag}.png"))
       # the saved PowerPoint carries the label as its own text box
@@ -63,6 +63,16 @@ async def main():
       has = ['name="Section ' in x for x in xml]
       check(f"{tag} PowerPoint labels the same slides", has == [False, False, False, True, True, False, True] and "Light for one step" in xml[3] and 'algn="l"' in xml[3].split('name="Section ')[1])
       if tag == "1400_light": open(OUT / "sectag.pptx", "wb").write(base64.b64decode(await page.evaluate("__saved.b64")))
+      # every outside position: upper and lower, left, center, and right
+      seen = {}
+      for pos in ["right", "center", "left", "tr", "tc", "tl"]:
+        await page.select_option("#th-sectag", pos); await page.wait_for_timeout(150)
+        seen[pos] = await page.evaluate("(() => { const s = document.querySelector('#th-prev .mk-sec').parentElement, t = s.querySelector('.mk-sec'), a = s.getBoundingClientRect(), r = t.getBoundingClientRect(); const cx = (r.left + r.right) / 2 - a.left, cy = (r.top + r.bottom) / 2 - a.top; const tx = getComputedStyle(t).textAlign; return (cy < a.height / 2 ? 'upper' : 'lower') + ' ' + (tx === 'center' ? 'center' : tx === 'right' ? 'right' : 'left') + (r.left >= a.left && r.right <= a.right && r.top >= a.top && r.bottom <= a.bottom ? '' : ' OUTSIDE'); })()")
+      check(f"{tag} six positions {seen}", seen == {"right": "lower right", "center": "lower center", "left": "lower left", "tr": "upper right", "tc": "upper center", "tl": "upper left"})
+      await page.evaluate("document.querySelector('#th-prev').scrollIntoView({ block: 'start' })"); await page.screenshot(path=str(OUT / f"sectag_upper_{tag}.png"))
+      await page.evaluate("window.__saved = null; document.querySelector('#btn-save-pptx').click()"); await page.wait_for_function("window.__saved", timeout=60000)
+      x4 = zipfile.ZipFile(io.BytesIO(base64.b64decode(await page.evaluate("__saved.b64")))).read("ppt/slides/slide4.xml").decode().split('name="Section ')[1]
+      check(f"{tag} PowerPoint puts it upper left", 'anchor="t"' in x4 and 'algn="l"' in x4)
       await page.select_option("#th-sectag", "off"); await page.wait_for_timeout(200)
       check(f"{tag} off removes it", await page.evaluate("S.slides.every((_, i) => !secTagFor(i))") and await page.evaluate("!document.querySelector('#th-prev .mk-sec')"))
       check(f"{tag} no page errors", not errs)
