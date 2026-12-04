@@ -880,12 +880,18 @@ body.sl-dragging,body.sl-dragging *{cursor:grabbing!important}
 /* present */
 .present{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;height:calc(100vh - 150px);min-height:480px}
 @media (max-width:900px){.present{grid-template-columns:minmax(0,1fr);height:auto}}
-.manuscript.follow::before{content:"";position:sticky;top:35%;display:block;height:0;margin:0;border-top:1px dashed var(--accent);opacity:.45;z-index:1;pointer-events:none}
+.manuscript.follow::before{content:"";position:sticky;top:var(--read-line,35%);display:block;height:0;margin:0;border-top:1px dashed var(--accent);opacity:.45;z-index:1;pointer-events:none}
 .follow-tg{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);cursor:pointer}
 .manuscript{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:22px clamp(16px,3vw,40px) 50vh;min-width:0}
 @media (max-width:900px){.manuscript{max-height:60vh;padding-bottom:30vh}}
 .sec{font-family:var(--f-read);font-size:var(--read-size);line-height:1.62;max-width:46em;padding:10px 14px 10px 18px;margin:0 0 6px -18px;border-left:3px solid transparent;border-radius:0 6px 6px 0;cursor:pointer;color:var(--muted);transition:color .2s,background .2s}
 .sec p{margin:0 0 .6em}
+/* a Scripture section that brings up several slides, one block of verses per slide: each tall enough that one turn of the wheel cannot pass a whole one */
+.sec .sc-chunk{min-height:11rem;padding:10px 12px;margin:0 -12px;border-radius:6px;border-top:1px dashed var(--sc-line);transition:background .2s,opacity .2s}
+.sec .sc-chunk:first-child{border-top:0}
+.sec.on .sc-chunk:not(.on){opacity:.55}
+.sec .sc-chunk.on{background:color-mix(in srgb,var(--sc-accent) 12%,transparent)}
+.sec .sc-chunk .sc-chunk-n{display:block;font:600 11px/1 var(--f-mono);letter-spacing:.04em;color:var(--sc-accent);margin-bottom:6px}
 .sec p:last-child{margin:0}
 .sec .cue{display:inline-block;font-family:var(--f-mono);font-size:11px;letter-spacing:.04em;color:var(--accent);background:transparent;border:1px solid var(--accent);border-radius:4px;padding:0 5px;cursor:pointer}
 .sec .cue.extra{border-style:dashed}
@@ -3897,21 +3903,43 @@ function renderPresent() {
     if (cues.children.length) d.append(cues);
     if (sec.html) { const body = el("div", { class: "sec-body" }); body.innerHTML = sanitize(sec.html); d.append(body); }
     else sec.text.split(/\n+/).forEach(p => d.append(el("p", {}, highlightRefs(p))));
+    try { chunkScripture(d, i); } catch (e) { console.warn(e); }
     ms.append(d);
   });
   updatePresent(false);
 }
+/* A Scripture section that brings up several of its own slides is laid out one slide's verses at a time. The block under the
+   reading line chooses the slide, so scrolling, by wheel or by touch, comes to every slide in turn and shows the one whose
+   verses are being read. Next and Previous bring the matching block to the line. */
+function chunkScripture(d, i) {
+  const e = d.querySelector(".pb-scripture"), body = e && e.querySelector(".pb-sc-body"); if (!body) return;
+  const id = e.getAttribute("data-id"), units = scUnits(readSc(e)); if (units.length < 2) return;
+  const own = []; steps.forEach((x, k) => { if (x.sec !== i || x.slide == null || (k > 0 && steps[k - 1].slide === x.slide)) return; const sl = S.slides[x.slide]; if (sl && sl.sc && sl.sc.id === id && (sl.made === "scripture" || sl.made === "keyverse")) own.push(k); });
+  if (own.length < 2) return;
+  const starts = own.map(k => units.findIndex(u => scKey(u) === S.slides[steps[k].slide].sc.a));
+  if (starts.some((v, n) => v < 0 || (n && v <= starts[n - 1]))) return;   // slides out of order with the passage: leave the section whole
+  body.replaceChildren();
+  own.forEach((k, n) => {
+    const c = el("div", { class: "sc-chunk", "data-step": String(k), onclick: ev => { ev.stopPropagation(); if (!followScroll) go(k); }, ondblclick: ev => { ev.stopPropagation(); if (followScroll) go(k); } });
+    c.innerHTML = units.slice(n ? starts[n] : 0, n + 1 < own.length ? starts[n + 1] : units.length).map(u => "<p>" + madeTextHtml(u.t.replace(/\n{2,}/g, "\n").trim()) + "</p>").join("");
+    c.prepend(el("span", { class: "sc-chunk-n", text: `SLIDE ${steps[k].slide + 1}` }));
+    body.append(c);
+  });
+}
+const chunkTop = c => { const ms = $("#manuscript"); return c.getBoundingClientRect().top - ms.getBoundingClientRect().top + ms.scrollTop; };
 function updatePresent(scroll = true) {
   cur = Math.max(0, Math.min(steps.length - 1, cur));
   const st = steps[cur] || { sec: null, slide: null };
   document.querySelectorAll(".sec.on").forEach(e => e.classList.remove("on"));
   const sEl = st.sec != null ? $("#sec-" + st.sec) : null;
+  document.querySelectorAll(".sc-chunk.on").forEach(e => e.classList.remove("on"));
   if (sEl) {
     sEl.classList.add("on");
-    if (scroll && st.sec !== shownSec) {
+    const chunk = sEl.querySelector(`.sc-chunk[data-step="${cur}"]`); if (chunk) chunk.classList.add("on");
+    if (scroll && (st.sec !== shownSec || chunk)) {
       const ms = $("#manuscript");
       progScrollUntil = Date.now() + 1200;
-      ms.scrollTo({ top: Math.max(0, sEl.offsetTop - ms.clientHeight * READ_LINE + 12), behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      ms.scrollTo({ top: Math.max(0, (chunk && chunk.previousElementSibling ? chunkTop(chunk) : sEl.offsetTop) - ms.clientHeight * READ_LINE + 12), behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     }
     shownSec = st.sec;
   }
@@ -3963,8 +3991,19 @@ const READ_LINE = 0.35;
 let shownSec = null, progScrollUntil = 0, scrollRaf = 0;
 let followScroll = true; try { followScroll = localStorage.getItem("pb-follow") !== "0"; } catch {}
 let secGeo = null;   // [{top, h}] per section, measured once instead of on every scroll frame
-function measureSecs() { const ms = $("#manuscript"); secGeo = [...ms.querySelectorAll(".sec")].map(e => ({ top: e.offsetTop, h: e.offsetHeight })); }
-try { new ResizeObserver(() => { secGeo = null; }).observe($("#manuscript")); } catch {}
+function measureSecs() {
+  const ms = $("#manuscript");
+  secGeo = [...ms.querySelectorAll(".sec")].map((e, i) => {
+    const g = { top: e.offsetTop, h: e.offsetHeight }, cs = [...e.querySelectorAll(".sc-chunk")]; if (!cs.length) return g;
+    // one zone per block of verses; a slide of the section that is not one of its passage slides shares the zone before it
+    const own = cs.map(c => +c.dataset.step); g.zones = cs.map((c, n) => ({ top: n ? chunkTop(c) : g.top, steps: [] }));
+    steps.forEach((x, k) => { if (x.sec !== i) return; let z = 0; own.forEach((o, n) => { if (o <= k) z = n; }); g.zones[z].steps.push(k); });
+    return g;
+  });
+}
+/* the dashed line is drawn exactly where the slides change: a percentage alone lands well above it, since it is measured without the manuscript's deep bottom padding */
+function placeReadLine() { const ms = $("#manuscript"); if (ms.clientHeight) ms.style.setProperty("--read-line", Math.round(ms.clientHeight * READ_LINE - (parseFloat(getComputedStyle(ms).paddingTop) || 0)) + "px"); }
+try { new ResizeObserver(() => { secGeo = null; placeReadLine(); }).observe($("#manuscript")); } catch {}
 function syncFromScroll() {
   if (view !== "present" || !followScroll || !steps.length) return;
   const ms = $("#manuscript");
@@ -3974,9 +4013,11 @@ function syncFromScroll() {
   let si = 0;
   if (ms.scrollTop + ms.clientHeight >= ms.scrollHeight - 2 && secGeo[secGeo.length - 1].top + secGeo[secGeo.length - 1].h <= ms.scrollTop + ms.clientHeight) si = secGeo.length - 1;
   else { let lo = 0, hi = secGeo.length - 1; while (lo <= hi) { const mid = (lo + hi) >> 1; if (secGeo[mid].top <= line) { si = mid; lo = mid + 1; } else hi = mid - 1; } }
-  const ks = []; steps.forEach((x, k) => { if (x.sec === si) ks.push(k); }); if (!ks.length) return;
-  const g = secGeo[si];
-  const frac = Math.min(0.999, Math.max(0, (line - g.top) / Math.max(1, g.h)));
+  const g = secGeo[si]; let ks = [], top = g.top, h = g.h;
+  if (g.zones) { let z = 0; g.zones.forEach((q, n) => { if (q.top <= line) z = n; }); ks = g.zones[z].steps; top = g.zones[z].top; h = (z + 1 < g.zones.length ? g.zones[z + 1].top : g.top + g.h) - top; }
+  else steps.forEach((x, k) => { if (x.sec === si) ks.push(k); });
+  if (!ks.length) return;
+  const frac = Math.min(0.999, Math.max(0, (line - top) / Math.max(1, h)));
   const k = ks[Math.min(ks.length - 1, Math.floor(frac * ks.length))];
   if (k !== cur) { cur = k; shownSec = si; updatePresent(false); }
 }
