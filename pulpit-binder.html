@@ -893,6 +893,7 @@ body.sl-dragging,body.sl-dragging *{cursor:grabbing!important}
 .sec .sc-chunk.on{background:color-mix(in srgb,var(--sc-accent) 12%,transparent)}
 .sec .sc-lead{padding:6px 12px 10px;margin:0 -12px;font-size:.78em;line-height:1.5;opacity:.6;border-bottom:1px dashed var(--sc-line)}
 .sec .sc-lead + .sc-chunk{border-top:0}
+.sec .sc-lead.sc-tail{border-bottom:0;border-top:1px dashed var(--sc-line);padding:10px 12px 6px}
 .sec .sc-chunk .sc-chunk-n,.sec .sc-lead .sc-chunk-n{display:block;font:600 11px/1 var(--f-mono);letter-spacing:.04em;color:var(--sc-accent);margin-bottom:6px}
 .sec p:last-child{margin:0}
 .sec .cue{display:inline-block;font-family:var(--f-mono);font-size:11px;letter-spacing:.04em;color:var(--accent);background:transparent;border:1px solid var(--accent);border-radius:4px;padding:0 5px;cursor:pointer}
@@ -3925,12 +3926,16 @@ function chunkScripture(d, i) {
   if (starts[0] > 0) {   // the slides start partway in: the verses before them are set apart and small, and the first block opens on the starting verse
     const lead = el("div", { class: "sc-lead" }); lead.innerHTML = para(units.slice(0, starts[0])); lead.prepend(el("span", { class: "sc-chunk-n", text: "BEFORE THE SLIDES" })); body.append(lead);
   }
+  const zi = units.findIndex(u => scKey(u) === S.slides[steps[own[own.length - 1]].slide].sc.z), end = zi >= starts[starts.length - 1] ? zi + 1 : units.length;   // where the last slide's verses end
   own.forEach((k, n) => {
     const c = el("div", { class: "sc-chunk", "data-step": String(k), onclick: ev => { ev.stopPropagation(); if (!followScroll) go(k); }, ondblclick: ev => { ev.stopPropagation(); if (followScroll) go(k); } });
-    c.innerHTML = para(units.slice(starts[n], n + 1 < own.length ? starts[n + 1] : units.length));
+    c.innerHTML = para(units.slice(starts[n], n + 1 < own.length ? starts[n + 1] : end));
     c.prepend(el("span", { class: "sc-chunk-n", text: `SLIDE ${steps[k].slide + 1}` }));
     body.append(c);
   });
+  if (end < units.length) {   // the slides end before the section does: the verses after them are set apart and small, as the ones before are
+    const tail = el("div", { class: "sc-lead sc-tail" }); tail.innerHTML = para(units.slice(end)); tail.prepend(el("span", { class: "sc-chunk-n", text: "AFTER THE SLIDES" })); body.append(tail);
+  }
 }
 const chunkTop = c => { const ms = $("#manuscript"); return c.getBoundingClientRect().top - ms.getBoundingClientRect().top + ms.scrollTop; };
 function updatePresent(scroll = true) {
@@ -6908,10 +6913,10 @@ function withContext(slides, list, zoom = 1, base = 0) {
   const size = +((base || Math.min(4.4, fitSize(Math.max(1, ...slides.map(x => words(scPlainText(x.text)).length))) * 0.86)) * scZoom(zoom)).toFixed(2);
   return slides.map(x => { const ctx = x.sc && scCtxOf(list, x.sc.a, x.sc.z, size); return ctx ? { ...x, look: "context", ctx } : x; });
 }
-function passageSlides(d, per, theme, look, from = 0) {   // from: the verse the slides begin at; in context, the earlier verses stay above it, dimmed
-  if (look === "context") return withContext(passageSlides(d, per, theme, "", from), scCtxList(scUnits(d)));
-  const units = scUnits(d), book = bookOf(d.ref), out = [];
-  for (let i = Math.max(0, Math.min(units.length - 1, from | 0)); i < units.length; i += per) { const cs = units.slice(i, i + per), ref = unitRef(book, cs[0], cs[cs.length - 1]), text = cs.map(u => u.t).join("").replace(/\n{2,}/g, "\n").trim(); out.push({ made: "scripture", title: `${ref} (${d.ver})`, body: [scPlainText(text)], text, ref, ver: d.ver, theme: { ...theme }, notes: "", sc: { id: d.id, a: scKey(cs[0]), z: scKey(cs[cs.length - 1]) } }); }
+function passageSlides(d, per, theme, look, from = 0, to = -1) {   // from, to: the verses the slides begin and end at; in context, the others stay on the slide, dimmed
+  if (look === "context") return withContext(passageSlides(d, per, theme, "", from, to), scCtxList(scUnits(d)));
+  const units = scUnits(d), book = bookOf(d.ref), out = [], a = Math.max(0, Math.min(units.length - 1, from | 0)), z = to == null || to < 0 ? units.length - 1 : Math.max(a, Math.min(units.length - 1, to | 0));
+  for (let i = a; i <= z; i += per) { const cs = units.slice(i, Math.min(i + per, z + 1)), ref = unitRef(book, cs[0], cs[cs.length - 1]), text = cs.map(u => u.t).join("").replace(/\n{2,}/g, "\n").trim(); out.push({ made: "scripture", title: `${ref} (${d.ver})`, body: [scPlainText(text)], text, ref, ver: d.ver, theme: { ...theme }, notes: "", sc: { id: d.id, a: scKey(cs[0]), z: scKey(cs[cs.length - 1]) } }); }
   return out;
 }
 function headingAbove(target) {
@@ -7021,7 +7026,7 @@ function cleanSvg(svg) {
 function draftSlides() {
   const d = mk.draft, s = mk.src;
   const title = t => { const w = String(t || "").replace(/\[\[|\]\]/g, "").split(/\s+/); return w.slice(0, 8).join(" ") + (w.length > 8 ? "…" : ""); };
-  if (d.made === "passage") { const z = scZoom(d.zoom), out = passageSlides(s.d, d.per, d.theme, "", d.look === "context" && !d.ctx0 ? d.from : 0).map(x => z === 1 ? x : { ...x, zoom: z }); return d.look !== "context" ? out : withContext(out, d.ctx0 && d.ctx0.length ? d.ctx0 : scCtxList(scUnits(s.d)), z, d.size0 || 0); }
+  if (d.made === "passage") { const z = scZoom(d.zoom), out = passageSlides(s.d, d.per, d.theme, "", d.look === "context" && !d.ctx0 ? d.from : 0, d.look === "context" && !d.ctx0 && d.to != null ? d.to : -1).map(x => z === 1 ? x : { ...x, zoom: z }); return d.look !== "context" ? out : withContext(out, d.ctx0 && d.ctx0.length ? d.ctx0 : scCtxList(scUnits(s.d)), z, d.size0 || 0); }
   if (d.made === "keyverse") { const units = scUnits(s.d), u = units[d.vi] || units[0]; if (!u) return []; const ref = unitRef(bookOf(s.ref), u, u); const text = u.t.replace(/^\{\{[\d:]+\}\}\s*/, "").trim(); return [{ made: "keyverse", title: `${ref} (${s.ver})`, body: [scPlainText(text)], text, ref, ver: s.ver, theme: d.theme, notes: "", sc: { id: s.d.id, a: scKey(u), z: scKey(u) } }]; }
   if (d.made === "blanks") { const one = { ...d, title: title(d.text), body: [d.text.replace(/\[\[|\]\]/g, "")] }; return /\[\[[^\]]+\]\]/.test(d.text) ? [{ ...one, reveal: false }, { ...one, reveal: true }] : [{ ...one, made: "quote" }]; }
   if (d.made === "title") return [{ made: "title", section: !!d.section, kicker: d.kicker || "", title: d.ttl || "", ref: d.ref || "", img: d.pic === "own" ? d.img : null, noImg: d.pic === "none", theme: d.theme, notes: "", body: [d.kicker, d.ref].filter(Boolean) }].filter(x => x.title || x.kicker);
@@ -7039,7 +7044,7 @@ function renderMkPreview() {
   const slides = draftSlides();
   if (!slides.length) { box.append(el("div", { class: "mk-wait", text: mk.kind === "photo" ? "Choose a picture to see the slide." : "Nothing to show yet." })); $("#mk-add").disabled = true; return; }
   $("#mk-add").disabled = false;
-  $("#mk-add").textContent = mk.edit ? (slides.length > 1 ? `Save as ${slides.length} slides` : "Save slide") : slides.length > 1 ? `Add ${slides.length} slides` : "Add slide";
+  $("#mk-add").textContent = mk.edit || mk.resave ? (slides.length > 1 ? `Save as ${slides.length} slides` : "Save slide") : slides.length > 1 ? `Add ${slides.length} slides` : "Add slide";
   const show = slides.slice(0, 4);
   show.forEach(sl => { const f = el("div", { class: "slide" }); f.style.aspectRatio = String(S.aspect || 16 / 9); renderMade(f, sl); box.append(f); });
   if (slides.length > 4) box.append(el("div", { class: "hint", text: `and ${slides.length - 4} more` }));
@@ -7080,8 +7085,16 @@ function renderMkFields() {
     const lk = el("select", { id: "mk-f-look" }); [["plain", "Plain, the verses alone"], ["context", "In context, scrolling through the passage"]].forEach(([v, t]) => lk.append(el("option", { value: v, text: t }))); lk.value = d.look === "context" ? "context" : "plain"; lk.onchange = () => { d.look = lk.value; renderMkFields(); renderMkPreview(); };
     if (k === "scroll") f.append(el("span", { class: "hint", text: "Each slide carries the whole section, with its own verses in the middle and the rest dimmed above and below or off the screen. The passage scrolls to the next verses when you move on in Present, and on the live view link. A saved PowerPoint shows each slide still." }));
     else field("Style", lk, d.look === "context" ? "Each slide carries the whole section, with its own verses in the middle and the rest dimmed above and below or off the screen, and the passage scrolls to the next verses when you move on in Present. The live view link scrolls the same way. A saved PowerPoint shows each slide still." : "");
-    if (d.look === "context" && !d.ctx0) { const us = scUnits(mk.src.d), book = bookOf(mk.src.ref); if (us.length > 1) { const fr = el("select", { id: "mk-f-from" }); us.forEach((u, i) => fr.append(el("option", { value: String(i), text: `${unitRef(book, u, u)}: ${scPlainText(u.t).slice(0, 50)}…` }))); fr.value = String(Math.min(us.length - 1, d.from | 0)); fr.onchange = () => { d.from = +fr.value; renderMkPreview(); };
-      field("Start at", fr, "The verse that begins in the middle, at full strength. Earlier verses stay above it, dimmed, and the slides run from here to the end of the section."); } } }
+    if (d.look === "context" && !d.ctx0) { const us = scUnits(mk.src.d), book = bookOf(mk.src.ref); if (us.length > 1) {
+      const last = us.length - 1, lab = (u, i) => el("option", { value: String(i), text: `${unitRef(book, u, u)}: ${scPlainText(u.t).slice(0, 50)}…` });
+      d.from = Math.max(0, Math.min(last, d.from | 0)); d.to = d.to == null || d.to < 0 || d.to > last ? last : Math.max(d.from, d.to | 0);
+      const fr = el("select", { id: "mk-f-from" }); us.forEach((u, i) => fr.append(lab(u, i))); fr.value = String(d.from);
+      fr.onchange = () => { d.from = +fr.value; if (d.to < d.from) d.to = d.from; renderMkFields(); renderMkPreview(); };
+      field("Start at", fr, "The verse that begins in the middle, at full strength. Earlier verses stay above it, dimmed.");
+      const en = el("select", { id: "mk-f-to" }); us.forEach((u, i) => { if (i >= d.from) en.append(lab(u, i)); }); en.value = String(d.to);
+      en.onchange = () => { d.to = +en.value; renderMkPreview(); };
+      field("End at", en, "The last verse the slides come to. Later verses stay below it, dimmed, and Present passes over them.");
+    } } }
   else if (k === "keyverse") { const sel = el("select", { id: "mk-f-vi" }); const book = bookOf(mk.src.ref); scUnits(mk.src.d).forEach((u, i) => sel.append(el("option", { value: String(i), text: `${unitRef(book, u, u)}: ${scPlainText(u.t).slice(0, 60)}…` }))); sel.value = String(d.vi); sel.onchange = () => { d.vi = +sel.value; renderMkPreview(); }; field("Verse", sel); }
   else if (k === "photo") {
     const inp = el("input", { type: "file", id: "mk-f-img", accept: "image/*" });
@@ -7358,8 +7371,22 @@ function draftFromSlide(s, src) {
   }
   return [null, null];
 }
+/* A scrolling passage is one set of slides, so editing any of them opens the whole set: where it starts and ends, how many
+   verses a slide, and the text size. Saving makes the set again in place of the old one. */
+function editPassageSet(s) {
+  const e = s.sc && edSc(s.sc.id); if (!e) return false;
+  const d0 = readSc(e); if (!d0.texts[s.ver]) return false;
+  const d = { ...d0, ver: s.ver }, units = scUnits(d), set = S.slides.filter(x => x.made === "scripture" && x.look === "context" && x.sc && x.sc.id === s.sc.id && x.ver === s.ver);
+  const at = k => units.findIndex(u => scKey(u) === k), from = at(set[0].sc.a), to = at(set[set.length - 1].sc.z); if (from < 0 || to < from) return false;
+  closeGutterPop(); getSelection().removeAllRanges();
+  openPicker({ kind: "scripture", d, ref: d.ref, ver: d.ver, tokens: d.texts[d.ver].t, text: scPlainText(d.texts[d.ver].t), target: e });
+  $("#mk-title").textContent = "Scrolling passage"; mk.resave = true;
+  showKind("scroll", { theme: s.theme ? { ...s.theme } : deckTheme(), notes: "", made: "passage", look: "context", per: Math.max(1, Math.min(3, ...set.map(x => x.ctx && x.ctx.f ? x.ctx.f.length : 1))), from, to, zoom: scZoom(s.zoom) });
+  return true;
+}
 function editSlide(idx) {
   const s = S.slides[idx]; if (!s) return;
+  if (s.made === "scripture" && s.look === "context" && editPassageSet(s)) return;
   let start = idx, count = 1;
   if (s.made === "blanks") { const j = s.reveal ? idx - 1 : idx + 1, o = S.slides[j]; if (o && o.made === "blanks" && o.text === s.text && !!o.reveal !== !!s.reveal) { start = Math.min(idx, j); count = 2; } }   // the blanks and the answers are one slide to edit
   const orig = S.slides[start], src = slideSource(orig, start);

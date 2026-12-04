@@ -4,7 +4,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 from playwright.async_api import async_playwright
 HTML = open(ROOT / "pulpit-binder.html").read()
 assert HTML.count("setSideTab(sideTab);\n})();") == 1
-HTML = HTML.replace("setSideTab(sideTab);\n})();", "setSideTab(sideTab); Object.assign(window, { setView, deleteSlideAt, makeScriptureSlides }); Object.defineProperty(window, 'S', { get: () => S });\n})();")
+HTML = HTML.replace("setSideTab(sideTab);\n})();", "setSideTab(sideTab); Object.assign(window, { setView, deleteSlideAt, makeScriptureSlides, editSlide }); Object.defineProperty(window, 'S', { get: () => S });\n})();")
 OUT = ROOT / "tests" / "out"; OUT.mkdir(exist_ok=True)
 # generic words, not Bible text
 VERSES = "20 The first line of a sample passage for the test. 21 A second line follows it, a little longer than the first one was. 22 The third line is short. 23 Here the fourth line carries the thought a step further along. 24 A fifth line comes next in order. 25 The sixth line turns toward the close of the sample. 26 Seventh, a line that is nearly the last of them. 27 And the eighth line ends the sample passage."
@@ -97,6 +97,30 @@ async def main():
       keys = await page.evaluate("[...document.querySelectorAll('#cur-slide .cu.on')].map(e => e.dataset.k).join(',')")
       check(f"{tag} and the first slide opens on the starting verse {keys}", keys == "1:24,1:25")
       await page.screenshot(path=str(OUT / f"scpresent_scroll_{tag}.png"))
+      # editing any scrolling slide opens the whole set, with Start at and End at; verses after the end are set apart in Present
+      await page.evaluate("setView('build')"); await page.wait_for_timeout(300)
+      await page.evaluate("editSlide(S.slides.findIndex(s => s.look === 'context') + 1)"); await page.wait_for_timeout(500)
+      ed0 = await page.evaluate("({ kind: document.querySelector('#mk-kind-title').textContent, from: document.querySelector('#mk-f-from').value, to: document.querySelector('#mk-f-to').value, opts: document.querySelectorAll('#mk-f-to option').length, n: document.querySelectorAll('#mk-preview .slide').length })")
+      check(f"{tag} edit opens the set as it stands {ed0}", ed0 == {"kind": "Scrolling passage", "from": "4", "to": "7", "opts": 4, "n": 2})
+      await page.select_option("#mk-f-from", "2"); await page.wait_for_timeout(300); await page.select_option("#mk-f-to", "5"); await page.wait_for_timeout(300)
+      pv = await page.evaluate("({ n: document.querySelectorAll('#mk-preview .slide').length, on: [...document.querySelectorAll('#mk-preview .slide')].map(s => [...s.querySelectorAll('.cu.on')].map(e => e.dataset.k).join('+')), all: document.querySelector('#mk-preview .ctx-col').children.length })")
+      check(f"{tag} the preview runs from the start verse to the end verse {pv}", pv == {"n": 2, "on": ["1:22+1:23", "1:24+1:25"], "all": 8})
+      await page.screenshot(path=str(OUT / f"scpresent_endat_{tag}.png"))
+      await page.click("#mk-add"); await page.wait_for_timeout(700)
+      mine = await page.evaluate("id => S.slides.filter(s => s.sc && s.sc.id === id).map(s => s.sc.a + '-' + s.sc.z + ' after ' + s.ctx.a.length)", sid)
+      check(f"{tag} saving remakes the set in place {mine}", mine == ["1:22-1:23 after 4", "1:24-1:25 after 2"] and await page.evaluate("S.slides.length") == n0 - 1)
+      await page.evaluate("setView('present')"); await page.wait_for_timeout(700)
+      lay = await page.evaluate("[...document.querySelector('#manuscript .pb-sc-body').children].map(c => c.className.replace(' on', '').split(' ').pop() + ':' + [...c.querySelectorAll('.vn')].map(v => v.textContent).join('+'))")
+      check(f"{tag} Present sets apart the verses before and after {lay}", lay == ["sc-lead:20+21", "sc-chunk:22+23", "sc-chunk:24+25", "sc-tail:26+27"])
+      # scrolling on past the end goes from the last passage slide to the next part of the sermon, never to a slide for the later verses
+      await page.evaluate("document.querySelectorAll('#manuscript .sc-chunk')[1].dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))"); await page.wait_for_timeout(1500)
+      lastc = await page.evaluate(CUR); await page.mouse.move(box[0], box[1]); seen = [lastc]
+      for _ in range(25):
+        await page.mouse.wheel(0, 100); await page.wait_for_timeout(140)
+        c = await page.evaluate(CUR)
+        if c != seen[-1]: seen.append(c)
+      check(f"{tag} past the end verse the wheel moves straight on to the next slide {seen}", seen[:2] == [lastc, lastc + 1])
+      await page.screenshot(path=str(OUT / f"scpresent_tail_{tag}.png"))
       check(f"{tag} no sideways scroll", await page.evaluate("document.documentElement.scrollWidth") <= w)
       check(f"{tag} no page errors {errs}", not errs)
       await ctx.close()
