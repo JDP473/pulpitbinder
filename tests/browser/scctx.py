@@ -37,7 +37,25 @@ async def main():
       await page.click("#sub-edit"); await page.wait_for_timeout(300)
       # the passage maker: plain unless you choose the context style
       await page.evaluate(PICK); await page.wait_for_timeout(300)
+      # Scrolling passage is a kind of its own, with a text size you can set
+      await page.evaluate("[...document.querySelectorAll('.mk-kind')].find(b => /Scrolling passage/.test(b.textContent)).click()"); await page.wait_for_timeout(400)
+      FS = "parseFloat(getComputedStyle(document.querySelector('#mk-preview .ctx-col')).fontSize)"
+      sc0 = await page.evaluate("({ title: document.querySelector('#mk-kind-title').textContent, look: !!document.querySelector('#mk-f-look'), ctx: !!document.querySelector('#mk-preview .ctx-col'), from: !!document.querySelector('#mk-f-from'), zoom: document.querySelector('#mk-f-zoom').value })")
+      f0 = await page.evaluate(FS)
+      await page.evaluate("(() => { const z = document.querySelector('#mk-f-zoom'); z.value = '150'; z.dispatchEvent(new Event('input', { bubbles: true })); })()"); await page.wait_for_timeout(400)
+      f1 = await page.evaluate(FS); lbl = await page.evaluate("document.querySelector('label[for=mk-f-zoom]').textContent")
+      off = await page.evaluate("(() => { const s = document.querySelector('#mk-preview .slide'), a = s.getBoundingClientRect(), on = [...s.querySelectorAll('.cu.on')], t = on[0].getBoundingClientRect().top, b2 = on[on.length - 1].getBoundingClientRect().bottom; return Math.abs((t + b2) / 2 - (a.top + a.height / 2)) / a.height; })()")
+      check(f"{tag} Scrolling passage opens in context with no Style list {sc0}", sc0["title"] == "Scrolling passage" and not sc0["look"] and sc0["ctx"] and sc0["from"] and sc0["zoom"] == "100")
+      check(f"{tag} text size 150% enlarges it and keeps the verses centered ({f0:.1f} -> {f1:.1f}, {lbl})", abs(f1 / f0 - 1.5) < 0.03 and "150%" in lbl and off < 0.02)
+      await page.screenshot(path=str(OUT / f"scctx_scrollkind_{tag}.png"))
+      await page.click("#mk-back"); await page.wait_for_timeout(300)
       await page.evaluate("[...document.querySelectorAll('.mk-kind')].find(b => /Passage/.test(b.textContent)).click()"); await page.wait_for_timeout(400)
+      PF = "parseFloat(getComputedStyle(document.querySelector('#mk-preview .mk-text')).fontSize)"
+      p0 = await page.evaluate(PF)
+      await page.evaluate("(() => { const z = document.querySelector('#mk-f-zoom'); z.value = '80'; z.dispatchEvent(new Event('input', { bubbles: true })); })()"); await page.wait_for_timeout(300)
+      p1 = await page.evaluate(PF)
+      check(f"{tag} plain passage slides take the text size too ({p0:.1f} -> {p1:.1f})", abs(p1 / p0 - 0.8) < 0.03)
+      await page.evaluate("(() => { const z = document.querySelector('#mk-f-zoom'); z.value = '100'; z.dispatchEvent(new Event('input', { bubbles: true })); })()"); await page.wait_for_timeout(300)
       check(f"{tag} plain is the default", await page.evaluate("document.querySelector('#mk-f-look').value") == "plain" and not await page.evaluate("!!document.querySelector('#mk-preview .ctx-col')"))
       await page.select_option("#mk-f-look", "context"); await page.wait_for_timeout(400)
       pv = await page.evaluate("(() => { const s = document.querySelector('#mk-preview .slide'), col = s.querySelector('.ctx-col'), a = s.getBoundingClientRect(), on = [...col.querySelectorAll('.cu.on')], t = on[0].getBoundingClientRect().top, b2 = on[on.length - 1].getBoundingClientRect().bottom; return { on: on.length, all: col.children.length, off: Math.abs((t + b2) / 2 - (a.top + a.height / 2)) / a.height }; })()")
