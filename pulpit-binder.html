@@ -1285,6 +1285,10 @@ body[data-view="present"] .sermon-bar{display:none}
 @media (max-width:1099px){.sb-head{display:none}.sermon-bar{margin-bottom:10px}}
 @media (max-width:700px){.sermon-bar .tagbar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding-inline:16px}.sermon-bar .tagbar::-webkit-scrollbar{display:none}}
 .subtabs{margin:0 0 16px}
+/* While writing, the sermon's name and details, the tabs, and the formatting bar stay docked at the top, and the manuscript
+   scrolls under them. --hdr-h, which the formatting bar and the side column hang from, takes in the docked rows (see measureHeader). */
+body[data-view="edit"] .subtabs{position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--hdr-top,0px) + var(--sb-h,0px));z-index:8;background:var(--bg);box-shadow:0 8px 0 var(--bg)}
+@media (min-width:1100px){body[data-view="edit"]:not(.set-open) .sermon-bar{position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--hdr-top,0px));z-index:8;background:var(--bg);margin:-18px 0 0;padding:18px 0 14px}}
 /* estimated sermon time: always in the header, whatever the view */
 .est-pill{display:inline-flex;align-items:center;gap:6px;height:var(--ctl);padding:0 10px;border:1px solid var(--line);border-radius:999px;font-size:13px;font-weight:600;color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}
 .est-pill svg{color:var(--accent);flex:none}
@@ -10915,7 +10919,13 @@ if (window.claude && window.claude.use) {
 const setCollapsed = c => { document.body.classList.toggle("sb-collapsed", c); const b = $("#btn-collapse"); b.setAttribute("aria-expanded", String(!c)); b.title = b.ariaLabel = c ? "Show sermon details" : "Hide sermon details"; b.setAttribute("aria-label", b.title); try { localStorage.setItem("pb-hdr", c ? "1" : "0"); } catch {} setTimeout(() => { measureHeader(); queueGutter(); }, 0); };
 $("#btn-collapse").onclick = () => setCollapsed(!document.body.classList.contains("sb-collapsed"));
 try { if (localStorage.getItem("pb-hdr") === "1") setTimeout(() => setCollapsed(true), 0); } catch {}
-const measureHeader = () => { const h = $("header.top"); const px = h.offsetHeight; root.style.setProperty("--hdr-full", px + "px"); root.style.setProperty("--hdr-h", (getComputedStyle(h).position === "sticky" ? px : 0) + "px"); };
+const measureHeader = () => {
+  const h = $("header.top"); const px = h.offsetHeight, top = getComputedStyle(h).position === "sticky" ? px : 0; root.style.setProperty("--hdr-full", px + "px"); root.style.setProperty("--hdr-top", top + "px");
+  // in Edit manuscript the sermon bar and the tabs dock under the header, so what hangs from the header hangs from them
+  const docked = e => e && !e.hidden && getComputedStyle(e).position === "sticky" ? e.offsetHeight : 0, sb = docked($("#sermon-bar")), st = docked($("#subtabs"));
+  root.style.setProperty("--sb-h", sb + "px"); root.style.setProperty("--hdr-h", (top + sb + st + (st ? 8 : 0)) + "px");
+};
+try { const ro = new ResizeObserver(() => requestAnimationFrame(measureHeader)); ro.observe($("#sermon-bar")); ro.observe($("#subtabs")); } catch {}
 try { new ResizeObserver(measureHeader).observe($("header.top")); } catch {}
 window.addEventListener("resize", measureHeader); measureHeader();
 /* phones: swipe the slide to move, and a pull-up sheet for suggestions */
