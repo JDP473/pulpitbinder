@@ -2296,6 +2296,10 @@ body[data-view="dash"] #btn-del{display:flex}
         <div class="field"><label for="set-speaker">Speaker</label><input type="text" id="set-speaker"></div>
         <div class="field"><label for="set-wpm">Pace (words/min)</label><input type="number" id="set-wpm" min="80" max="220" step="5"></div>
       </div>
+      <div class="field"><label for="set-live">Live view link of your own</label>
+        <div class="lv-row"><span class="hint" id="set-live-pre"></span><input type="text" id="set-live" maxlength="60" placeholder="bridge-creek" autocapitalize="none" autocomplete="off" spellcheck="false"></div>
+        <span class="hint">The address Share live view uses when you present, the same for every sermon, so the projector or OBS can keep one link. Three to 32 small letters, numbers, and hyphens. Leave it empty and each sermon gets a link of its own.</span>
+        <span class="hint" id="set-live-now"></span></div>
     </div>
     <div class="set-pane" id="set-pane-brand" role="tabpanel" aria-labelledby="set-tab-brand" hidden>
       <span class="hint">Used on the bulletin notes page, invitations, and quote cards in Materials.</span>
@@ -4156,19 +4160,25 @@ const loadH2c = () => h2cP || (h2cP = new Promise((res, rej) => {
   sc.onload = () => res(window.html2canvas); sc.onerror = () => { h2cP = null; rej(new Error("The slide picture tool could not load")); }; document.head.append(sc);
 }));
 const liveRand = (n, alpha) => { const b = new Uint8Array(n); crypto.getRandomValues(b); return [...b].map(x => alpha[x % alpha.length]).join(""); };
+/* The link the live view is shared at. Each sermon has its own, made at random, unless a link of your own is set in
+   Settings: then every sermon presents at that one address, so the projector or OBS can keep the same link week to week. */
+const LIVE_NAME = /^[a-z0-9][a-z0-9-]{2,31}$/;
+const liveName = v => { let t = String(v || "").trim().toLowerCase(); const m = t.match(/\/v\/([^/?#]+)/); if (m) t = m[1]; return t.replace(/[\s_]+/g, "-").replace(/[^a-z0-9-]/g, "").replace(/-{2,}/g, "-").replace(/^-+|-+$/g, "").slice(0, 32); };
+const liveOwn = () => settings.live && LIVE_NAME.test(settings.live.code || "") && settings.live.secret ? settings.live : null;
 function liveLink(make) {
+  if (liveOwn()) return liveOwn();
   let l = S.meta.live;
   if (!l || !l.code || !l.secret || make) { l = S.meta.live = { code: liveRand(12, "abcdefghijkmnpqrstuvwxyz23456789"), secret: liveRand(32, "0123456789abcdef") }; save(); }
   return l;
 }
-const liveUrl = () => (S.meta.live && S.meta.live.code) ? `${LIVE_HOST}/v/${S.meta.live.code}` : "";
+const liveUrl = () => { const l = liveOwn() || S.meta.live; return l && l.code ? `${LIVE_HOST}/v/${l.code}` : ""; };
 const livePayload = res => { const t = res && Array.isArray(res.content) ? res.content.find(c => c && c.type === "text") : null; try { const o = JSON.parse(t ? t.text : ""); if (o && typeof o === "object") return o; } catch {} const p = canvaPayload(res); return p && typeof p === "object" ? p : {}; };
 async function liveCall(tool, args) {
   if (!mcpNs) throw new Error("Live view needs the Pulpit Live connector");
   const l = liveLink();
   const res = await mcpNs.callTool(LIVE_SRV, tool, { code: l.code, secret: l.secret, ...args });
   const out = livePayload(res);
-  if (out.error) throw new Error(out.error === "link_taken" ? "That link belongs to another sermon. Choose New link." : "The live service refused that (" + out.error + ")");
+  if (out.error) throw new Error(out.error === "link_taken" ? (liveOwn() ? "That link name is already in use. Choose another in Settings, New sermons." : "That link belongs to another sermon. Choose New link.") : "The live service refused that (" + out.error + ")");
   return out;
 }
 const liveSig = i => {
@@ -4313,7 +4323,7 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#lv-mo
 $("#lv-toggle").onclick = () => lv.on ? liveStop() : liveStart();
 const liveCopy = async (id, what) => { const v = $("#" + id).value; try { await navigator.clipboard.writeText(v); toast(what + " copied"); } catch { $("#" + id).select(); toast("Press Ctrl+C to copy"); } };
 $("#lv-copy-url").onclick = () => liveCopy("lv-url", "Link"); $("#lv-copy-embed").onclick = () => liveCopy("lv-embed", "Embed code");
-$("#lv-new").onclick = async () => { if (lv.on) await liveStop(); else { try { await liveCall("live_close", {}); } catch {} } liveLink(true); liveRender(); toast("New link made"); if (mcpNs) liveStart(); };
+$("#lv-new").onclick = async () => { if (liveOwn()) { toast("This is your own link, set in Settings, New sermons."); return; } if (lv.on) await liveStop(); else { try { await liveCall("live_close", {}); } catch {} } liveLink(true); liveRender(); toast("New link made"); if (mcpNs) liveStart(); };
 
 /* timer */
 let tStart = 0, tAcc = 0, tRun = false, tInt = null, wake = null;
@@ -5680,7 +5690,7 @@ function normSettings(j, base) {
   const dp = typeof j.defPlace === "string" ? j.defPlace : base.defPlace;
   return { ...base, defVer: cleanVer(j.defVer) || base.defVer, favs: favs.length ? favs : base.favs, claudeFallback: j.claudeFallback !== false,
     services: services && services.length ? services : base.services, places, defPlace: places.find(p => sameName(p, dp)) || "",
-    speaker: typeof j.speaker === "string" ? cleanStr(j.speaker, 80) : base.speaker, wpm: cleanWpm(j.wpm) || base.wpm, aiTier: AI_TIERS[j.aiTier] ? j.aiTier : base.aiTier, imgService: AI_SERVICES[j.imgService] && AI_SERVICES[j.imgService].where === "here" && AI_SERVICES[j.imgService].kind === "image" ? j.imgService : base.imgService, brand: j.brand ? cleanBrand(j.brand, base.brand) : base.brand, bible: j.bible === null ? null : j.bible && typeof j.bible === "object" && j.bible.n ? { name: cleanStr(j.bible.name, 80), ver: cleanVer(j.bible.ver) || base.defVer, n: +j.bible.n || 0, books: +j.bible.books || 0, asset: /^[\w-]{1,80}$/.test(j.bible.asset || "") ? j.bible.asset : "" } : base.bible || null, secTag: SEC_TAGS[j.secTag] ? j.secTag : base.secTag || "right", updatedAt: +j.updatedAt || 0 };
+    speaker: typeof j.speaker === "string" ? cleanStr(j.speaker, 80) : base.speaker, wpm: cleanWpm(j.wpm) || base.wpm, aiTier: AI_TIERS[j.aiTier] ? j.aiTier : base.aiTier, imgService: AI_SERVICES[j.imgService] && AI_SERVICES[j.imgService].where === "here" && AI_SERVICES[j.imgService].kind === "image" ? j.imgService : base.imgService, brand: j.brand ? cleanBrand(j.brand, base.brand) : base.brand, live: j.live === null ? null : j.live && /^[a-z0-9][a-z0-9-]{2,31}$/.test(j.live.code || "") && /^[0-9a-f]{16,64}$/.test(j.live.secret || "") ? { code: j.live.code, secret: j.live.secret } : base.live || null, bible: j.bible === null ? null : j.bible && typeof j.bible === "object" && j.bible.n ? { name: cleanStr(j.bible.name, 80), ver: cleanVer(j.bible.ver) || base.defVer, n: +j.bible.n || 0, books: +j.bible.books || 0, asset: /^[\w-]{1,80}$/.test(j.bible.asset || "") ? j.bible.asset : "" } : base.bible || null, secTag: SEC_TAGS[j.secTag] ? j.secTag : base.secTag || "right", updatedAt: +j.updatedAt || 0 };
 }
 try { const j = JSON.parse(localStorage.getItem("pb-settings") || "null"); if (j && typeof j === "object") settings = normSettings(j, settings); } catch {}
 const svcByName = n => settings.services.find(s => sameName(s.name, n));
@@ -6466,6 +6476,9 @@ function openSettings(opts = {}) {
     box.append(el("label", { class: "fav", for: id }, cb, el("b", { text: code }), el("span", { text: name })));
   });
   $("#set-claude").checked = settings.claudeFallback; renderBibleSetting();
+  $("#set-live").value = liveOwn() ? settings.live.code : ""; $("#set-live-pre").textContent = LIVE_HOST.replace(/^https?:\/\//, "") + "/v/";
+  const liveNow = () => { const n = liveName($("#set-live").value); $("#set-live-now").textContent = n ? (LIVE_NAME.test(n) ? `Your link will be ${LIVE_HOST}/v/${n}` : "A little longer: at least three letters or numbers.") : ""; };
+  $("#set-live").oninput = liveNow; liveNow();
   setDraft = { services: settings.services.map(s => ({ ...s, orig: s.name })), places: settings.places.map(p => ({ name: p, orig: p, key: uid() })), defKey: null, pick: !!opts.pick };
   setDraft.defKey = (setDraft.places.find(p => sameName(p.name, settings.defPlace)) || {}).key || null;
   if (opts.add && opts.tab === "services") setDraft.services.push({ name: "", day: null, time: "", orig: null, pick: true });
@@ -6513,13 +6526,22 @@ $("#settings-form").addEventListener("submit", e => {
   if (places.some((p, i) => places.findIndex(o => sameName(o.name, p.name)) !== i)) return fail("places", "Two places have the same name.");
   const wpm = cleanWpm($("#set-wpm").value);
   if (!wpm) return fail("defaults", "Pace should be between 80 and 220 words a minute.");
+  const ownLive = liveName($("#set-live").value);
+  if ($("#set-live").value.trim() && !LIVE_NAME.test(ownLive)) return fail("defaults", "The live view link needs three to 32 small letters, numbers, or hyphens.");
   settings.defVer = $("#set-def").value; settings.favs = favs; settings.claudeFallback = $("#set-claude").checked;
   settings.services = svcs.map(({ name, day, time }) => ({ name, day, time })); settings.places = places.map(p => p.name);
   settings.defPlace = (places.find(p => p.key === setDraft.defKey) || {}).name || "";
   settings.speaker = cleanStr($("#set-speaker").value, 80); settings.wpm = wpm; settings.brand = readBrandFields();
   settings.aiTier = AI_TIERS[$("#set-tier").value] ? $("#set-tier").value : "balanced";
   const img = ($("#set-img input:checked") || {}).value; if (AI_SERVICES[img]) settings.imgService = img;
-  saveSettings(); closeSettings(); toast("Settings saved"); if (view === "materials") renderThemePanel();
+  const hadLive = liveOwn() ? settings.live.code : "";
+  if (ownLive !== hadLive) {   // a link of your own, changed or cleared: the live view, if it is on, ends at the old address first
+    const old = liveOwn(); if (lv.on) { try { liveStop(); } catch {} }
+    if (old && mcpNs) { try { mcpNs.callTool(LIVE_SRV, "live_close", { code: old.code, secret: old.secret }).catch(() => {}); } catch {} }   // the old name is given up, so it can be taken again
+    settings.live = ownLive ? { code: ownLive, secret: liveRand(32, "0123456789abcdef") } : null;
+  }
+  saveSettings(); closeSettings(); toast(ownLive !== hadLive ? (ownLive ? `Settings saved. Share live view now uses ${LIVE_HOST.replace(/^https?:\/\//, "")}/v/${ownLive}` : "Settings saved. Each sermon has its own live view link again.") : "Settings saved"); if (view === "materials") renderThemePanel();
+  try { liveRender(); } catch {}
   // Follow a rename through to the open sermon; past sermons keep the name they were saved with.
   let changed = false;
   const sv = svcs.find(s => s.orig && s.orig !== s.name && s.orig === S.meta.service); if (sv) { S.meta.service = sv.name; changed = true; }

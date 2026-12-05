@@ -3,7 +3,7 @@
 // projector screens and OBS open the viewer link. Nothing from a sermon is stored in this repo.
 // It also posts sermons to his Ghost blog (ghost_check, ghost_post). The Ghost Admin API key lives only in the
 // Worker secret GHOST_ADMIN_KEY ("id:secret" from Ghost, Settings, Integrations); GHOST_URL defaults to the blog.
-const CODE = /^[a-z0-9]{8,24}$/;
+const CODE = /^[a-z0-9][a-z0-9-]{2,31}$/;   // a link made at random, or one a person named in Settings
 const J = (o, s = 200, h = {}) => new Response(JSON.stringify(o), { status: s, headers: { "content-type": "application/json", "cache-control": "no-store", ...h } });
 const sha = async t => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, "0")).join("");
 const same = (a, b) => { a = String(a); b = String(b); let d = a.length ^ b.length; for (let i = 0; i < Math.max(a.length, b.length); i++) d |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0); return d === 0; };
