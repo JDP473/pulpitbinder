@@ -896,6 +896,7 @@ body.sl-dragging,body.sl-dragging *{cursor:grabbing!important}
 /* present */
 .present{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;height:calc(100vh - 150px);min-height:480px}
 @media (max-width:900px){.present{grid-template-columns:minmax(0,1fr);height:auto}}
+.ms-lead{height:var(--ms-lead,0px)}.ms-tail{height:var(--ms-tail,0px)}
 .manuscript.follow::before{content:"";position:sticky;top:var(--read-line,35%);display:block;height:0;margin:0;border-top:1px dashed var(--accent);opacity:.45;z-index:1;pointer-events:none}
 .follow-tg{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);cursor:pointer}
 .manuscript{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:22px clamp(16px,3vw,40px) 50vh;min-width:0}
@@ -3940,7 +3941,10 @@ function renderPresent() {
     try { chunkScripture(d, i); } catch (e) { console.warn(e); }
     ms.append(d);
   });
+  ms.prepend(el("div", { class: "ms-lead", "aria-hidden": "true" })); ms.append(el("div", { class: "ms-tail", "aria-hidden": "true" }));   // room above the first paragraph and below the last (see placeReadLine)
   updatePresent(false);
+  // the room each part needs is worked out now, not at the first touch of a scroll
+  requestAnimationFrame(() => { if (view === "present" && !msHeld && (!secGeo || secGeo.length !== sections.length)) { try { measureSecs(); } catch {} } });
 }
 /* A Scripture section that brings up several of its own slides is laid out one slide's verses at a time. The block under the
    reading line chooses the slide, so scrolling, by wheel or by touch, comes to every slide in turn and shows the one whose
@@ -4046,6 +4050,7 @@ let secGeo = null;   // [{top, h}] per section, measured once instead of on ever
 const MIN_STEP = 130;   // the least scrolling a slide gets, more than one turn of a mouse wheel, so scrolling comes to every slide
 function measureSecs() {
   const ms = $("#manuscript"), els = [...ms.querySelectorAll(".sec")], by = els.map(() => []);
+  if (!ms.clientHeight) { secGeo = []; return; }   // not on screen: nothing to measure yet
   steps.forEach((x, k) => { if (x.sec != null && by[x.sec]) by[x.sec].push(k); });
   // first, a part of the manuscript that brings up several slides is given room for each of them
   els.forEach((e, i) => {
@@ -4079,12 +4084,32 @@ function stepTop(k) {
 /* the dashed line is drawn exactly where the slides change: a percentage alone lands well above it, since it is measured without the manuscript's deep bottom padding */
 /* Room is left above the first paragraph and below the last, so that scrolled to the very top the line rests on the first
    paragraph (and so the first slide), and the last paragraph can still be brought up to it. */
-function placeReadLine() {
-  const ms = $("#manuscript"), H = ms.clientHeight; if (!H) return;
-  const top = Math.max(14, Math.round(H * READ_LINE) - 12); ms.style.paddingTop = top + "px"; ms.style.paddingBottom = Math.round(H * (1 - READ_LINE)) + "px";
-  ms.style.setProperty("--read-line", Math.round(H * READ_LINE - top) + "px");
+/* While a finger is on the manuscript, and until the scroll it started has come to rest, the manuscript's box and its padding
+   are left exactly as they are. A slide change mid-drag can resize the area around it (a slide of another shape, speaker notes
+   coming or going), and on an iPad a scrolling area that changes under the finger lets go of the drag: it stops following
+   until the finger is lifted and put down again. What was held back is done once the scroll is over. */
+let msDown = false, msHeld = false, msIdleT = 0, msPending = false;
+function msHold() {
+  const ms = $("#manuscript"); msDown = true; clearTimeout(msIdleT); if (msHeld) return; msHeld = true;
+  const h = ms.offsetHeight; if (h) { ms.style.flex = "none"; ms.style.height = h + "px"; ms.style.maxHeight = "none"; }
 }
-try { new ResizeObserver(() => { secGeo = null; placeReadLine(); }).observe($("#manuscript")); } catch {}
+function msRelease() {   // 400ms after the finger lifts or the glide's last movement
+  clearTimeout(msIdleT);
+  msIdleT = setTimeout(() => { if (msDown) return; msHeld = false; const ms = $("#manuscript"); ms.style.flex = ""; ms.style.height = ""; ms.style.maxHeight = ""; if (msPending) { msPending = false; secGeo = null; placeReadLine(); } }, 400);
+}
+function placeReadLine() {
+  if (msHeld) { msPending = true; return; }
+  const ms = $("#manuscript"), H = ms.clientHeight; if (!H) return;
+  // The room is two spacers inside what scrolls, not padding on the scrolling box: padding sized from the box's own height
+  // would stop the box from ever getting shorter, and it must when the slide above it grows.
+  const cs = getComputedStyle(ms), pt = parseFloat(cs.paddingTop) || 0, pb = parseFloat(cs.paddingBottom) || 0;
+  ms.style.setProperty("--ms-lead", Math.max(0, Math.round(H * READ_LINE) - 12 - pt) + "px"); ms.style.setProperty("--ms-tail", Math.max(0, Math.round(H * (1 - READ_LINE) - pb)) + "px");
+  ms.style.setProperty("--read-line", Math.round(H * READ_LINE - pt) + "px");
+}
+try { new ResizeObserver(() => { if (msHeld) { msPending = true; return; } secGeo = null; placeReadLine(); }).observe($("#manuscript"), { box: "border-box" }); } catch {}
+$("#manuscript").addEventListener("touchstart", msHold, { passive: true });
+["touchend", "touchcancel"].forEach(t => $("#manuscript").addEventListener(t, e => { if (!e.touches || !e.touches.length) { msDown = false; msRelease(); } }, { passive: true }));
+$("#manuscript").addEventListener("scroll", () => { if (msHeld && !msDown) msRelease(); }, { passive: true });
 function syncFromScroll() {
   if (view !== "present" || !followScroll || !steps.length) return;
   const ms = $("#manuscript");
