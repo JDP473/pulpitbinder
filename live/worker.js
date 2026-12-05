@@ -248,10 +248,19 @@ function navX(o,st,i){const it=st.children[Math.max(0,Math.min(st.children.lengt
 function navMark(st,i){Array.from(st.children).forEach((e,k)=>e.classList.toggle("on",k===i))}
 function navPlace(o){if(!o.nav||o.navAnim)return;o.nav.rows.forEach(r=>{r.st.style.transform=navX(o,r.st,r.at);navMark(r.st,r.at)})}
 function navGo(o){
-  if(!o.nav)return;const mv=o.nav.rows.map((r,q)=>({r,d:q?(o.nav.first?o.nav.secs*.9:.9):o.nav.secs*.8})).filter(m=>m.r.from!==m.r.at);if(!mv.length)return;
-  o.navAnim=true;let longest=0;mv.forEach(m=>{m.r.st.style.transition="none";m.r.st.style.transform=navX(o,m.r.st,m.r.from);navMark(m.r.st,-1)});void o.box.offsetHeight;
-  mv.forEach(m=>{m.r.st.style.transition="transform "+m.d+"s cubic-bezier(.3,.7,.2,1)";m.r.st.style.transform=navX(o,m.r.st,m.r.at);longest=Math.max(longest,m.d);setTimeout(()=>navMark(m.r.st,m.r.at),m.d*780)});
-  setTimeout(()=>{mv.forEach(m=>{m.r.st.style.transition=""});o.navAnim=false;navPlace(o)},longest*1000+200);
+  if(!o.nav)return;const R=o.nav.rows,bk=R[0],chp=R[1],chRow=chp.st.parentElement,secs=o.nav.secs;if(bk.from===bk.at&&chp.from===chp.at)return;
+  const start=(r,i)=>{r.st.style.transition="none";r.st.style.transform=navX(o,r.st,i);navMark(r.st,-1)};
+  const go=(r,d)=>{r.st.style.transition="transform "+d+"s cubic-bezier(.3,.7,.2,1)";r.st.style.transform=navX(o,r.st,r.at);setTimeout(()=>{if(now===o)navMark(r.st,r.at)},d*780)};
+  const done=ms=>setTimeout(()=>{R.forEach(r=>{r.st.style.transition=""});chRow.style.transition="";chRow.style.opacity="";o.navAnim=false;navPlace(o)},ms+200);
+  o.navAnim=true;
+  if(bk.from!==bk.at){   // from another book: the chapter row is away while the books travel, fades in at chapter 1 on landing, then runs along to the chapter
+    const B=secs*.6,C=chp.at>0?Math.max(.9,Math.min(2,secs*.45)):0;
+    start(bk,bk.from);start(chp,0);chRow.style.transition="none";chRow.style.opacity="0";void o.box.offsetHeight;go(bk,B);
+    setTimeout(()=>{chRow.style.transition="opacity .45s ease";chRow.style.opacity="1"},B*850);
+    setTimeout(()=>{if(C)go(chp,C);else navMark(chp.st,0)},B*850+480);
+    done(B*850+480+C*1000);return;
+  }
+  const d=o.nav.first?secs*.9:.9;start(chp,chp.from);void o.box.offsetHeight;go(chp,d);done(d*1000);
 }
 function place(o){navPlace(o);if(o.anim)return;const y=yOf(o,o.keys);if(y)o.col.style.transform=y}
 function lit(o,keys){for(const e of o.col.children)e.classList.toggle("on",keys.indexOf(e.dataset.k)>=0)}

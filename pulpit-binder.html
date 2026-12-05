@@ -2615,11 +2615,13 @@ const urlCache = new WeakMap();
 const blobURL = b => { if (b && b.asset) return "/_blob/" + b.asset; if (!(b instanceof Blob)) return null; let u = urlCache.get(b); if (!u) { u = URL.createObjectURL(b); urlCache.set(b, u); } return u; };
 const pc = v => (v * 100).toFixed(4) + "%";
 const cq = v => (v * 100).toFixed(4) + "cqw";
+/* Scripture Presenter slides are laid out for a 16 by 9 screen whatever shape the rest of the deck has */
+const slideAspect = s => s && s.pr ? 16 / 9 : (S.aspect || 16 / 9);
 function renderSlide(idx, { small = false } = {}) {
   const s = S.slides[idx];
   if (!s) return el("div", { class: "slide none", text: S.slides.length ? "No slide" : "No slides loaded" });
   const box = el("div", { class: "slide", role: "img", "aria-label": `Slide ${idx + 1}: ${s.title || "untitled"}` });
-  box.style.aspectRatio = String(S.aspect || 16 / 9);
+  box.style.aspectRatio = String(slideAspect(s));
   if (s.made) renderMade(box, s, secTagFor(idx), presenterColumn(s, idx), presenterNav(s, idx));
   else if (s.exact) { box.classList.add("exact"); box.append(el("img", { class: "full", src: blobURL(s.exact), alt: "" })); }
   else if (s.model) { box.classList.add("drawn"); drawModel(box, s.model); }
@@ -4149,7 +4151,7 @@ function liveDyn(i) {
   const th = s.theme || { bg: "#1c2433", fg: "#f3f1ea", accent: "#e2b55e" }, u = x => ({ k: x.k, h: madeTextHtml(x.t) });
   const pc = presenterColumn(s, i), B = (pc && pc.b) || null, A = (pc && pc.a) || null;
   const nv = presenterNav(s, i), nav = nv ? { first: nv.first, secs: pc && pc.run ? runSecs(pc.run.n) : 2.2, rows: [{ items: BIBLE.map(b => b.name), at: nv.bi, from: nv.fromBi }, { items: Array.from({ length: nv.n }, (_, k) => String(k + 1)), at: nv.ch - 1, from: nv.fromCh - 1 }] } : undefined;
-  const near = n => ({ nav, run: pc && pc.run ? { key: pc.run.key, secs: runSecs(pc.run.n) } : undefined, kind: "ctx", g: (s.sc ? s.sc.id : s.ref) + "|" + (s.ver || ""), aspect: S.aspect || 16 / 9, bg: themeBg(th), fg: th.fg, accent: th.accent, family: FONTS[th.body] ? th.body : "Literata", size: s.ctx.size || 4,
+  const near = n => ({ nav, run: pc && pc.run ? { key: pc.run.key, secs: runSecs(pc.run.n) } : undefined, kind: "ctx", g: (s.sc ? s.sc.id : s.ref) + "|" + (s.ver || ""), aspect: slideAspect(s), bg: themeBg(th), fg: th.fg, accent: th.accent, family: FONTS[th.body] ? th.body : "Literata", size: s.ctx.size || 4,
     b: B ? B.map(u) : (s.ctx.b || []).slice(-n).map(u), f: s.ctx.f.map(u), a: A ? A.map(u) : (s.ctx.a || []).slice(0, n).map(u), ref: s.ref ? (s.ver ? `${s.ref} · ${s.ver}` : s.ref) : "", sec: secTagFor(i) });
   const all = near(SC_CTX_N); return JSON.stringify(all).length < 90000 ? all : near(8);   // the whole section, so the viewer can scroll between any two slides; a very long one sends the verses near the screen
 }
@@ -4163,7 +4165,7 @@ async function slideCanvas(i, w = 1600) {
     if (document.fonts && document.fonts.ready) await document.fonts.ready;
     await Promise.all([...box.querySelectorAll("img")].map(im => im.decode ? im.decode().catch(() => {}) : null));
     if (box._ctx) ctxLayout(box);
-    return await h2c(box, { backgroundColor: null, scale: 1, logging: false, width: w, height: Math.round(w / (S.aspect || 16 / 9)) });
+    return await h2c(box, { backgroundColor: null, scale: 1, logging: false, width: w, height: Math.round(w / slideAspect(S.slides[i])) });
   } finally { host.remove(); }
 }
 /* Click a slide to copy it as a full-size picture (1920 pixels wide), ready to paste into PowerPoint or Keynote.
@@ -6205,12 +6207,23 @@ function navMark(st, i) { [...st.children].forEach((e, k) => e.classList.toggle(
 function navPlace(box) { const nav = box._nav, rows = navRows(box); if (!nav || rows.length < 2 || box._navAnim) return; [[rows[0], nav.bi], [rows[1], nav.ch - 1]].forEach(([st, i]) => { st.style.transform = navX(box, st, i); navMark(st, i); }); }
 function navGo(box, secs) {   // the bar travels from where the sermon was to where this slide is: through the books for a new passage, along the chapters within one
   const nav = box && box._nav, rows = navRows(box || document.body); if (!nav || rows.length < 2 || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const moves = [[rows[0], nav.fromBi, nav.bi, secs * 0.8], [rows[1], nav.fromCh - 1, nav.ch - 1, nav.first ? secs * 0.9 : 0.9]].filter(m => m[1] !== m[2]); if (!moves.length) return;
-  clearTimeout(box._navT); box._navAnim = true; let longest = 0;
-  moves.forEach(([st, a]) => { st.style.transition = "none"; st.style.transform = navX(box, st, a); navMark(st, -1); });
-  void box.offsetHeight;
-  moves.forEach(([st, a, z, d]) => { st.style.transition = `transform ${d}s cubic-bezier(.3,.7,.2,1)`; st.style.transform = navX(box, st, z); longest = Math.max(longest, d); setTimeout(() => navMark(st, z), d * 780); });
-  box._navT = setTimeout(() => { moves.forEach(([st]) => { st.style.transition = ""; }); box._navAnim = false; navPlace(box); }, longest * 1000 + 200);
+  if (nav.fromBi === nav.bi && nav.fromCh === nav.ch) return;
+  const ease = "cubic-bezier(.3,.7,.2,1)", go = (st, z, d) => { st.style.transition = `transform ${d}s ${ease}`; st.style.transform = navX(box, st, z); setTimeout(() => navMark(st, z), d * 780); };
+  const done = ms => { box._navT = setTimeout(() => { rows.forEach(st => { st.style.transition = ""; }); chRow.style.transition = ""; chRow.style.opacity = ""; box._navAnim = false; navPlace(box); }, ms + 200); };
+  const chRow = rows[1].parentElement, start = (st, i) => { st.style.transition = "none"; st.style.transform = navX(box, st, i); navMark(st, -1); };
+  (box._navTs || []).forEach(clearTimeout); clearTimeout(box._navT); box._navTs = [];
+  if (nav.fromBi !== nav.bi) {
+    // From another book: its chapters are not this book's, so the chapter row is away while the books travel. On landing it
+    // fades in at chapter 1, then runs along to the chapter.
+    const B = secs * 0.6, C = nav.ch > 1 ? Math.max(0.9, Math.min(2, secs * 0.45)) : 0;
+    box._navAnim = true; start(rows[0], nav.fromBi); start(rows[1], 0); chRow.style.transition = "none"; chRow.style.opacity = "0";
+    void box.offsetHeight; go(rows[0], nav.bi, B);
+    box._navTs.push(setTimeout(() => { chRow.style.transition = "opacity .45s ease"; chRow.style.opacity = "1"; }, B * 850));
+    box._navTs.push(setTimeout(() => { if (C) go(rows[1], nav.ch - 1, C); else navMark(rows[1], 0); }, B * 850 + 480));
+    done(B * 850 + 480 + C * 1000); return;
+  }
+  const d = nav.first ? secs * 0.9 : 0.9; if (nav.fromCh === nav.ch) return;   // within the book: the chapters run from where the sermon was
+  box._navAnim = true; start(rows[1], nav.fromCh - 1); void box.offsetHeight; go(rows[1], nav.ch - 1, d); done(d * 1000);
 }
 function ctxRunIn(box) {   // from where the run starts, fast, slowing to rest on the verses, which come up to full strength as it arrives
   if (!box || !box._run || !box._ctx || matchMedia("(prefers-reduced-motion: reduce)").matches) return;

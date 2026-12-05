@@ -4,7 +4,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 from playwright.async_api import async_playwright
 HTML = open(ROOT / "pulpit-binder.html").read()
 assert HTML.count("setSideTab(sideTab);\n})();") == 1
-HTML = HTML.replace("setSideTab(sideTab);\n})();", "setSideTab(sideTab); Object.assign(window, { setView, openSettings, liveDyn, parseBibleMd, bibleFind, ctxLayout, biblePathHint }); Object.defineProperty(window, 'S', { get: () => S }); Object.defineProperty(window, 'bibleSrc', { get: () => bibleSrc });\n})();")
+HTML = HTML.replace("setSideTab(sideTab);\n})();", "setSideTab(sideTab); Object.assign(window, { setView, openSettings, liveDyn, parseBibleMd, bibleFind, ctxLayout, biblePathHint, renderSlide }); Object.defineProperty(window, 'S', { get: () => S }); Object.defineProperty(window, 'bibleSrc', { get: () => bibleSrc });\n})();")
 OUT = ROOT / "tests" / "out"; OUT.mkdir(exist_ok=True)
 with tempfile.TemporaryDirectory() as td:
   (pathlib.Path(td) / "w.mjs").write_text(open(ROOT / "live" / "worker.js").read() + "\nexport { VIEWER };\n")
@@ -31,6 +31,7 @@ VSTATE = """(() => { const box = document.querySelector('#dy .sl'), col = box &&
   const near = kids.reduce((best, e) => { const r = e.getBoundingClientRect(), d = Math.abs((r.top + r.bottom) / 2 - mid); return d < best[1] ? [e.dataset.k, d] : best; }, ['', 1e9])[0];
   const off = on.length ? ((on[0].getBoundingClientRect().top + on[on.length - 1].getBoundingClientRect().bottom) / 2 - mid) / a.height : null;
   return { n: kids.length, on: on.map(e => e.dataset.k).join(','), near, off: off == null ? null : Math.round(off * 1000) / 1000 }; })()"""
+CHROW = "q => { const r = document.querySelector(q + (q.includes('#dy') ? ' .row.r1' : ' .pr-chs')); return r ? Math.round(+getComputedStyle(r).opacity * 100) / 100 : null; }"
 NAV = """(q => { const box = document.querySelector(q), rows = box ? [...box.querySelectorAll(q.includes('#dy') ? '.strip' : '.pr-strip')] : []; if (rows.length < 2) return null;
   const a = box.getBoundingClientRect(), mid = a.left + a.width / 2;
   return rows.map(st => { const kids = [...st.children], on = kids.find(e => e.classList.contains('on')); const near = kids.reduce((b2, e) => { const r = e.getBoundingClientRect(), d = Math.abs((r.left + r.right) / 2 - mid); return d < b2[1] ? [e.textContent, d] : b2; }, ['', 1e9]); return { n: kids.length, on: on ? on.textContent : '', near: near[0], off: Math.round(near[1]) }; }); })"""
@@ -112,9 +113,18 @@ async def main():
       for _ in range(60):
         if await page.evaluate("+document.querySelector('#cur-slide').dataset.idx") >= idx[0]: break
         await page.evaluate("document.querySelector('#btn-next').click()"); await page.wait_for_timeout(60)
-      await page.wait_for_timeout(120); t0 = await page.evaluate(STAGE); n0 = await page.evaluate(NAV, "#cur-slide .slide"); await page.screenshot(path=str(OUT / f"presenter_run_{tag}.png"))
-      await page.wait_for_timeout(700); t1 = await page.evaluate(STAGE); n1 = await page.evaluate(NAV, "#cur-slide .slide")
-      await page.wait_for_timeout(4300); t2 = await page.evaluate(STAGE); n2b = await page.evaluate(NAV, "#cur-slide .slide")
+      await page.wait_for_timeout(120); t0 = await page.evaluate(STAGE); n0 = await page.evaluate(NAV, "#cur-slide .slide"); c0 = await page.evaluate(CHROW, "#cur-slide .slide"); await page.screenshot(path=str(OUT / f"presenter_run_{tag}.png"))
+      await page.wait_for_timeout(700); t1 = await page.evaluate(STAGE); n1 = await page.evaluate(NAV, "#cur-slide .slide"); c1 = await page.evaluate(CHROW, "#cur-slide .slide")
+      trail = []
+      for _ in range(14):
+        await page.wait_for_timeout(120); q = await page.evaluate(NAV, "#cur-slide .slide"); trail.append((await page.evaluate(CHROW, "#cur-slide .slide"), q[1]["near"], q[0]["near"]))
+      await page.wait_for_timeout(2700); t2 = await page.evaluate(STAGE); n2b = await page.evaluate(NAV, "#cur-slide .slide"); c2 = await page.evaluate(CHROW, "#cur-slide .slide")
+      print("   ", tag, "chapters", c0, c1, trail, c2)
+      landed = [x for x in trail if x[0] > 0.5]
+      check(f"{tag} coming from another book, the chapters are away while the books travel", c0 < 0.05 and c1 < 0.05)
+      check(f"{tag} on landing they fade in at chapter 1, then run along to chapter 2", landed and landed[0][1] == "1" and landed[0][2] == "John" and c2 == 1)
+      shape = await page.evaluate("(() => { const r = document.querySelector('#cur-slide .slide').getBoundingClientRect(); return r.width / r.height; })()")
+      check(f"{tag} the slide is 16 by 9 ({shape:.3f})", abs(shape - 16 / 9) < 0.02)
       print("   ", tag, "bar", n0, n1, n2b)
       check(f"{tag} the bar holds all 66 books and this book's 21 chapters", n0 and n0[0]["n"] == 66 and n0[1]["n"] == 21)
       check(f"{tag} it starts back at Genesis with nothing marked, and travels through the books", n0[0]["on"] == "" and n0[0]["near"] not in ("John",) and n1[0]["near"] != n0[0]["near"])
@@ -132,11 +142,14 @@ async def main():
         if await page.evaluate("+document.querySelector('#cur-slide').dataset.idx") >= idx[4]: break
         await page.evaluate("document.querySelector('#btn-next').click()"); await page.wait_for_timeout(60)
       await page.wait_for_timeout(100); u0 = await page.evaluate(STAGE); m0 = await page.evaluate(NAV, "#cur-slide .slide"); await page.wait_for_timeout(5200); u1 = await page.evaluate(STAGE); m1 = await page.evaluate(NAV, "#cur-slide .slide")
-      check(f"{tag} within the book the books stay put and the chapters travel from 2 to 4 {m0[1]} {m1[1]}", m0[0]["on"] == "John" and m0[1]["on"] == "" and m0[1]["near"] in ("2", "3") and m1[1]["on"] == "4" and m1[1]["off"] <= 2)
+      check(f"{tag} within the book the books stay put and the chapters travel from 2 to 4 {m0[1]} {m1[1]}", (await page.evaluate(CHROW, "#cur-slide .slide")) == 1 and m0[0]["on"] == "John" and m0[1]["on"] == "" and m0[1]["near"] in ("2", "3") and m1[1]["on"] == "4" and m1[1]["off"] <= 2)
       print("   ", tag, "second", u0, u1)
       check(f"{tag} the second passage starts from the last one shown", u0 and u0["run"] and u0["run"]["key"] == "2:8" and u0["first"] == "2:8")
       check(f"{tag} a long way is shown as its start and its end", u0 and u0["n"] < 160)
       check(f"{tag} and it rests on its verse", u1 and u1["on"] == "4:150" and abs(u1["off"]) < 0.02 and not u1["moving"])
+      # in a deck of another shape (4 by 3), presenter slides stay 16 by 9 and the others keep the deck's shape
+      shapes = await page.evaluate("(i => { const keep = S.aspect; S.aspect = 4 / 3; const f = k => { const b = renderSlide(k); document.body.append(b); b.style.width = '400px'; const r = b.getBoundingClientRect(); b.remove(); return Math.round(r.width / r.height * 100) / 100; }; const out = [f(i), f(0), liveDyn(i).aspect]; S.aspect = keep; return out; })", idx[0])
+      check(f"{tag} in a 4 by 3 deck the presenter slide is still 16 by 9 {shapes}", shapes[0] == 1.78 and shapes[1] == 1.33 and abs(shapes[2] - 16 / 9) < 0.001)
       dyn = await page.evaluate("i => { const d = liveDyn(i); return d && { run: d.run, b: d.b.length, f: d.f.map(u => u.k), g: d.g, len: JSON.stringify(d).length }; }", idx[0])
       check(f"{tag} the live view is sent the run {dyn}", dyn and dyn["run"] and dyn["run"]["key"] == "1:1" and dyn["b"] == 34 and dyn["len"] < 90000)
       if sent is None: sent = await page.evaluate("ix => ix.map(i => liveDyn(i))", idx)
@@ -160,9 +173,10 @@ async def main():
         await page.wait_for_timeout(40)
         if await page.evaluate("last && last.cur") == i and await page.evaluate("!document.querySelector('#dy').hidden"): break
     await page.goto("https://live.test/v/abcdefgh"); await page.wait_for_timeout(2200)
-    await show(1); await page.wait_for_timeout(120); v0 = await page.evaluate(VSTATE); w0 = await page.evaluate(NAV, "#dy .sl"); await page.screenshot(path=str(OUT / "presenter_viewer_run.png"))
+    await show(1); await page.wait_for_timeout(120); v0 = await page.evaluate(VSTATE); w0 = await page.evaluate(NAV, "#dy .sl"); vc0 = await page.evaluate(CHROW, "#dy .sl"); await page.screenshot(path=str(OUT / "presenter_viewer_run.png"))
     await page.wait_for_timeout(600); v1 = await page.evaluate(VSTATE); await page.wait_for_timeout(4200); v2 = await page.evaluate(VSTATE); w2 = await page.evaluate(NAV, "#dy .sl"); await page.screenshot(path=str(OUT / "presenter_viewer_rest.png"))
-    print("    viewer bar", w0, w2)
+    print("    viewer bar", w0, w2); vc2 = await page.evaluate(CHROW, "#dy .sl")
+    check(f"viewer: the chapters are away for the journey and back on landing ({vc0} -> {vc2})", vc0 is not None and vc0 < 0.05 and vc2 == 1)
     check("viewer: the bar travels from Genesis and rests on John, chapter 2", w0 and w0[0]["n"] == 66 and w0[0]["on"] == "" and w0[0]["near"] != "John" and w2[0]["on"] == "John" and w2[0]["off"] <= 2 and w2[1]["on"] == "2" and w2[1]["off"] <= 2)
     print("    viewer", v0, v1, v2)
     check("viewer: starts at the beginning of the book, nothing lit", v0 and v0["on"] == "" and v0["near"].startswith("1:"))
