@@ -150,6 +150,17 @@ async def main():
       # in a deck of another shape (4 by 3), presenter slides stay 16 by 9 and the others keep the deck's shape
       shapes = await page.evaluate("(i => { const keep = S.aspect; S.aspect = 4 / 3; const f = k => { const b = renderSlide(k); document.body.append(b); b.style.width = '400px'; const r = b.getBoundingClientRect(); b.remove(); return Math.round(r.width / r.height * 100) / 100; }; const out = [f(i), f(0), liveDyn(i).aspect]; S.aspect = keep; return out; })", idx[0])
       check(f"{tag} in a 4 by 3 deck the presenter slide is still 16 by 9 {shapes}", shapes[0] == 1.78 and shapes[1] == 1.33 and abs(shapes[2] - 16 / 9) < 0.001)
+      # back up from the second passage to the first: the text scrolls up from where it was, and the chapters travel back
+      await page.evaluate("document.querySelector('#btn-prev').click()"); await page.wait_for_timeout(150)
+      for _ in range(40):
+        if await page.evaluate("+document.querySelector('#cur-slide').dataset.idx") <= idx[3]: break
+        await page.evaluate("document.querySelector('#btn-prev').click()"); await page.wait_for_timeout(60)
+      await page.wait_for_timeout(120); k0 = await page.evaluate(STAGE); kn0 = await page.evaluate(NAV, "#cur-slide .slide"); await page.wait_for_timeout(500); k1 = await page.evaluate(STAGE)
+      await page.wait_for_timeout(4800); k2 = await page.evaluate(STAGE); kn2 = await page.evaluate(NAV, "#cur-slide .slide")
+      print("   ", tag, "back", k0, k1, k2, kn0[1], kn2[1])
+      check(f"{tag} going back, the text runs up from the verse it was on", k0 and k0["run"] and k0["run"]["key"] == "4:150" and k0["moving"] and k0["on"] == "" and k1["moving"] and k1["near"] != k0["near"])
+      check(f"{tag} and rests on the last verse of the earlier passage", k2 and k2["on"] == "2:8" and abs(k2["off"]) < 0.02 and not k2["moving"])
+      check(f"{tag} with the chapters travelling back from 4 to 2", kn0[1]["on"] == "" and kn0[1]["near"] in ("4", "3") and kn2[1]["on"] == "2" and kn2[1]["off"] <= 2)
       dyn = await page.evaluate("i => { const d = liveDyn(i); return d && { run: d.run, b: d.b.length, f: d.f.map(u => u.k), g: d.g, len: JSON.stringify(d).length }; }", idx[0])
       check(f"{tag} the live view is sent the run {dyn}", dyn and dyn["run"] and dyn["run"]["key"] == "1:1" and dyn["b"] == 34 and dyn["len"] < 90000)
       if sent is None: sent = await page.evaluate("ix => ix.map(i => liveDyn(i))", idx)
@@ -173,7 +184,8 @@ async def main():
         await page.wait_for_timeout(40)
         if await page.evaluate("last && last.cur") == i and await page.evaluate("!document.querySelector('#dy').hidden"): break
     await page.goto("https://live.test/v/abcdefgh"); await page.wait_for_timeout(2200)
-    await show(1); await page.wait_for_timeout(120); v0 = await page.evaluate(VSTATE); w0 = await page.evaluate(NAV, "#dy .sl"); vc0 = await page.evaluate(CHROW, "#dy .sl"); await page.screenshot(path=str(OUT / "presenter_viewer_run.png"))
+    await show(1);
+    await page.wait_for_timeout(120); v0 = await page.evaluate(VSTATE); w0 = await page.evaluate(NAV, "#dy .sl"); vc0 = await page.evaluate(CHROW, "#dy .sl"); await page.screenshot(path=str(OUT / "presenter_viewer_run.png"))
     await page.wait_for_timeout(600); v1 = await page.evaluate(VSTATE); await page.wait_for_timeout(4200); v2 = await page.evaluate(VSTATE); w2 = await page.evaluate(NAV, "#dy .sl"); await page.screenshot(path=str(OUT / "presenter_viewer_rest.png"))
     print("    viewer bar", w0, w2); vc2 = await page.evaluate(CHROW, "#dy .sl")
     check(f"viewer: the chapters are away for the journey and back on landing ({vc0} -> {vc2})", vc0 is not None and vc0 < 0.05 and vc2 == 1)
@@ -184,6 +196,13 @@ async def main():
     check("viewer: rests on the verses", v2 and v2["on"] == "2:5" and abs(v2["off"]) < 0.02)
     await show(2); await page.wait_for_timeout(1500); v3 = await page.evaluate(VSTATE)
     check("viewer: the next slide scrolls on", v3 and v3["on"] == "2:6" and abs(v3["off"]) < 0.02)
+    # viewer: on to the second passage, then back to the first passage's nearby verse, scrolling up
+    await show(3); await page.wait_for_timeout(5200); x0 = await page.evaluate(VSTATE); xb0 = await page.evaluate(NAV, "#dy .sl")
+    check(f"viewer: the second passage is reached {x0 and x0['on']}", x0 and x0["on"] == "4:150" and xb0[1]["on"] == "4")
+    await show(2); await page.wait_for_timeout(150); y0 = await page.evaluate(NAV, "#dy .sl"); await page.wait_for_timeout(2500); y1 = await page.evaluate(VSTATE); y2 = await page.evaluate(NAV, "#dy .sl")
+    check(f"viewer: going back, the chapters travel back from 4 to 2 {y0[1]} {y2[1]}", y0[1]["on"] == "" and y0[1]["near"] in ("4", "3") and y2[1]["on"] == "2" and y1["on"] == "2:6" and abs(y1["off"]) < 0.02)
+    await show(1); await page.wait_for_timeout(120); z0 = await page.evaluate(VSTATE); await page.wait_for_timeout(1400); z1 = await page.evaluate(VSTATE)
+    check(f"viewer: back a slide within the passage scrolls up {z1 and z1['on']}", z1 and z1["on"] == "2:5" and abs(z1["off"]) < 0.02)
     check(f"viewer: no page errors {errs}", not errs)
     await ctx.close()
   print("ALL OK" if ok else "FAILED")

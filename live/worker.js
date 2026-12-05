@@ -204,7 +204,7 @@ const bg=q.get("bg");if(bg==="transparent")document.documentElement.style.setPro
 if(q.get("fit")==="cover")document.getElementById("im").style.objectFit="cover";
 const im=document.getElementById("im"),st=document.getElementById("st"),dy=document.getElementById("dy");let last=null,seen=new Set();
 // A passage slide in context arrives as words and colors too. It is drawn here, and moving on to the next verses of the same passage scrolls to them.
-const dcache=new Map(),asked=new Set(),fonts=new Set();let now=null;
+const dcache=new Map(),asked=new Set(),fonts=new Set();let now=null,lastP=null;
 const mk=(t,c)=>{const e=document.createElement(t);e.className=c;return e};
 const hex=(c,d)=>/^#[0-9a-f]{6}$/i.test(c||"")?c:d;
 function clean(html){
@@ -234,7 +234,7 @@ function build(d){
     box.append(bar);wrap.classList.add("hn");
   }
   const run=d.run&&typeof d.run.key==="string"?{key:d.run.key.slice(0,12),secs:Math.max(1,Math.min(5,+d.run.secs||2.5))}:null;
-  return{box,col,keys,g:String(d.g||""),anim:false,run,nav,navAnim:false};
+  return{box,col,keys,g:String(d.g||""),bk:String(d.bk||"").slice(0,30),anim:false,run,nav,navAnim:false};
 }
 function at(o,keys){
   const bb=o.box.getBoundingClientRect(),w=bb.width;if(!w)return null;const els=Array.from(o.col.children).filter(e=>keys.indexOf(e.dataset.k)>=0);if(!els.length)return null;
@@ -266,11 +266,17 @@ function place(o){navPlace(o);if(o.anim)return;const y=yOf(o,o.keys);if(y)o.col.
 function lit(o,keys){for(const e of o.col.children)e.classList.toggle("on",keys.indexOf(e.dataset.k)>=0)}
 function showDyn(key,d){
   if(now&&now.key===key)return;
-  const was=now,dr=was?drift(was):0,o=build(d);o.key=key;now=o;dy.replaceChildren(o.box);dy.hidden=false;im.hidden=true;st.hidden=true;place(o);
+  // the last Scripture shown counts as where the screen is, even with picture slides since
+  const o=build(d),was=now||(o.bk?lastP:null),dr=was?drift(was):0;o.key=key;now=o;if(o.bk)lastP=o;dy.replaceChildren(o.box);dy.hidden=false;im.hidden=true;st.hidden=true;place(o);
   try{const ro=new ResizeObserver(()=>place(o));ro.observe(o.box);ro.observe(o.col)}catch(e){}
   if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  // the bar travels from where it is, and another passage of the same book is reached by scrolling from the verses on screen, forward or back
+  if(was&&was.nav&&o.nav){const A=was.nav.rows,N=o.nav.rows;N[0].from=A[0].at;N[1].from=A[0].at===N[0].at?A[1].at:0;o.nav.first=was.g!==o.g}
   navGo(o);
-  if(!was||was.g!==o.g){if(o.run)runIn(o);return}
+  if(!was||was.g!==o.g){
+    const here=was&&o.bk&&was.bk===o.bk&&at(o,was.keys)!=null,fwd=o.run&&was&&was.keys.indexOf(o.run.key)>=0;
+    if(!here||fwd){if(o.run)runIn(o);return}
+  }
   const a0=at(o,was.keys),y0=a0==null?null:tr(a0+dr),y1=yOf(o,o.keys);if(!y0||!y1||y0===y1)return;
   o.anim=true;o.col.style.transform=y0;lit(o,was.keys);void o.col.offsetHeight;
   o.col.classList.add("anim");o.col.style.transform=y1;lit(o,o.keys);
