@@ -11039,43 +11039,80 @@ function pptxRuns() {   // runs of two or more slides of the same passage, as [f
   return out;
 }
 const pxMorph = ms => `<mc:AlternateContent xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"><mc:Choice xmlns:p159="http://schemas.microsoft.com/office/powerpoint/2015/09/main" Requires="p159"><p:transition spd="${ms >= 1500 ? "slow" : "med"}" xmlns:p14="http://schemas.microsoft.com/office/powerpoint/2010/main" p14:dur="${Math.round(ms)}"><p159:morph option="byObject"/></p:transition></mc:Choice><mc:Fallback><p:transition spd="${ms >= 1500 ? "slow" : "med"}"><p:fade/></p:transition></mc:Fallback></mc:AlternateContent>`;
-/* What each slide of those passages needs, by slide number: col (the column: a picture, its place in fractions of the slide,
-   its name), under (pictures that lie with the column: the run, and the column of the passage before on its way out), nav (the
-   bar), dur (the Morph into this slide, in milliseconds; 0 for none). out.tail holds what the slide before a run-in carries. */
+/* PowerPoint shrinks a very large picture when it shows it, which blurs it: a row of sixty-six book names, seven slides wide,
+   came out soft. So nothing goes in as one large picture. The column is cut between its verses, one picture to a verse, drawn
+   twice (lit and not) at double size; each slide places the same pictures and chooses which are lit, so a verse is in the file
+   twice however many slides show it. The bar's rows and the run are cut the same way, each piece well under a slide across.
+   Pieces of one thing share a name and a number ("!!Passage 2.5"), and Morph moves them together.
+
+   What each slide of those passages needs, by slide number: tiles (the column's pictures: each with its place in fractions of
+   the slide, and its name), y and h (where the whole column lies), under (pictures that lie with the column: the run, and the
+   column of the passage before on its way out), nav (the bar), dur (the Morph into this slide, in milliseconds; 0 for none).
+   out.tail holds what the slide before a run-in carries. */
 async function passagePictures(onStep) {
-  const out = new Map(), tail = new Map(), runs = pptxRuns(), W = 1920; out.tail = tail; if (!runs.length) return out;
+  const out = new Map(), tail = new Map(), runs = pptxRuns(), W = 1920, MOST = 15e6; out.tail = tail; if (!runs.length) return out;   // MOST: the largest canvas a phone or tablet allows, in pixels
   const h2c = await loadH2c(), total = runs.reduce((n, [a, b]) => n + b - a, 0); let done = 0;
   const host = el("div"); host.style.cssText = `position:fixed;left:-99999px;top:0;width:${W}px;pointer-events:none`; document.body.append(host);
   const fonts = async () => { if (document.fonts && document.fonts.ready) await document.fonts.ready; };
-  const shot = async (e, most = 1) => { const cv = await h2c(e, { backgroundColor: null, scale: Math.min(most, 14000 / Math.max(e.offsetHeight, e.offsetWidth, 1)), logging: false }); return new Promise(r => cv.toBlob(r, "image/png")); };
+  const png = cv => new Promise(r => cv.toBlob(r, "image/png"));
+  const cut = (cv, x, y, w, h) => { const t = document.createElement("canvas"); t.width = Math.max(1, Math.round(w)); t.height = Math.max(1, Math.round(h)); t.getContext("2d").drawImage(cv, -Math.round(x), -Math.round(y)); return png(t); };
   const free = box => { box.style.width = W + "px"; box.style.maxWidth = "none"; box.style.borderRadius = "0"; box.style.overflow = "visible"; box.style.background = "transparent"; };
-  // a slide's column standing free of the slide, laid out as the slide lays it out, so all of it can be measured and drawn
-  const stand = (s, b, f, a) => {
-    const box = el("div", { class: "slide" }); renderMade(box, { ...s, ctx: { ...s.ctx, b, f, a } }, null, null, null); box._ctxAnim = true;   // and left where it is put
+  // some verses standing free of the slide as a column, laid out as the slide lays them out, so they can be measured and drawn
+  const stand = (s, units, lit) => {
+    const box = el("div", { class: "slide" }); renderMade(box, { ...s, ctx: { ...s.ctx, b: [], f: units, a: [] } }, null, null, null); box._ctxAnim = true;   // and left where it is put
     free(box); box.style.aspectRatio = "auto";
     const wrap = box.querySelector(".mk-ctx"), col = box.querySelector(".ctx-col"); if (!wrap || !col) return null;
     wrap.style.overflow = "visible"; wrap.style.maskImage = wrap.style.webkitMaskImage = "none"; col.style.transform = "none";
     box.querySelectorAll(".n,.hid,.mk-ref,.mk-sec,.pr-nav").forEach(x => x.remove());
-    host.replaceChildren(box); box.style.height = col.offsetHeight + "px"; return { box, col, kids: [...col.children] };
+    const kids = [...col.children]; if (!lit) kids.forEach(e => e.classList.remove("on"));
+    host.replaceChildren(box); box.style.height = col.offsetHeight + "px"; return { col, kids };
   };
-  const dim = m => m.kids.forEach(e => e.classList.remove("on"));
-  // the bar of a Scripture Presenter slide: each row as one picture, drawn once for each book or chapter it marks
+  const measure = async (s, units) => { const m = stand(s, units, true); if (!m) return null; await fonts(); return { tops: m.kids.map(e => e.offsetTop), hs: m.kids.map(e => e.offsetHeight), x: m.col.offsetLeft / W, w: m.col.offsetWidth / W, wide: m.col.offsetWidth, h: m.col.offsetHeight, gap: parseFloat(getComputedStyle(m.col).rowGap) || 0 }; };
+  // those verses as pictures, cut between verses: one to a verse, or as many together as fit in `group` pixels of height. Each has
+  // top and h, where it lies in the column. They are drawn a stretch at a time, so no canvas is larger than a phone allows.
+  const draw = async (s, units, geo, from, to, { lit = false, scale = 1, group = 0 } = {}) => {
+    const end = k => geo.tops[k] + geo.hs[k], groups = [], tiles = [], most = Math.min(MOST / (geo.wide * scale * scale), 8000 / scale);
+    for (let i = from; i <= to;) { let j = i; while (group && j < to && end(j + 1) - geo.tops[i] <= group) j++; groups.push([i, j]); i = j + 1; }
+    for (let g = 0; g < groups.length;) {
+      let e = g; while (e + 1 < groups.length && end(groups[e + 1][1]) - geo.tops[groups[g][0]] <= most) e++;
+      const a = groups[g][0], m = stand(s, units.slice(a, groups[e][1] + 1), lit); if (!m) return null; await fonts();
+      const cv = await h2c(m.col, { backgroundColor: null, scale, logging: false });
+      for (let q = g; q <= e; q++) { const [i, j] = groups[q], blob = await cut(cv, 0, (geo.tops[i] - geo.tops[a]) * scale, cv.width, (end(j) - geo.tops[i]) * scale); if (!blob) return null; tiles.push({ pict: { blob }, top: geo.tops[i], h: end(j) - geo.tops[i], i, j }); }
+      g = e + 1;
+    }
+    return tiles;
+  };
+  // The bar of a Scripture Presenter slide. Each row is cut between its names into pieces under half a slide across, drawn once for
+  // each theme; the piece holding the book or chapter a slide is on is drawn again with that one lit.
   const strips = new Map();
   const bar = async (s, nv) => {
-    const th = s.theme || { bg: "#1c2433", fg: "#f3f1ea", accent: "#e2b55e" }, asp = slideAspect(s), H = W / asp;
-    const box = el("div", { class: "slide made made-scripture" }); free(box); box.style.aspectRatio = String(asp); box.style.color = th.fg;
-    const n = navEl(nv, th); box.append(n); host.replaceChildren(box); await fonts();
-    const rows = [...n.querySelectorAll(".pr-row")], sts = navRows(box), res = []; if (rows.length < 2 || sts.length < 2) return null;
+    const th = s.theme || { bg: "#1c2433", fg: "#f3f1ea", accent: "#e2b55e" }, asp = slideAspect(s), H = W / asp, look = `${th.fg}|${th.accent}|${asp}`, SC = 2;
+    const mk = () => { const box = el("div", { class: "slide made made-scripture" }); free(box); box.style.aspectRatio = String(asp); box.style.color = th.fg; const n = navEl(nv, th); box.append(n); host.replaceChildren(box); return { n, rows: [...n.querySelectorAll(".pr-row")], sts: navRows(box) }; };
+    let d = mk(); await fonts(); if (d.rows.length < 2 || d.sts.length < 2) return null;
+    // both rows are measured before either is drawn: drawing a row puts other things on the page in its place
+    const res = [], seen = [0, 1].map(q => { const st = d.sts[q], kids = [...st.children]; return { n: kids.length, left: kids.map(e => e.offsetLeft - st.offsetLeft), wd: kids.map(e => e.offsetWidth), text: kids.map(e => e.textContent), y: (d.n.offsetTop + d.rows[q].offsetTop) / H, h: d.rows[q].offsetHeight / H }; });
     for (let q = 0; q < 2; q++) {
-      const row = rows[q], st = sts[q], kids = [...st.children]; row.style.overflow = "visible"; row.style.maskImage = row.style.webkitMaskImage = "none"; st.style.transform = "none";
-      kids.forEach(e => { e.style.transition = "none"; }); navMark(st, q ? nv.ch - 1 : nv.bi);
-      const mids = kids.map(e => e.offsetLeft - st.offsetLeft + e.offsetWidth / 2), key = `${q}|${q ? nv.n + "|" + nv.ch : nv.bi}|${th.fg}|${th.accent}|${asp}`;
-      let pict = strips.get(key); if (!pict) { pict = { blob: await shot(st), key: "bar|" + key }; strips.set(key, pict); }
-      const y = (n.offsetTop + row.offsetTop) / H, h = row.offsetHeight / H;
-      res.push({ pict, y, h, w: st.offsetWidth / W, x: i => (W / 2 - mids[Math.max(0, Math.min(mids.length - 1, i))]) / W, name: q ? "!!Chapters " + (nv.bi + 1) : "!!Books" });
+      const { left, wd, text, y, h } = seen[q], kids = { length: seen[q].n }, on = q ? nv.ch - 1 : nv.bi, right = k => left[k] + wd[k], parts = [];
+      for (let i = 0; i < kids.length;) { let j = i; while (j + 1 < kids.length && right(j + 1) - left[i] <= W * 0.45) j++; parts.push([i, j]); i = j + 1; }
+      // names i to j of this row on their own, as a picture or as several cut from one
+      const shoot = async (i, j, lit) => { const f = mk(), row = f.rows[q], st2 = f.sts[q]; f.rows[1 - q].remove(); row.style.overflow = "visible"; row.style.maskImage = row.style.webkitMaskImage = "none"; st2.style.transform = "none";
+        [...st2.children].forEach((e, k) => { e.style.transition = "none"; if (k < i || k > j) e.remove(); else e.classList.toggle("on", k === lit); }); await fonts(); return h2c(st2, { backgroundColor: null, scale: SC, logging: false }); };
+      const key = k => `${q}|${look}|${text[parts[k][0]]}|${text[parts[k][1]]}`;
+      for (let g = 0; g < parts.length;) {   // the pieces not yet drawn, a stretch of the row at a time
+        if (strips.has(key(g))) { g++; continue; }
+        let e = g; while (e + 1 < parts.length && !strips.has(key(e + 1)) && (right(parts[e + 1][1]) - left[parts[g][0]]) * SC <= 7600) e++;
+        const a = parts[g][0], cv = await shoot(a, parts[e][1], -1);
+        for (let k = g; k <= e; k++) { const [i, j] = parts[k]; strips.set(key(k), { blob: await cut(cv, (left[i] - left[a]) * SC, 0, (right(j) - left[i]) * SC, cv.height) }); }
+        g = e + 1;
+      }
+      const at = parts.findIndex(([i, j]) => on >= i && on <= j), kon = key(at) + "|on|" + text[on];
+      if (at >= 0 && !strips.has(kon)) { const cv = await shoot(parts[at][0], parts[at][1], on); strips.set(kon, { blob: await png(cv) }); }
+      const name = q ? "!!Chapters " + (nv.bi + 1) : "!!Books", mid = k => left[Math.max(0, Math.min(kids.length - 1, k))] + wd[Math.max(0, Math.min(kids.length - 1, k))] / 2;
+      // this row's pictures, placed so that name c is in the middle of the slide
+      res.push({ y, h, name, put: (c, lift = 0) => parts.map(([i, j], k) => ({ pict: strips.get(k === at ? kon : key(k)), r: { x: (W / 2 - mid(c) + left[i]) / W, y: y - lift, w: (right(j) - left[i]) / W, h }, name: name + "." + (k + 1) })) });
     }
     const mark = r => ({ x: 0.5 - 0.013, y: r.y + r.h - 0.0022 * asp, w: 0.026, h: 0.0022 * asp });
-    return { rows: res, bi: nv.bi, ch: nv.ch, fromBi: nv.fromBi, fromCh: nv.fromCh, secs: nv.secs, jump: !!nv.jump, marks: [mark(res[0]), mark(res[1])], band: [Math.max(0, res[0].y - 0.006), res[1].y + res[1].h + 0.006], acc: th.accent || "#e2b55e" };
+    return { rows: res, here: [nv.bi, nv.ch - 1], bi: nv.bi, ch: nv.ch, fromBi: nv.fromBi, fromCh: nv.fromCh, secs: nv.secs, marks: [mark(res[0]), mark(res[1])], band: [Math.max(0, res[0].y - 0.006), res[1].y + res[1].h + 0.006], acc: th.accent || "#e2b55e" };
   };
   const tails = i => { if (!tail.has(i)) tail.set(i, []); return tail.get(i); };
   try {
@@ -11089,55 +11126,48 @@ async function passagePictures(onStep) {
         const sp = idx.map(i => { const f = S.slides[i].ctx.f, k0 = at.get(String(f[0].k)), k1 = at.get(String(f[f.length - 1].k)); return k0 != null && k1 != null && k1 - k0 === f.length - 1 ? [k0, k1] : null; });
         if (sp.every(Boolean)) { base = cand; span = sp; break; }
       }
-      if (!base) { done += idx.length; continue; }   // these slides go in as the ordinary export writes them
+      done += idx.length; if (onStep) onStep(0, 0, `Drawing passage slides ${done - idx.length + 1} to ${done} of ${total}…`);
+      if (!base) continue;   // these slides go in as the ordinary export writes them
       const lo = Math.min(...span.map(x => x[0])), hi = Math.max(...span.map(x => x[1])), s0 = S.slides[a], H = W / slideAspect(s0), name = "!!Passage " + (rn + 1);
       // no more of the passage around the run than can come into view: a little over half a slide above and below
-      let m = stand(s0, base.slice(0, lo), base.slice(lo, hi + 1), base.slice(hi + 1)); if (!m) { done += idx.length; continue; }
-      await fonts();
-      const top = k => m.kids[k].offsetTop, bot = k => m.kids[k].offsetTop + m.kids[k].offsetHeight, reach = H * 0.62;
-      let i0 = lo, i1 = hi; while (i0 > 0 && top(lo) - top(i0) < reach) i0--; while (i1 < base.length - 1 && bot(i1) - bot(hi) < reach) i1++;
-      let size = null, gap = 0;
+      const all = await measure(s0, base); if (!all) continue;
+      const reach = H * 0.62; let i0 = lo, i1 = hi; while (i0 > 0 && all.tops[lo] - all.tops[i0] < reach) i0--; while (i1 < base.length - 1 && all.tops[i1] + all.hs[i1] - all.tops[hi] - all.hs[hi] < reach) i1++;
+      const units = base.slice(i0, i1 + 1), geo = await measure(s0, units); if (!geo) continue;
+      const lit = await draw(s0, units, geo, 0, units.length - 1, { lit: true, scale: 2 }), dimmed = await draw(s0, units, geo, 0, units.length - 1, { scale: 2 }); if (!lit || !dimmed) continue;
+      const place = (y, on0, on1) => units.map((u, q) => { const on = q >= on0 && q <= on1; return { pict: (on ? lit : dimmed)[q].pict, r: { x: geo.x, y: y + geo.tops[q] / H, w: geo.w, h: geo.hs[q] / H }, name: name + "." + (q + 1), descr: on ? scPlainText(u.t || "") : "" }; });
       for (let n = 0; n < idx.length; n++) {
-        const i = idx[n], s = S.slides[i], [k0, k1] = span[n]; if (onStep) onStep(0, 0, `Drawing passage slide ${++done} of ${total}…`);
-        m = stand(s, base.slice(i0, k0), s.ctx.f, base.slice(k1 + 1, i1 + 1)); if (!m) continue;
-        await fonts();
-        const on = m.kids.filter(e => e.classList.contains("on")), cw = m.col.offsetWidth, ch = m.col.offsetHeight; if (!on.length || !cw || !ch) continue;
-        if (!size) { size = { w: cw, h: ch }; gap = parseFloat(getComputedStyle(m.col).rowGap) || 0; }   // every slide's picture is the same size, so the move between them is a pure slide
-        const mid = (on[0].offsetTop + on[on.length - 1].offsetTop + on[on.length - 1].offsetHeight) / 2, blob = await shot(m.col); if (!blob) continue;
-        const nv = s.pr ? presenterNav(s, i) : null;
-        out.set(i, { col: { pict: { blob }, r: { x: m.col.offsetLeft / W, y: (H / 2 - mid) / H, w: size.w / W, h: size.h / H }, name }, under: [], nav: nv ? await bar(s, nv) : null, dur: n > 0 && out.get(i - 1) ? 900 : 0 });
+        const i = idx[n], s = S.slides[i], q0 = span[n][0] - i0, q1 = span[n][1] - i0, y = (H / 2 - (geo.tops[q0] + geo.tops[q1] + geo.hs[q1]) / 2) / H, nv = s.pr ? presenterNav(s, i) : null;
+        out.set(i, { tiles: place(y, q0, q1), y, h: geo.h / H, under: [], nav: nv ? await bar(s, nv) : null, dur: n > 0 ? 900 : 0 });
       }
       // The first slide of a Scripture Presenter passage: the run through the book, and the bar travelling to its book.
       const first = out.get(a); let pv = a - 1; while (pv >= 0 && S.slides[pv].hidden) pv--;
       if (!first || !s0.pr || prJump(s0.pr) || pv < 0) continue;
-      const pc = presenterColumn(s0, a, null), run = pc && pc.run, nav = first.nav, rest = first.col.r, key = u => String(u.k), held = new Set(base.slice(i0, i1 + 1).map(key));
+      const pc = presenterColumn(s0, a, null), run = pc && pc.run, nav = first.nav, key = u => String(u.k), held = new Set(units.map(key));
       if (!run && !(nav && (nav.fromBi !== nav.bi || nav.fromCh !== nav.ch))) continue;
       const fwd = !run || !!(pc.b.length && key(pc.b[0]) === String(run.key));   // onward through the book (the words move up) or back (they move down)
-      // the stretch between where the sermon was and the top (or bottom) of this passage's own picture, as a picture joined to it
-      let strip = null;
-      if (run) {
-        let units = [];
-        if (fwd && !held.has(key(pc.b[0]))) { const k = pc.b.findIndex(u => key(u) === key(base[i0])); units = k >= 0 ? pc.b.slice(0, k) : pc.b; }
-        else if (!fwd && !held.has(key(pc.a[pc.a.length - 1]))) { const k = pc.a.findIndex(u => key(u) === key(base[i1])); units = k >= 0 ? pc.a.slice(k + 1) : pc.a; }
-        if (units.length && (m = stand(s0, [], units, []))) {
-          dim(m); await fonts(); const h = m.col.offsetHeight, blob = h ? await shot(m.col, 0.5) : null;   // it goes by fast, so it need not be sharp
-          if (blob) strip = { pict: { blob }, r: { x: rest.x, y: fwd ? rest.y - (h + gap) / H : rest.y + rest.h + gap / H, w: rest.w, h: h / H }, name: "!!Run " + (rn + 1) };
-        }
-      }
       const t = tails(pv), was = out.get(pv);
       if (run) {
-        // the passage's column with nothing lit yet, for the slide before: its verses light as it comes to rest
-        let before = first.col.pict; const [k0, k1] = span[0];
-        if ((m = stand(s0, base.slice(i0, k0), s0.ctx.f, base.slice(k1 + 1, i1 + 1)))) { dim(m); await fonts(); const blob = await shot(m.col); if (blob) before = { blob }; }
+        // the stretch of the book between where the sermon was and this passage's own pictures, joined to them. It goes by fast,
+        // so its middle is drawn at half size; the two slides' worth at each end, where it moves slowly, at full size.
+        let more = [], strip = [], sy = 0, sh = 0;
+        if (fwd && !held.has(key(pc.b[0]))) { const k = pc.b.findIndex(u => key(u) === key(units[0])); more = k >= 0 ? pc.b.slice(0, k) : pc.b; }
+        else if (!fwd && !held.has(key(pc.a[pc.a.length - 1]))) { const k = pc.a.findIndex(u => key(u) === key(units[units.length - 1])); more = k >= 0 ? pc.a.slice(k + 1) : pc.a; }
+        const g2 = more.length ? await measure(s0, more) : null;
+        if (g2) {
+          const ends = H * 2.2, last = more.length - 1; let h1 = -1, t1 = more.length; while (h1 < last && g2.tops[h1 + 1] + g2.hs[h1 + 1] <= ends) h1++; while (t1 - 1 > h1 && g2.h - g2.tops[t1 - 1] <= ends) t1--;
+          for (const [f, l, scale] of [[0, h1, 1], [h1 + 1, t1 - 1, 0.5], [t1, last, 1]]) if (l >= f) { const got = await draw(s0, more, g2, f, l, { scale, group: H * 0.9 }); if (got) strip.push(...got); }
+          sh = g2.h / H; sy = fwd ? first.y - sh - g2.gap / H : first.y + first.h + g2.gap / H;
+          strip = strip.map((p, k) => ({ pict: p.pict, r: { x: g2.x, y: sy + p.top / H, w: g2.w, h: p.h / H }, name: "!!Run " + (rn + 1) + "." + (k + 1) }));
+        }
         // how far everything travels: from wholly off the bottom of the slide (or the top, going back) to rest
-        let D = fwd ? 1.02 - (strip ? strip.r.y : rest.y) : -((strip ? strip.r.y + strip.r.h : rest.y + rest.h) + 0.02);
+        let D = fwd ? 1.02 - (strip.length ? sy : first.y) : -((strip.length ? sy + sh : first.y + first.h) + 0.02);
         // the slide before is a passage too: its column leaves the same way, at the same pace, as one scroll
-        if (was) { D = fwd ? Math.max(D, was.col.r.y + was.col.r.h + 0.02) : Math.min(D, was.col.r.y - 1.02); first.under.push({ pict: was.col.pict, r: { ...was.col.r, y: was.col.r.y - D }, name: was.col.name }); }
-        t.push({ pict: before, r: { ...rest, y: rest.y + D }, name });
-        if (strip) { first.under.push(strip); t.push({ pict: strip.pict, r: { ...strip.r, y: strip.r.y + D }, name: strip.name }); }
+        if (was) { D = fwd ? Math.max(D, was.y + was.h + 0.02) : Math.min(D, was.y - 1.02); first.under.push(...was.tiles.map(p => ({ pict: p.pict, r: { ...p.r, y: p.r.y - D }, name: p.name }))); }
+        // on the slide before, the passage's verses with none lit yet: they light as they come to rest
+        t.push(...place(first.y + D, 1, 0)); first.under.push(...strip); t.push(...strip.map(p => ({ pict: p.pict, r: { ...p.r, y: p.r.y + D }, name: p.name })));
       }
       // the bar: where the slide before has none, it waits just above the slide, on the book the sermon was last in and on chapter 1
-      if (nav && !(was && was.nav)) { const up = nav.band[1] + 0.02, from = [nav.fromBi, nav.fromBi === nav.bi ? nav.fromCh - 1 : 0]; nav.rows.forEach((r, q) => t.push({ pict: r.pict, r: { x: r.x(from[q]), y: r.y - up, w: r.w, h: r.h }, name: r.name })); }
+      if (nav && !(was && was.nav)) { const up = nav.band[1] + 0.02, from = [nav.fromBi, nav.fromBi === nav.bi ? nav.fromCh - 1 : 0]; nav.rows.forEach((r, q) => t.push(...r.put(from[q], up))); }
       first.dur = Math.round((run ? run.secs : nav.secs) * 1000);
     }
   } finally { host.remove(); }
@@ -11208,14 +11238,14 @@ async function deckPptx(onStep, opt = {}) {
       blocks.push([P(runs, { algn, lh: o.lh })]); };
     const w = wd(s.text);
     let anchor = "ctr", box = { x: 0.08, y: 0.06 * CX / CY, w: 0.84, h: 1 - 0.12 * CX / CY };
-    if (mo) {   // a passage in context, for Morph: the column as a picture, its edges faded, and the reference still as words
+    if (mo) {   // a passage in context, for Morph: the column as pictures, its edges faded, and the reference still as words
       const u = CX / CY / 100;
       for (const p of mo.under) pic(c, p.r, held(p.pict), { name: p.name, exact: true });
-      pic(c, mo.col.r, held(mo.col.pict), { name: mo.col.name, exact: true, descr: scPlainText(s.text || "") });
+      for (const p of mo.tiles) pic(c, p.r, held(p.pict), { name: p.name, exact: true, descr: p.descr });
       const fades = await curtains(bkey, bgImg && bgImg.name, bgTheme.bg, mo.nav);
       for (const f of fades) if (!f.bar) pic(c, f.r, f.img, { name: f.name, exact: true });
       if (mo.nav) {   // the bar lies over the top fade: its two rows, their own fades at the sides, and the mark under the middle of each
-        mo.nav.rows.forEach((r, q) => pic(c, { x: r.x(q ? mo.nav.ch - 1 : mo.nav.bi), y: r.y, w: r.w, h: r.h }, held(r.pict), { name: r.name, exact: true }));
+        mo.nav.rows.forEach((r, q) => r.put(mo.nav.here[q]).forEach(p => pic(c, p.r, held(p.pict), { name: p.name, exact: true })));
         for (const f of fades) if (f.bar) pic(c, f.r, f.img, { name: f.name, exact: true });
         mo.nav.marks.forEach((r, q) => sp(c, r, { name: "!!Mark " + (q + 1), exact: true, txBox: false, fill: pxSolid(rgba(mo.nav.acc, 0.9)) }));
       }

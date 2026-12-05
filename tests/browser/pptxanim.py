@@ -20,21 +20,6 @@ window.claude = { use: async n => n === 'downloads' ? { save: async o => { const
 PICK = """(() => { const lines = ['The first line of a sample passage for the test.', 'A second line follows it, a little longer than the first one was.', 'The third line is short.', 'Here the fourth line carries the thought a step further along.', 'A fifth line comes next in order.', 'The sixth line turns toward the close of the sample.', 'Seventh, a line that is nearly the last of them.', 'And the eighth line ends the sample passage.'];
   const t = lines.map((l, i) => `{{${i + 1}}} ${l} `).join('').trim(), d = { id: 'tctx', ref: 'Sample 1:1-8', ver: 'ESV', texts: { ESV: { t, s: 'typed' } } };
   openPicker({ kind: 'scripture', d, ref: d.ref, ver: d.ver, tokens: t, text: t.replace(/\\{\\{\\d+\\}\\}\\s*/g, ''), target: document.querySelector('#editor p') }); })()"""
-# the saved slide put back together on a canvas (background, the column where the file places it, the two fades), beside the app's own
-# picture of that slide; returns how many pixels up or down the saved one sits from the app's (of 1080), and how sharply that is known.
-# (The app's picture is drawn by html2canvas, which leaves out the fade at the top and bottom, so only the middle is compared.)
-COMPOSE = """async a => {
-  const img = b64 => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = 'data:image/png;base64,' + b64; });
-  const W = 1920, H = 1080, draw = async dy => { const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
-    x.drawImage(await img(a.bg), 0, 0, W, H); const col = await img(a.col.b64); x.drawImage(col, a.col.x * W, a.col.y * H + dy, a.col.w * W, a.col.h * H);
-    for (const f of a.fades) x.drawImage(await img(f.b64), f.x * W, f.y * H, f.w * W, f.h * H); return c; };
-  const made = await draw(0), app = await slideCanvas(a.index, W);
-  // how bright each row of the middle of the slide is; the two pictures agree when one profile laid over the other fits best with no shift
-  const rows = c => { const y0 = Math.round(H * 0.2), n = Math.round(H * 0.6), d = c.getContext('2d').getImageData(0, y0, W, n).data, out = new Float64Array(n); for (let y = 0; y < n; y++) { let t = 0; for (let x = 0; x < W; x += 2) { const i = (y * W + x) * 4; t += d[i] + d[i + 1] + d[i + 2]; } out[y] = t; } return out; };
-  const A = rows(app), B = rows(made), miss = dy => { let t = 0, k = 0; for (let y = 40; y < A.length - 40; y++) { t += Math.abs(A[y] - B[y + dy]); k++; } return t / k; };
-  let best = 0; for (let dy = -30; dy <= 30; dy++) if (miss(dy) < miss(best)) best = dy;
-  return { dy: best, fit: miss(best) / miss(best + 14), made: made.toDataURL('image/jpeg', 0.85).split(',')[1], app: app.toDataURL('image/jpeg', 0.85).split(',')[1] };
-}"""
 # A Scripture Presenter deck on a made-up Bible (not Bible text): a passage reached from the start of its book, one reached from
 # the passage before in the same book, one in another book straight after it, and one set to jump.
 PRES = """(() => { const th = { bg:'#1a1510', bg2:'#4a3218', fg:'#f6efe2', accent:'#e8b45a', head:'Lora', body:'Lora', tex:'lines' };
@@ -57,13 +42,18 @@ COMPOSE2 = """async a => {
   const app = await slideCanvas(a.index, W);
   const lum = (cv, x0, y0, w, h, across) => { const d = cv.getContext('2d').getImageData(x0, y0, w, h).data, n = across ? w : h, out = new Float64Array(n); for (let y = 0; y < h; y++) for (let k = 0; k < w; k++) { const i = (y * w + k) * 4; out[across ? k : y] += d[i] + d[i + 1] + d[i + 2]; } return out; };
   const shift = (A, B) => { const miss = d => { let t = 0; for (let k = 40; k < A.length - 40; k++) t += Math.abs(A[k] - B[k + d]); return t; }; let best = 0; for (let d = -30; d <= 30; d++) if (miss(d) < miss(best)) best = d; return best; };
-  const mid = [0, Math.round(H * 0.3), W, Math.round(H * 0.4), false], bar = [Math.round(W * 0.3), Math.round(H * 0.02), Math.round(W * 0.4), Math.round(H * 0.11), true];
-  return { dy: shift(lum(app, ...mid), lum(c, ...mid)), dx: shift(lum(app, ...bar), lum(c, ...bar)), made: c.toDataURL('image/jpeg', 0.85).split(',')[1], app: app.toDataURL('image/jpeg', 0.85).split(',')[1] };
+  // Along the bar, the lit book and the lit chapter are found by their color and their middles compared. (The app's picture is drawn
+  // by html2canvas, which leaves out the fades, so verses show through its bar; they are not that color.)
+  const lit = (cv, y0, y1) => { const x0 = Math.round(W * 0.2), w = Math.round(W * 0.6), d = cv.getContext('2d').getImageData(x0, y0, w, y1 - y0).data; let n = 0, t = 0; for (let y = 0; y < y1 - y0; y++) for (let k = 0; k < w; k++) { const i = (y * w + k) * 4; if (d[i] > 150 && d[i + 1] > 100 && d[i] - d[i + 2] > 70) { n++; t += x0 + k; } } return n > 20 ? t / n : null; };
+  const rows = [[31, 68], [89, 120]].map(([y0, y1]) => [lit(app, y0, y1), lit(c, y0, y1)]), dx = Math.max(...rows.map(([p, q]) => p == null && q == null ? 0 : p == null || q == null ? 999 : Math.abs(p - q)));
+  const mid = [0, Math.round(H * 0.3), W, Math.round(H * 0.4), false];
+  return { dy: shift(lum(app, ...mid), lum(c, ...mid)), dx: Math.round(dx * 10) / 10, rows, made: c.toDataURL('image/jpeg', 0.85).split(',')[1], app: app.toDataURL('image/jpeg', 0.85).split(',')[1] };
 }"""
 NS = {"p": "http://schemas.openxmlformats.org/presentationml/2006/main", "a": "http://schemas.openxmlformats.org/drawingml/2006/main", "r": "http://schemas.openxmlformats.org/officeDocument/2006/relationships"}
 ok = True
 def check(label, cond):
   global ok; ok = ok and bool(cond); print("ok  " if cond else "FAIL", label)
+def png_size(b): return int.from_bytes(b[16:20], "big"), int.from_bytes(b[20:24], "big")
 def slides_of(z):
   n = len([x for x in z.namelist() if re.fullmatch(r"ppt/slides/slide\d+\.xml", x)])
   return [z.read(f"ppt/slides/slide{k}.xml").decode() for k in range(1, n + 1)]
@@ -90,46 +80,55 @@ async def presenter(page, tag):
     except ET.ParseError as e: sound = False; print("    ", e)
   check(f"{tag} presenter: all {len(A)} slides are well-formed XML", sound and len(A) == len(P) == n == 12)
   pp = [pics(anim, k + 1, A[k]) for k in range(n)]; by = [{x["name"]: x for x in ps} for ps, _ in pp]
+  G = lambda k, pre: [x for x in pp[k][0] if x["name"].startswith(pre + ".")]   # the pictures of one thing on slide k
+  kinds = lambda k: sorted({x["name"].rsplit(".", 1)[0] for x in pp[k][0] if "." in x["name"]})
   off = lambda x: x["y"] >= 1 or x["y"] + x["h"] <= 0   # wholly off the bottom or the top of the slide
+  top = lambda g: min(x["y"] for x in g); bottom = lambda g: max(x["y"] + x["h"] for x in g)
+  moved = lambda k1, k2, pre: {round(by[k1][x["name"]]["y"] - x["y"], 5) for x in G(k2, pre) if x["name"] in by[k1]}   # how far each picture of it travels from slide k1 to k2
   dur = [int(m.group(1)) if (m := re.search(r'p14:dur="(\d+)"', x)) else 0 for x in A]
   # the run is as long as the app makes it: 1.4 seconds and 0.022 for each verse passed, never under 1.6, times the passage's speed
   secs = lambda verses, pace=1: round(max(0.6, max(1.6, min(4.2, 1.4 + verses * 0.022)) * pace) * 1000)
   want = [0, secs(75), 900, 900, 0, secs(17, 0.55), 900, secs(2), 900, 0, 900, 0]
   check(f"{tag} presenter: Morph into each passage lasts as long as its run in Present, and 0.9 seconds between its slides {dur}", all(abs(d - e) <= 2 for d, e in zip(dur, want)))
   # the slide before the first passage holds what the run-in starts from, all of it out of sight
-  t0 = by[0]
-  check(f"{tag} presenter: the slide before holds the column, the run, and the bar, off its edge {sorted(t0)}", sorted(t0) == ["!!Books", "!!Chapters 43", "!!Passage 1", "!!Run 1"] and all(off(x) for x in t0.values()))
+  check(f"{tag} presenter: the slide before holds the column, the run, and the bar, off its edge {kinds(0)}", kinds(0) == ["!!Books", "!!Chapters 43", "!!Passage 1", "!!Run 1"] and all(off(x) for x in pp[0][0]))
   strip = lambda xml: re.sub(r'<p:pic><p:nvPicPr><p:cNvPr id="\d+" name="!![^"]*"/>.*?</p:pic>', "", xml)
   check(f"{tag} presenter: and is otherwise just as the ordinary export writes it", strip(A[0]) == P[0] and strip(A[4]) == P[4] and A[11] == P[11])
-  f1 = by[1]; D1 = t0["!!Passage 1"]["y"] - f1["!!Passage 1"]["y"]; D1r = t0["!!Run 1"]["y"] - f1["!!Run 1"]["y"]
-  check(f"{tag} presenter: the column and the run travel together, up from below ({D1:.2f} slide heights)", abs(D1 - D1r) < 1e-4 and D1 > 1 and t0["!!Run 1"]["y"] >= 1)
-  gap = f1["!!Passage 1"]["y"] - (f1["!!Run 1"]["y"] + f1["!!Run 1"]["h"])
-  check(f"{tag} presenter: at rest the run sits out of sight above the column, a verse's space away ({gap:.4f})", off(f1["!!Run 1"]) and 0.005 < gap < 0.06)
-  check(f"{tag} presenter: the column on the slide before is not the lit one, so the verses light as they arrive", t0["!!Passage 1"]["file"] != f1["!!Passage 1"]["file"] and (t0["!!Passage 1"]["cx"], t0["!!Passage 1"]["cy"]) == (f1["!!Passage 1"]["cx"], f1["!!Passage 1"]["cy"]))
-  check(f"{tag} presenter: the run is gone from the passage's later slides", "!!Run 1" not in by[2] and "!!Run 1" not in by[3])
+  D1 = moved(0, 1, "!!Passage 1"); D1r = moved(0, 1, "!!Run 1")
+  check(f"{tag} presenter: every piece of the column and of the run travels together, up from below ({max(D1):.2f} slide heights; {len(G(1, '!!Run 1'))} pieces of run)", len(D1 | D1r) == 1 and max(D1) > 1 and top(G(0, "!!Run 1")) >= 1 and len(G(0, "!!Run 1")) == len(G(1, "!!Run 1")) > 3)
+  gap = top(G(1, "!!Passage 1")) - bottom(G(1, "!!Run 1"))
+  check(f"{tag} presenter: at rest the run sits out of sight above the column, a verse's space away ({gap:.4f})", all(off(x) for x in G(1, "!!Run 1")) and 0.005 < gap < 0.06)
+  now = [x for x in G(1, "!!Passage 1") if x["descr"]]
+  check(f"{tag} presenter: one verse is lit, and on the slide before none is, so it lights as it arrives", len(now) == 1 and "sentence 16" in now[0]["descr"] and by[0][now[0]["name"]]["file"] != now[0]["file"] and not any(x["descr"] for x in G(0, "!!Passage 1")))
+  check(f"{tag} presenter: the run is gone from the passage's later slides", not G(2, "!!Run 1") and not G(3, "!!Run 1"))
   # the bar
-  names = ["!!Books", "!!Chapters 43", "!!Bar left", "!!Bar right", "!!Top fade", "!!Bottom fade"]
-  check(f"{tag} presenter: each slide of the passage has the bar, its side fades and its two marks", all(all(q in by[k] for q in names) and "!!Mark 1" in A[k] and "!!Mark 2" in A[k] for k in (1, 2, 3)))
-  check(f"{tag} presenter: within a chapter the bar stays put", len({round(by[k]["!!Books"]["x"], 5) for k in (1, 2, 3)}) == 1 and len({round(by[k]["!!Chapters 43"]["x"], 5) for k in (1, 2, 3)}) == 1)
-  step = by[4]["!!Chapters 43"]["x"] - by[5]["!!Chapters 43"]["x"]
-  check(f"{tag} presenter: into chapter 4 the chapters move along by one place ({step:.4f} of the width), the books not at all", abs(step - 0.032) < 0.002 and abs(by[4]["!!Books"]["x"] - by[5]["!!Books"]["x"]) < 1e-5 and off(by[4]["!!Books"]) and off(by[4]["!!Chapters 43"]))
-  far = by[0]["!!Books"]["x"] - by[1]["!!Books"]["x"]
-  check(f"{tag} presenter: to the first passage the books travel from Genesis ({far:.2f} slide widths), the chapters from chapter 1", far > 2 and abs((by[0]["!!Chapters 43"]["x"] - by[1]["!!Chapters 43"]["x"]) - 2 * 0.032) < 0.003)
+  check(f"{tag} presenter: each slide of the passage has the bar in pieces ({len(G(1, '!!Books'))} of books, {len(G(1, '!!Chapters 43'))} of chapters), its side fades and its two marks", all(len(G(k, "!!Books")) > 8 and len(G(k, "!!Chapters 43")) >= 2 and all(q in by[k] for q in ("!!Bar left", "!!Bar right", "!!Top fade", "!!Bottom fade")) and "!!Mark 1" in A[k] and "!!Mark 2" in A[k] for k in (1, 2, 3)))
+  check(f"{tag} presenter: within a chapter the bar stays put", moved(1, 2, "!!Books") == {0} and moved(2, 3, "!!Chapters 43") == {0} and len({round(by[k]["!!Books.1"]["x"], 5) for k in (1, 2, 3)}) == 1)
+  across = lambda k1, k2, pre: {round(by[k1][x["name"]]["x"] - x["x"], 4) for x in G(k2, pre)}
+  check(f"{tag} presenter: into chapter 4 every piece of the chapters moves along by one place {across(4, 5, '!!Chapters 43')}, the books not at all", all(abs(v - 0.032) < 0.002 for v in across(4, 5, "!!Chapters 43")) and across(4, 5, "!!Books") == {0} and all(off(x) for x in G(4, "!!Books") + G(4, "!!Chapters 43")))
+  far = across(0, 1, "!!Books")
+  check(f"{tag} presenter: to the first passage the books travel from Genesis ({max(far):.2f} slide widths), the chapters from chapter 1", len(far) == 1 and max(far) > 2 and all(abs(v - 2 * 0.032) < 0.003 for v in across(0, 1, "!!Chapters 43")))
+  lit_b = [x for x in G(1, "!!Books") if x["file"] != by[9][x["name"]]["file"]]   # slide 10 is in John too, so only what is lit there differs... nothing; against Jude, the piece holding John and the piece holding Jude differ
+  jude = [x["name"] for x in G(7, "!!Books") if x["file"] != by[1][x["name"]]["file"]]
+  check(f"{tag} presenter: only the piece of the bar holding the lit book differs from book to book {jude}", len(lit_b) == 0 and len(jude) == 2)
   # one passage straight after another, in another book
-  a6, a7 = by[6], by[7]
-  check(f"{tag} presenter: a passage straight after another: the one before leaves as this one arrives, the same way and as far", "!!Passage 3" in a6 and off(a6["!!Passage 3"]) and "!!Passage 2" in a7 and off(a7["!!Passage 2"]) and a7["!!Passage 2"]["y"] < 0
-        and abs((a6["!!Passage 3"]["y"] - a7["!!Passage 3"]["y"]) - (a6["!!Passage 2"]["y"] - a7["!!Passage 2"]["y"])) < 1e-4 and a7["!!Passage 2"]["file"] == a6["!!Passage 2"]["file"])
-  check(f"{tag} presenter: its bar is already on the slide before, so no second one is parked there, and the new book has its own chapters", "!!Books" in a6 and "!!Chapters 43" in a6 and "!!Chapters 65" in a7 and "!!Chapters 65" not in a6)
+  check(f"{tag} presenter: a passage straight after another: the one before leaves as this one arrives, the same way and as far", G(6, "!!Passage 3") and all(off(x) for x in G(6, "!!Passage 3")) and G(7, "!!Passage 2") and all(off(x) and x["y"] < 0 for x in G(7, "!!Passage 2"))
+        and len(moved(6, 7, "!!Passage 3") | moved(6, 7, "!!Passage 2")) == 1 and len(G(7, "!!Passage 2")) == len(G(6, "!!Passage 2")) and all(x["file"] == by[6][x["name"]]["file"] or by[6][x["name"]]["descr"] for x in G(7, "!!Passage 2")))
+  check(f"{tag} presenter: its bar is already on the slide before, so no second one is parked there, and the new book has its own chapters", G(6, "!!Books") and G(6, "!!Chapters 43") and G(7, "!!Chapters 65") and not G(6, "!!Chapters 65"))
   # a passage set to jump
-  check(f"{tag} presenter: a passage set to jump is simply there: no Morph into it, and nothing parked on the slide before", dur[9] == 0 and "!!Passage 4" not in by[8] and "!!Passage 4" in by[9] and dur[10] == 900)
+  check(f"{tag} presenter: a passage set to jump is simply there: no Morph into it, and nothing parked on the slide before", dur[9] == 0 and not G(8, "!!Passage 4") and G(9, "!!Passage 4") and dur[10] == 900)
+  # nothing large enough to be shrunk, and what is read is drawn at double size
+  media = {x["file"]: png_size(anim.read(x["file"])) for ps, _ in pp for x in ps}
+  sharp = lambda x: media[x["file"]][0] >= 1.9 * x["w"] * 1920
+  check(f"{tag} presenter: no picture is large enough for PowerPoint to shrink it (largest {max(d[0] for d in media.values())} x {max(d[1] for d in media.values())}), and the bar and the verses are drawn at double size", all(wd <= 4096 and ht <= 4096 for wd, ht in media.values()) and all(sharp(x) for x in G(1, "!!Books") + G(1, "!!Chapters 43") + G(1, "!!Passage 1")) and all(x["w"] <= 1 and x["h"] <= 1 for ps, _ in pp for x in ps))
   # the saved slides against the app's own
   for k in (1, 3, 5, 7, 10):
     ps, bg = pp[k]
     r = await page.evaluate(COMPOSE2, {"index": k, "bg": base64.b64encode(anim.read(bg)).decode(), "pics": [{**{q: x[q] for q in "xywh"}, "b64": base64.b64encode(anim.read(x["file"])).decode()} for x in ps]})
     open(OUT / f"pptxanim_presenter{k + 1}_saved.jpg", "wb").write(base64.b64decode(r["made"])); open(OUT / f"pptxanim_presenter{k + 1}_app.jpg", "wb").write(base64.b64decode(r["app"]))
-    check(f"{tag} presenter slide {k + 1}: the verses and the bar sit where the app puts them (off by {r['dy']} down, {r['dx']} across, of 1920 by 1080)", abs(r["dy"]) <= 2 and abs(r["dx"]) <= 2)
-  sizes = {x: anim.getinfo(x).file_size // 1024 for x in anim.namelist() if x.startswith("ppt/media/") and anim.getinfo(x).file_size > 150000}
-  print("    larger pictures (KB):", sizes)
+    check(f"{tag} presenter slide {k + 1}: the verses and the bar sit where the app puts them (off by {r['dy']} down, {r['dx']} across, of 1920 by 1080; lit book and chapter at {[round(v) for v in (r['rows'][0][1] or 0, r['rows'][1][1] or 0)]})", abs(r["dy"]) <= 2 and r["dx"] <= 2 and all(q is not None and abs(q - 960) <= 6 for _, q in r["rows"]))   # the ink of a name is not quite centered on its place: its letters are spaced on the right
+  kb = [anim.getinfo(x).file_size // 1024 for x in anim.namelist() if x.startswith("ppt/media/")]
+  print("    pictures in the file:", len(kb), "| largest", max(kb), "KB | all", sum(kb), "KB")
 async def main():
   async with async_playwright() as p:
     b = await p.chromium.launch()
@@ -179,25 +178,26 @@ async def main():
       morph = ["p159:morph" in x for x in A]
       check(f"{tag} Morph is on the passage's later slides and nowhere else {[k + 1 for k, m in enumerate(morph) if m]}", morph == [a < k < z_ for k in range(n)])
       check(f"{tag} with a plain fade for an older PowerPoint", all(("<mc:Fallback><p:transition" in A[k] and "<p:fade/>" in A[k]) for k in range(a + 1, z_)))
-      col = []; fades = []; bgs = []
-      for k in range(a, z_):
-        ps, bg = pics(anim, k + 1, A[k]); bgs.append(bg)
-        col.append([x for x in ps if x["name"] == "!!Passage 1"]); fades.append([x for x in ps if x["name"] in ("!!Top fade", "!!Bottom fade")])
-      check(f"{tag} each passage slide has one picture named !!Passage 1, and its two fades", all(len(c) == 1 for c in col) and all(len(f) == 2 for f in fades))
-      col = [c[0] for c in col]
-      check(f"{tag} the picture is the same size on every slide {col[0]['cx']} x {col[0]['cy']}", len({(c['cx'], c['cy']) for c in col}) == 1 and col[0]["h"] > 1)
-      ys = [round(c["y"], 4) for c in col]
-      check(f"{tag} and moves up by steps from slide to slide {ys}", all(ys[i] > ys[i + 1] + 0.05 for i in range(len(ys) - 1)))
-      check(f"{tag} the verses are still in the file as words {col[1]['descr'][:40]!r}", all("line" in c["descr"] for c in col) and all("!!Reference" in A[k] for k in range(a, z_)))
+      pp = [pics(anim, k + 1, A[k]) for k in range(a, z_)]
+      col = [[x for x in ps if x["name"].startswith("!!Passage 1.")] for ps, _ in pp]; fades = [[x for x in ps if x["name"] in ("!!Top fade", "!!Bottom fade")] for ps, _ in pp]
+      check(f"{tag} each passage slide has the column as pictures named !!Passage 1.n, one to a verse ({len(col[0])}), and its two fades", all(len(c) == len(col[0]) >= 4 for c in col) and all(len(f) == 2 for f in fades) and [x["name"] for x in col[0]] == [f"!!Passage 1.{q + 1}" for q in range(len(col[0]))])
+      check(f"{tag} they are the same sizes on every slide, so the move between slides is a pure slide", all([(x["cx"], x["cy"]) for x in c] == [(x["cx"], x["cy"]) for x in col[0]] for c in col))
+      ys = [round(c[0]["y"], 4) for c in col]; steps = [[round(x["y"] - y["y"], 5) for x, y in zip(col[i], col[i + 1])] for i in range(len(col) - 1)]
+      check(f"{tag} and all move up together, by steps from slide to slide {ys}", all(ys[i] > ys[i + 1] + 0.05 for i in range(len(ys) - 1)) and all(max(st) - min(st) < 1e-4 for st in steps))
+      lit = [[x for x in c if x["descr"]] for c in col]
+      check(f"{tag} two verses are lit on each slide, and their words are in the file {lit[1][0]['descr'][:30]!r}", all(len(l) == 2 and all("line" in x["descr"] for x in l) for l in lit) and all("!!Reference" in A[k] for k in range(a, z_)))
+      files = {x["file"] for c in col for x in c}
+      check(f"{tag} a verse's picture is in the file twice, lit and not, however many slides show it ({len(files)} pictures for {len(col[0])} verses on {len(col)} slides)", len(files) <= 2 * len(col[0]))
       check(f"{tag} the ordinary export's passage slides are still words, with no pictures of them", all("!!" not in P[k] and "p159" not in P[k] for k in range(n)))
-      print("    passage pictures:", [len(anim.read(c["file"])) // 1024 for c in col], "KB; whole file", info["size"] // 1024, "KB")
+      dims = {f: png_size(anim.read(f)) for f in files}
+      check(f"{tag} no picture is large enough for PowerPoint to shrink it, and each is drawn at double size {max(d[0] for d in dims.values())} x {max(d[1] for d in dims.values())}", all(wd <= 4096 and ht <= 4096 for wd, ht in dims.values()) and all(dims[x["file"]][0] >= 1.9 * x["w"] * 1920 for x in col[0]))
+      print("    passage pictures:", sum(len(anim.read(f)) for f in files) // 1024, "KB in all; whole file", info["size"] // 1024, "KB")
       # put each saved slide back together and hold it against the app's own slide
       for i, k in enumerate(range(a, z_)):
-        arg = {"index": k, "bg": base64.b64encode(anim.read(bgs[i])).decode(), "col": {**{q: col[i][q] for q in "xywh"}, "b64": base64.b64encode(anim.read(col[i]["file"])).decode()},
-               "fades": [{**{q: f[q] for q in "xywh"}, "b64": base64.b64encode(anim.read(f["file"])).decode()} for f in fades[i]]}
-        r = await page.evaluate(COMPOSE, arg)
+        ps, bg = pp[i]
+        r = await page.evaluate(COMPOSE2, {"index": k, "bg": base64.b64encode(anim.read(bg)).decode(), "pics": [{**{q: x[q] for q in "xywh"}, "b64": base64.b64encode(anim.read(x["file"])).decode()} for x in ps]})
         if w > 1000: open(OUT / f"pptxanim_slide{i + 1}_saved.jpg", "wb").write(base64.b64decode(r["made"])); open(OUT / f"pptxanim_slide{i + 1}_app.jpg", "wb").write(base64.b64decode(r["app"]))
-        check(f"{tag} slide {k + 1}: the verses sit where the app puts them (off by {r['dy']} of 1080 pixels; fit {r['fit']:.2f})", abs(r["dy"]) <= 2 and r["fit"] < 0.5)
+        check(f"{tag} slide {k + 1}: the verses sit where the app puts them (off by {r['dy']} of 1080 pixels)", abs(r["dy"]) <= 2 and r["dx"] == 0)
       if w > 1000: await presenter(page, tag)
       check(f"{tag} no page errors {errs}", not errs)
       await ctx.close()
