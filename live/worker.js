@@ -229,11 +229,11 @@ function build(d){
   if(d.sec&&d.sec.text){const s=mk("div","sec p-"+(/^[a-z]{1,8}$/.test(d.sec.pos||"")?d.sec.pos:"right"));s.textContent=String(d.sec.text).slice(0,80);box.append(s)}
   let nav=null;
   if(d.nav&&Array.isArray(d.nav.rows)&&d.nav.rows.length===2){   // Scripture Presenter: the books along the top, and this book's chapters under them
-    const bar=mk("div","nav");bar.style.setProperty("--acc",acc);nav={first:!!d.nav.first,secs:Math.max(1,Math.min(5,+d.nav.secs||2.2)),rows:[]};
+    const bar=mk("div","nav");bar.style.setProperty("--acc",acc);nav={first:!!d.nav.first,jump:!!d.nav.jump,secs:Math.max(.6,Math.min(9,+d.nav.secs||2.2)),rows:[]};
     d.nav.rows.forEach((r,q)=>{const row=mk("div","row r"+q),st=mk("div","strip");(Array.isArray(r.items)?r.items:[]).slice(0,160).forEach(t=>{const sp=document.createElement("span");sp.textContent=String(t).slice(0,24);st.append(sp)});row.append(st);bar.append(row);nav.rows.push({st,at:r.at|0,from:r.from|0})});
     box.append(bar);wrap.classList.add("hn");
   }
-  const run=d.run&&typeof d.run.key==="string"?{key:d.run.key.slice(0,12),secs:Math.max(1,Math.min(5,+d.run.secs||2.5))}:null;
+  const run=d.run&&typeof d.run.key==="string"?{key:d.run.key.slice(0,12),secs:Math.max(.6,Math.min(9,+d.run.secs||2.5))}:null;
   return{box,col,keys,g:String(d.g||""),bk:String(d.bk||"").slice(0,30),anim:false,run,nav,navAnim:false};
 }
 function at(o,keys){
@@ -270,6 +270,7 @@ function showDyn(key,d){
   const o=build(d),was=now||(o.bk?lastP:null),dr=was?drift(was):0;o.key=key;now=o;if(o.bk)lastP=o;dy.replaceChildren(o.box);dy.hidden=false;im.hidden=true;st.hidden=true;place(o);
   try{const ro=new ResizeObserver(()=>place(o));ro.observe(o.box);ro.observe(o.col)}catch(e){}
   if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  if(o.nav&&o.nav.jump&&(!was||was.g!==o.g))return;   // a passage set to jump is simply there
   // the bar travels from where it is, and another passage of the same book is reached by scrolling from the verses on screen, forward or back
   if(was&&was.nav&&o.nav){const A=was.nav.rows,N=o.nav.rows;N[0].from=A[0].at;N[1].from=A[0].at===N[0].at?A[1].at:0;o.nav.first=was.g!==o.g}
   navGo(o);

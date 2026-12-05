@@ -4001,7 +4001,7 @@ function updatePresent(scroll = true) {
     if (now._book && now._ctx) presLast = { book: now._book, keys: now._ctx.keys, g: now._ctx.g, nav: now._nav0 || null };
     holder.replaceChildren(now); holder.dataset.idx = String(si); holder.dataset.deck = deckKey();
     if (now._run && !(was && now._ctx && was.g === now._ctx.g)) ctxRunIn(now); else ctxScroll(now, was);
-    if (now._nav) navGo(now, now._run ? runSecs(now._run.n) : 2.2);
+    if (now._nav && !(now._nav.jump && now._nav.first)) navGo(now, now._run ? now._run.secs : now._nav.secs);   // a passage set to jump is simply there
   }
   warmSlides(si);
   let nk = -1;
@@ -4149,7 +4149,7 @@ async function liveCall(tool, args) {
 const liveSig = i => {
   const sl = S.slides[i]; if (!sl) return "";
   const str = JSON.stringify(sl, (k, v) => v instanceof Blob ? "blob:" + v.size + ":" + v.type : v);
-  const sec = secTagFor(i), tag = (sec ? "|" + sec.pos + "|" + sec.text : "") + (liveDyn(i) ? "|dyn4" + (S.slides[i].pr ? JSON.stringify(presenterNav(S.slides[i], i)) : "") + (S.slides[i].pr ? JSON.stringify((liveDyn(i).run || {})) + (bibleSrc ? "b" : "") : "") : "") + "|4k";   // the last part changes when the pictures themselves should be sent again
+  const sec = secTagFor(i), tag = (sec ? "|" + sec.pos + "|" + sec.text : "") + (liveDyn(i) ? "|dyn5" + (S.slides[i].pr ? (S.slides[i].pr.mode || "") + (S.slides[i].pr.speed || "") : "") + (S.slides[i].pr ? JSON.stringify(presenterNav(S.slides[i], i)) : "") + (S.slides[i].pr ? JSON.stringify((liveDyn(i).run || {})) + (bibleSrc ? "b" : "") : "") : "") + "|4k";   // the last part changes when the pictures themselves should be sent again
   return keyOf(str + "|" + (S.aspect || "") + tag) + keyOf(str.slice(0, 997)).slice(-3) + "x" + str.length.toString(36);
 };
 /* A passage slide in context also goes to the live view as its words and colors, so the viewer can draw it and scroll from
@@ -4158,8 +4158,8 @@ function liveDyn(i) {
   const s = S.slides[i]; if (!s || s.made !== "scripture" || s.look !== "context" || !s.ctx || !s.ctx.f || !s.ctx.f.length) return null;
   const th = s.theme || { bg: "#1c2433", fg: "#f3f1ea", accent: "#e2b55e" }, u = x => ({ k: x.k, h: madeTextHtml(x.t) });
   const pc = presenterColumn(s, i, null, 40), B = (pc && pc.b) || null, A = (pc && pc.a) || null;
-  const nv = presenterNav(s, i), nav = nv ? { first: nv.first, secs: pc && pc.run ? runSecs(pc.run.n) : 2.2, rows: [{ items: BIBLE.map(b => b.name), at: nv.bi, from: nv.fromBi }, { items: Array.from({ length: nv.n }, (_, k) => String(k + 1)), at: nv.ch - 1, from: nv.fromCh - 1 }] } : undefined;
-  const near = n => ({ nav, bk: s.pr ? s.pr.book : undefined, run: pc && pc.run ? { key: pc.run.key, secs: runSecs(pc.run.n) } : undefined, kind: "ctx", g: (s.sc ? s.sc.id : s.ref) + "|" + (s.ver || ""), aspect: slideAspect(s), bg: themeBg(th), fg: th.fg, accent: th.accent, family: FONTS[th.body] ? th.body : "Literata", size: s.ctx.size || 4,
+  const nv = presenterNav(s, i), nav = nv ? { first: nv.first, jump: nv.jump || undefined, secs: pc && pc.run ? pc.run.secs : nv.secs, rows: [{ items: BIBLE.map(b => b.name), at: nv.bi, from: nv.fromBi }, { items: Array.from({ length: nv.n }, (_, k) => String(k + 1)), at: nv.ch - 1, from: nv.fromCh - 1 }] } : undefined;
+  const near = n => ({ nav, bk: s.pr ? s.pr.book : undefined, run: pc && pc.run ? { key: pc.run.key, secs: pc.run.secs } : undefined, kind: "ctx", g: (s.sc ? s.sc.id : s.ref) + "|" + (s.ver || ""), aspect: slideAspect(s), bg: themeBg(th), fg: th.fg, accent: th.accent, family: FONTS[th.body] ? th.body : "Literata", size: s.ctx.size || 4,
     b: B ? B.map(u) : (s.ctx.b || []).slice(-n).map(u), f: s.ctx.f.map(u), a: A ? A.map(u) : (s.ctx.a || []).slice(0, n).map(u), ref: s.ref ? (s.ver ? `${s.ref} · ${s.ver}` : s.ref) : "", sec: secTagFor(i) });
   const all = near(SC_CTX_N); return JSON.stringify(all).length < 90000 ? all : near(8);   // the whole section, so the viewer can scroll between any two slides; a very long one sends the verses near the screen
 }
@@ -5719,7 +5719,7 @@ function readSc(e) {
   let texts = {}; try { texts = JSON.parse(e.getAttribute("data-texts") || "{}") || {}; } catch {}
   const clean = {};
   for (const [k, v] of Object.entries(texts)) if (cleanVer(k) && v && typeof v.t === "string" && v.t.length < 60000) clean[k] = { t: v.t, s: ["bg", "claude", "typed", "md"].includes(v.s) ? v.s : "typed" };
-  return { pres: e.getAttribute("data-pres") === "1", id: (e.getAttribute("data-id") || "").replace(/[^\w-]/g, "").slice(0, 24) || uid(), ref: (e.getAttribute("data-ref") || "").slice(0, 80), ver: cleanVer(e.getAttribute("data-ver")) || settings.defVer, texts: clean, stack: cleanStack((() => { try { return JSON.parse(e.getAttribute("data-stack") || "null"); } catch { return null; } })()) };
+  return { pres: e.getAttribute("data-pres") === "1", go: prGo(e.getAttribute("data-go")), id: (e.getAttribute("data-id") || "").replace(/[^\w-]/g, "").slice(0, 24) || uid(), ref: (e.getAttribute("data-ref") || "").slice(0, 80), ver: cleanVer(e.getAttribute("data-ver")) || settings.defVer, texts: clean, stack: cleanStack((() => { try { return JSON.parse(e.getAttribute("data-stack") || "null"); } catch { return null; } })()) };
 }
 const scBusy = new Map();   // "id|ver" -> "loading" | {err}
 function scInnerHtml(d) {
@@ -5743,6 +5743,7 @@ function writeSc(e, d) {
   e.setAttribute("data-id", d.id); e.setAttribute("data-ref", d.ref); e.setAttribute("data-ver", d.ver); e.setAttribute("data-texts", JSON.stringify(d.texts));
   if (d.stack) e.setAttribute("data-stack", JSON.stringify(d.stack)); else e.removeAttribute("data-stack");
   if (d.pres) e.setAttribute("data-pres", "1"); else e.removeAttribute("data-pres");
+  if (d.pres && d.go && (d.go.mode === "jump" || d.go.speed !== "normal")) e.setAttribute("data-go", d.go.mode === "jump" ? "jump" : "scroll:" + d.go.speed); else e.removeAttribute("data-go");
   e.innerHTML = scInnerHtml(d);
 }
 function scElement(d) { const e = document.createElement("div"); writeSc(e, d); return e; }
@@ -5767,7 +5768,7 @@ const scPlainOf = e => {
   return `${d.ref} (${d.ver}) ${scPlainText(r ? units.slice(r.a, r.z + 1).map(u => u.t).join("") : t.t)}`;
 };
 const edSc = id => ed.querySelector(`.pb-scripture[data-id="${id}"]`);
-function rerenderOne(e) { const src = edSc(e.getAttribute("data-id")) || e; const d = readSc(src); if (e !== src) for (const a of ["data-ref", "data-ver", "data-texts", "data-stack", "data-pres"]) { const v = src.getAttribute(a); if (v == null) e.removeAttribute(a); else e.setAttribute(a, v); } e.innerHTML = scInnerHtml(d); }
+function rerenderOne(e) { const src = edSc(e.getAttribute("data-id")) || e; const d = readSc(src); if (e !== src) for (const a of ["data-ref", "data-ver", "data-texts", "data-stack", "data-pres", "data-go"]) { const v = src.getAttribute(a); if (v == null) e.removeAttribute(a); else e.setAttribute(a, v); } e.innerHTML = scInnerHtml(d); }
 function rerenderSc(id) { document.querySelectorAll(`.pb-scripture[data-id="${id}"]`).forEach(rerenderOne); secGeo = null; queueGutter(); }
 
 /* ---- stacked translations ----
@@ -5782,6 +5783,16 @@ const cleanStack = x => {
 /* A Scripture section's slides, managed from the section: what it has, a change between individual and scrolling slides, and
    a way to delete them. Its passage slides are the ones made from its verses; a key verse slide is counted and deleted with them. */
 let scSlidesOpen = null;   // the section whose Slides panel is open
+/* How a Scripture Presenter passage is reached, chosen for each passage: scrolled to through the book, slowly, at the usual
+   pace, or quickly; or jumped to, with the book and the verses simply there. Scrolling at the usual pace unless chosen otherwise. */
+const PR_SPEED = { slow: 1.7, normal: 1, fast: 0.55 };
+const prGo = v => { const m = String(v || "").match(/^(jump|scroll)(?::(slow|normal|fast))?$/); return { mode: m && m[1] === "jump" ? "jump" : "scroll", speed: (m && m[2]) || "normal" }; };
+const prPace = pr => PR_SPEED[pr && pr.speed] || 1, prJump = pr => !!(pr && pr.mode === "jump");
+function setPresenterGo(e, go) {   // on the section, and on the slides already made from it
+  const d = readSc(e); d.go = { ...d.go, ...go }; snapshot(); writeSc(e, d);
+  let n = 0; S.slides = S.slides.map(x => x.pr && x.sc && x.sc.id === d.id ? (n++, { ...x, pr: { ...x.pr, mode: d.go.mode, speed: d.go.speed } }) : x);
+  if (n) deckEdited(); else onEdit(true);
+}
 function scSlidesOf(id) {
   const all = []; S.slides.forEach((x, i) => { if (x.sc && x.sc.id === id) all.push(i); });
   const pass = all.filter(i => S.slides[i].made === "scripture"), ctx = pass.filter(i => S.slides[i].look === "context").length;
@@ -5791,8 +5802,10 @@ const scSlidesLabel = id => { const n = S ? scSlidesOf(id).all.length : 0; retur
 function scSlidesPanel(d) {
   const o = scSlidesOf(d.id), n = o.all.length, has = !!d.texts[d.ver];
   const opt = (k, name, note) => `<button type="button" role="radio" class="pb-sc-stk-opt" data-act="slkind" data-k="${k}" aria-checked="${o.kind === k}"${has ? "" : " disabled"}><i class="pb-sc-box"></i>${name} <em>${note}</em></button>`;
+  const g = d.go || prGo(""), pick = (act, k, name, on) => `<button type="button" role="radio" class="pb-sc-stk-opt" data-act="${act}" data-k="${k}" aria-checked="${on}"><i class="pb-sc-box"></i>${name}</button>`;
+  const getThere = d.pres ? `<div class="pb-sc-stk-hint">Getting to this passage when you present</div><div class="pb-sc-stk-opts" role="radiogroup" aria-label="Getting to this passage">${pick("prgo", "scroll", "Scroll to it", g.mode !== "jump")}${pick("prgo", "jump", "Jump straight to it", g.mode === "jump")}</div>${g.mode === "jump" ? "" : `<div class="pb-sc-stk-opts" role="radiogroup" aria-label="Scroll speed">${["slow", "normal", "fast"].map(k => pick("prspeed", k, k === "normal" ? "Usual speed" : k[0].toUpperCase() + k.slice(1), g.speed === k)).join("")}</div>`}` : "";
   const what = !n ? "This passage has no slides." : `This passage has ${n} slide${n === 1 ? "" : "s"}${o.kind === "scroll" ? ", scrolling" : o.kind === "plain" ? ", individual" : o.kind === "mixed" ? ", some individual and some scrolling" : ""}${n > o.pass.length ? `, ${n - o.pass.length === n ? "" : "with "}${n - o.pass.length} key verse` : ""}.`;
-  return `<div class="pb-sc-stk-panel pb-sc-sl-panel" role="group" aria-label="This passage's slides"><div class="pb-sc-stk-hint">${what}${has ? "" : ` Load the ${esc(d.ver)} text to make slides.`}</div><div class="pb-sc-stk-opts" role="radiogroup" aria-label="Kind of slides">${opt("plain", "Individual slides", "the verses alone")}${opt("scroll", "Scrolling passage", "in context")}</div><div class="pb-sc-stk-opts"><button type="button" class="pb-sc-btn" data-act="slmore"${has ? "" : " disabled"}>${o.kind === "scroll" ? "Start, end, and text size…" : "More kinds and choices…"}</button>${n ? `<button type="button" class="pb-sc-btn pb-sc-del" data-act="sldelete">Delete ${n === 1 ? "its slide" : `its ${n} slides`}</button>` : ""}</div></div>`;
+  return `<div class="pb-sc-stk-panel pb-sc-sl-panel" role="group" aria-label="This passage's slides"><div class="pb-sc-stk-hint">${what}${has ? "" : ` Load the ${esc(d.ver)} text to make slides.`}</div><div class="pb-sc-stk-opts" role="radiogroup" aria-label="Kind of slides">${opt("plain", "Individual slides", "the verses alone")}${opt("scroll", "Scrolling passage", "in context")}</div><div class="pb-sc-stk-opts"><button type="button" class="pb-sc-btn" data-act="slmore"${has ? "" : " disabled"}>${o.kind === "scroll" ? "Start, end, and text size…" : "More kinds and choices…"}</button>${n ? `<button type="button" class="pb-sc-btn pb-sc-del" data-act="sldelete">Delete ${n === 1 ? "its slide" : `its ${n} slides`}</button>` : ""}</div>${getThere}</div>`;
 }
 /* the count on each section's Slides button follows the deck */
 function refreshScSlideBtns() { ed.querySelectorAll(".pb-scripture").forEach(e => { const b = e.querySelector(".pb-sc-sl-btn"), id = e.getAttribute("data-id"); if (!b) return; const bd = e.querySelector(".pb-sc-body"); if (scSlidesOpen === id || (bd && (bd.dataset.rg || "") !== scRangeSig(readSc(e)))) rerenderOne(e); else { const t = scSlidesLabel(id); if (b.textContent !== t) b.textContent = t; } }); }
@@ -6181,7 +6194,7 @@ function presenterColumn(s, idx, fromKey, near) {   // fromKey: the verse the sc
   const at = k => list.findIndex(x => bkKey(x) === k), a = at(s.ctx.f[0].k), z = at(s.ctx.f[s.ctx.f.length - 1].k); if (a < 0 || z < a) return null;
   const NEAR = near || 14; let b = list.slice(Math.max(0, a - NEAR), a), af = list.slice(z + 1, z + 1 + NEAR), run = null;
   const prev = idx > 0 ? S.slides[idx - 1] : null, first = fromKey != null || (idx != null && !(prev && prev.look === "context" && prev.sc && s.sc && prev.sc.id === s.sc.id));
-  if (first) {
+  if (first && !prJump(s.pr)) {
     let from = 0;   // the beginning of the book, unless the sermon was last in this book somewhere else
     if (fromKey != null) { const q = at(fromKey); from = q >= 0 ? q : a; }
     else for (let k = idx - 1; k >= 0; k--) { const p = S.slides[k]; if (p && p.pr && p.ctx && p.ctx.f && p.ctx.f.length) { if (p.pr.book === s.pr.book) { const q = at(p.ctx.f[p.ctx.f.length - 1].k); if (q >= 0) from = q; } break; } }
@@ -6189,6 +6202,7 @@ function presenterColumn(s, idx, fromKey, near) {   // fromKey: the verse the sc
     if (from < a) { const span = a - from; b = span <= 140 ? list.slice(from, a) : [...list.slice(from, from + 24), ...list.slice(a - 100, a)]; run = { key: bkKey(list[from]), n: Math.min(span, 124) }; }
     else if (from > z) { const span = from - z; af = span <= 140 ? list.slice(z + 1, from + 1) : [...list.slice(z + 1, z + 101), ...list.slice(from - 23, from + 1)]; run = { key: bkKey(list[from]), n: Math.min(span, 124) }; }
   }
+  if (run) run.secs = runSecs(run.n) * prPace(s.pr);
   return { b: b.map(bkUnit), f: s.ctx.f, a: af.map(bkUnit), run };
 }
 const runSecs = n => Math.max(1.6, Math.min(4.2, 1.4 + (n || 0) * 0.022));
@@ -6198,7 +6212,7 @@ const BIBLE_CH = [50,40,27,36,34,24,21,4,31,24,22,25,29,36,10,13,10,42,150,31,12
 function presenterNav(s, idx) {
   if (!s || !s.pr || !s.ctx || !s.ctx.f || !s.ctx.f.length) return null; const bi = bibleBook(s.pr.book + " 1"); if (bi < 0) return null;
   const chOf = k => +String(k).split(":")[0] || 1, lastCh = x => chOf(x.ctx.f[x.ctx.f.length - 1].k), ch = chOf(s.ctx.f[0].k);
-  const nav = { bi, ch, n: Math.max(BIBLE_CH[bi] || 1, ch), fromBi: bi, fromCh: ch, first: false }; if (idx == null) return nav;
+  const nav = { bi, ch, n: Math.max(BIBLE_CH[bi] || 1, ch), fromBi: bi, fromCh: ch, first: false, jump: prJump(s.pr), secs: 2.2 * prPace(s.pr) }; if (idx == null) return nav;
   const prev = idx > 0 ? S.slides[idx - 1] : null;
   if (prev && prev.look === "context" && prev.ctx && prev.ctx.f && prev.sc && s.sc && prev.sc.id === s.sc.id) { nav.fromCh = lastCh(prev); return nav; }
   nav.first = true; nav.fromBi = 0; nav.fromCh = 1;
@@ -6238,7 +6252,7 @@ function navGo(box, secs) {   // the bar travels from where the sermon was to wh
 function ctxRunIn(box) {   // from where the run starts, fast, slowing to rest on the verses, which come up to full strength as it arrives
   if (!box || !box._run || !box._ctx || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const col = box.querySelector(".ctx-col"), kids = [...col.children], on = new Set(box._ctx.keys), y0 = ctxY(box, [box._run.key]), y1 = ctxY(box, box._ctx.keys); if (!y0 || !y1 || y0 === y1) return;
-  const dur = runSecs(box._run.n); clearTimeout(box._ctxT); clearTimeout(box._runT);
+  const dur = box._run.secs || runSecs(box._run.n); clearTimeout(box._ctxT); clearTimeout(box._runT);
   box._ctxAnim = true; col.classList.remove("anim", "lit"); col.style.transition = "none"; col.style.transform = y0; kids.forEach(e => e.classList.remove("on"));
   void col.offsetHeight;
   col.style.transition = `transform ${dur}s cubic-bezier(.12,.75,.15,1)`; col.style.transform = y1;
@@ -6307,6 +6321,7 @@ document.addEventListener("click", e => {
   } else if (act === "retry") loadSc(id, d.ver, true);
   else if (act === "stackmenu") { if (!ed.contains(box)) return; scStackOpen = scStackOpen === id ? null : id; rerenderSc(id); }
   else if (act === "slidesmenu") { if (!ed.contains(box)) return; const was = scSlidesOpen; scSlidesOpen = was === id ? null : id; if (was && was !== id) rerenderSc(was); rerenderSc(id); }
+  else if (act === "prgo" || act === "prspeed") { if (!ed.contains(box)) return; setPresenterGo(src, act === "prgo" ? { mode: btn.dataset.k } : { speed: btn.dataset.k }); rerenderSc(id); toast(act === "prgo" ? (btn.dataset.k === "jump" ? `${d.ref} will appear at once, with no scroll` : `${d.ref} will be scrolled to`) : `${d.ref} scrolls at ${btn.dataset.k === "normal" ? "the usual" : "a " + btn.dataset.k} speed`); }
   else if (act === "slkind") { if (!ed.contains(box)) return; const k = btn.dataset.k; if (scSlidesOf(id).kind === k) return; setSectionSlides(src, k === "scroll" ? "context" : ""); rerenderSc(id); }
   else if (act === "slmore") { if (!ed.contains(box)) return; const o = scSlidesOf(id); if (!(o.kind === "scroll" && editPassageSet(S.slides[o.pass[0]]))) makeScriptureSlides(id); }
   else if (act === "sldelete") { if (!ed.contains(box)) return; const n = scSlidesOf(id).all.length; if (!n) return; snapshot(); dropSectionSlides(id, false); deckEdited(); rerenderSc(id); toast(`${n === 1 ? "The slide" : `The ${n} slides`} for ${d.ref} ${n === 1 ? "is" : "are"} deleted. Undo brings ${n === 1 ? "it" : "them"} back.`); }
@@ -6525,7 +6540,7 @@ function madeTextHtml(t) { return scMarkHtml(esc(String(t || "")).replace(/\{\{(
 function slideAtSection(si) { let s = -1; for (const x of buildSteps()) if (x.sec != null && x.sec <= si && x.slide != null) s = Math.max(s, x.slide); return s; }
 function insertMadeSlides(target, newSlides, opts = {}) {
   if (!newSlides.length) return;
-  newSlides.forEach(sl => { if (sl.sc) { const se = edSc(sl.sc.id); if (se) { const sd = readSc(se), stk = scStkFor(sd, sl); if (stk) sl.stk = stk; if (sd.pres && sl.look === "context") sl.pr = { book: bookOf(sd.ref) }; else delete sl.pr; } } });
+  newSlides.forEach(sl => { if (sl.sc) { const se = edSc(sl.sc.id); if (se) { const sd = readSc(se), stk = scStkFor(sd, sl); if (stk) sl.stk = stk; if (sd.pres && sl.look === "context") sl.pr = { book: bookOf(sd.ref), mode: sd.go.mode, speed: sd.go.speed }; else delete sl.pr; } } });
   onEdit(true);
   const groups = groupBlocks([...ed.children]);
   const si = groups.findIndex(g => g.els.includes(target));

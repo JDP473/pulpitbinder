@@ -166,6 +166,31 @@ async def main():
       dyn = await page.evaluate("i => { const d = liveDyn(i); return d && { run: d.run, b: d.b.length, f: d.f.map(u => u.k), g: d.g, len: JSON.stringify(d).length }; }", idx[0])
       check(f"{tag} the live view is sent the run {dyn}", dyn and dyn["run"] and dyn["run"]["key"] == "1:1" and dyn["b"] == 34 and dyn["len"] < 90000)
       if sent is None: sent = await page.evaluate("ix => ix.map(i => liveDyn(i))", idx)
+      # each passage chooses how it is reached: scroll speed, or a jump straight to it
+      await page.evaluate("setView('edit')"); await page.wait_for_timeout(400)
+      S1 = "document.querySelector('#editor .pb-scripture')"
+      await page.evaluate(S1 + ".scrollIntoView({ block: 'center' })"); await page.evaluate(S1 + ".querySelector('.pb-sc-sl-btn').click()"); await page.wait_for_timeout(300)
+      opts = await page.evaluate("[...document.querySelectorAll('#editor .pb-sc-sl-panel [data-act=prgo], #editor .pb-sc-sl-panel [data-act=prspeed]')].map(b => b.dataset.k + (b.getAttribute('aria-checked') === 'true' ? '*' : ''))")
+      check(f"{tag} the passage's menu offers scroll or jump, and a speed, scrolling at the usual speed to begin {opts}", opts == ["scroll*", "jump", "slow", "normal*", "fast"])
+      await page.screenshot(path=str(OUT / f"presenter_go_{tag}.png"))
+      base = dyn["run"]["secs"]
+      await page.evaluate(S1 + ".querySelector('[data-act=prspeed][data-k=fast]').click()"); await page.wait_for_timeout(400)
+      fast = await page.evaluate("i => ({ secs: liveDyn(i).run.secs, pr: S.slides[i].pr, go: document.querySelector('#editor .pb-scripture').dataset.go })", idx[0])
+      await page.evaluate(S1 + ".querySelector('[data-act=prspeed][data-k=slow]').click()"); await page.wait_for_timeout(400)
+      slow = await page.evaluate("i => liveDyn(i).run.secs", idx[0])
+      check(f"{tag} fast and slow change how long the run takes ({fast['secs']:.2f}s, {base:.2f}s, {slow:.2f}s)", abs(fast["secs"] - base * 0.55) < 0.01 and abs(slow - base * 1.7) < 0.01 and fast["pr"]["speed"] == "fast" and fast["go"] == "scroll:fast")
+      await page.evaluate(S1 + ".querySelector('[data-act=prgo][data-k=jump]').click()"); await page.wait_for_timeout(400)
+      jd = await page.evaluate("i => { const d = liveDyn(i); return { run: d.run || null, jump: d.nav.jump, pr: S.slides[i].pr.mode, go: document.querySelector('#editor .pb-scripture').dataset.go, speedRow: document.querySelectorAll('#editor .pb-sc-sl-panel [data-act=prspeed]').length, other: S.slides[" + str(idx[4]) + "].pr.mode || 'scroll' }; }", idx[0])
+      check(f"{tag} jump is kept on the passage and its slides, and only on that passage {jd}", jd == {"run": None, "jump": True, "pr": "jump", "go": "jump", "speedRow": 0, "other": "scroll"})
+      await page.evaluate("setView('present')"); await page.wait_for_timeout(700)
+      await page.evaluate("document.querySelector('#manuscript').scrollTop = 0"); await page.wait_for_timeout(500)
+      for _ in range(60):
+        if await page.evaluate("+document.querySelector('#cur-slide').dataset.idx") >= idx[0]: break
+        await page.evaluate("document.querySelector('#btn-next').click()"); await page.wait_for_timeout(60)
+      await page.wait_for_timeout(150); j0 = await page.evaluate(STAGE); jn = await page.evaluate(NAV, "#cur-slide .slide")
+      check(f"{tag} set to jump, the passage is simply there: verses lit, the book and chapter marked, nothing moving {j0 and j0['on']}", j0 and j0["on"] == "2:5" and not j0["moving"] and abs(j0["off"]) < 0.02 and jn[0]["on"] == "John" and jn[0]["off"] <= 2 and jn[1]["on"] == "2")
+      await page.evaluate("document.querySelector('#btn-next').click()"); await page.wait_for_timeout(300); j1 = await page.evaluate(STAGE); await page.wait_for_timeout(1200); j2 = await page.evaluate(STAGE)
+      check(f"{tag} its own slides still scroll from one to the next", j1 and j1["moving"] and j2["on"] == "2:6" and abs(j2["off"]) < 0.02)
       check(f"{tag} no sideways scroll", await page.evaluate("document.documentElement.scrollWidth") <= w)
       check(f"{tag} no page errors {errs}", not errs)
       await ctx.close()
