@@ -44,7 +44,7 @@ python3 tests/browser/shell.py   # sidebar, Settings page, AI and images
 python3 tests/browser/reading.py   # Scripture reading page on Materials
 python3 tests/browser/scfmt.py   # formatting Scripture and slides following it
 python3 tests/browser/pptxout.py   # saves the deck as .pptx (open tests/out/export.pptx to check it)
-python3 tests/browser/pptxanim.py   # Save PowerPoint with animations: passage slides as pictures with Morph between them (open tests/out/export-animated.pptx in PowerPoint to see the scroll)
+python3 tests/browser/pptxanim.py   # Save PowerPoint with animations: passage slides as pictures with Morph between them, and the Scripture Presenter's bar and run through the book (open tests/out/export-animated.pptx and export-presenter.pptx in PowerPoint to see the motion)
 python3 tests/browser/canvahd.py   # full-size Canva pictures through the export flow
 python3 tests/browser/scauto.py   # passage slides made when a Scripture section is added
 python3 tests/browser/slideedit.py   # editing slides and changing their kind

@@ -1672,7 +1672,7 @@ body[data-view="dash"] #btn-del{display:flex}
           </div>
           <input type="file" id="file-pptx" accept=".pptx,.pdf" multiple hidden>
           <div class="hint" id="deck-progress" aria-live="polite"></div>
-          <div class="mat-act"><button type="button" class="btn" id="btn-save-pptx" hidden>Save slides as PowerPoint (.pptx)</button><button type="button" class="btn" id="btn-save-pptx-anim" hidden title="Passage slides scroll from one to the next, as they do in Present. Their verses go in as pictures, and the scroll needs PowerPoint 2019 or Microsoft 365.">Save PowerPoint with animations (.pptx)</button><button type="button" class="btn" id="btn-save-spdf" hidden title="The manuscript on letter pages, with each slide small in the margin beside the words that bring it up">Save sermon PDF with slides beside</button></div>
+          <div class="mat-act"><button type="button" class="btn" id="btn-save-pptx" hidden>Save slides as PowerPoint (.pptx)</button><button type="button" class="btn" id="btn-save-pptx-anim" hidden title="Passage slides scroll from one to the next, and Scripture Presenter passages run through the book with their bar of books and chapters, as they do in Present. The verses go in as pictures, and the motion needs PowerPoint 2019 or Microsoft 365.">Save PowerPoint with animations (.pptx)</button><button type="button" class="btn" id="btn-save-spdf" hidden title="The manuscript on letter pages, with each slide small in the margin beside the words that bring it up">Save sermon PDF with slides beside</button></div>
           <div id="deck-status" class="deck-status"></div>
           <div class="tip" id="deck-tip" hidden><b>For a pixel-exact match,</b> also drop the PDF export of this deck. In PowerPoint choose File, then Export (or Save As), then PDF. The .pptx still supplies speaker notes and text matching.</div>
         </div>
@@ -11022,32 +11022,65 @@ function deckNotes() {
 }
 /* PowerPoint with animations. In Present a passage shown in context scrolls from one slide's verses to the next. PowerPoint
    can do the same with its Morph transition, given the same object on both slides in two places. So each slide of such a
-   passage carries the whole column of verses as one picture named "!!Passage" (the name is what Morph matches on), the same
+   passage carries the whole column of verses as one picture named "!!Passage n" (the name is what Morph matches on), the same
    size on every slide and placed so that slide's verses sit in the middle. The picture is drawn by the app's own slide code,
-   so it looks as it does here; the price is that those verses cannot be edited in PowerPoint. */
+   so it looks as it does here; the price is that those verses cannot be edited in PowerPoint.
+
+   A Scripture Presenter passage does more in Present, and so here. Its bar of books and chapters goes in as two more pictures
+   ("!!Books", "!!Chapters n"), each placed with its book or chapter in the middle, so Morph carries them along as the passage
+   moves through chapters and books. And its first slide runs through the book to reach the verses: Morph can only move what
+   is on both slides, so the slide before carries the column, and the stretch of the book it runs through ("!!Run n"), parked
+   off the edge of the slide where nobody sees them, and Morph brings them through the screen to rest. A passage set to jump
+   is simply there, as in Present. */
 const pxCtx = s => !!(s && s.made === "scripture" && s.look === "context" && s.ctx && s.ctx.f && s.ctx.f.length);
-function pptxRuns() {   // runs of two or more slides of the same passage, as [first, one past the last]
+function pptxRuns() {   // runs of two or more slides of the same passage, as [first, one past the last]; a Scripture Presenter passage counts with one
   const g = s => (s.sc ? s.sc.id : s.ref) + "|" + (s.ver || ""), out = [];
-  for (let i = 0; i < S.slides.length;) { if (!pxCtx(S.slides[i])) { i++; continue; } let j = i + 1; while (j < S.slides.length && pxCtx(S.slides[j]) && g(S.slides[j]) === g(S.slides[i])) j++; if (j - i >= 2) out.push([i, j]); i = j; }
+  for (let i = 0; i < S.slides.length;) { if (!pxCtx(S.slides[i])) { i++; continue; } let j = i + 1; while (j < S.slides.length && pxCtx(S.slides[j]) && g(S.slides[j]) === g(S.slides[i])) j++; if (j - i >= 2 || S.slides[i].pr) out.push([i, j]); i = j; }
   return out;
 }
-const PX_MORPH = '<mc:AlternateContent xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"><mc:Choice xmlns:p159="http://schemas.microsoft.com/office/powerpoint/2015/09/main" Requires="p159"><p:transition spd="med" xmlns:p14="http://schemas.microsoft.com/office/powerpoint/2010/main" p14:dur="900"><p159:morph option="byObject"/></p:transition></mc:Choice><mc:Fallback><p:transition spd="med"><p:fade/></p:transition></mc:Fallback></mc:AlternateContent>';
-async function passagePictures(onStep) {   // slide number -> { blob, r (its place, in fractions of the slide), morph }
-  const out = new Map(), runs = pptxRuns(), W = 1920; if (!runs.length) return out;
+const pxMorph = ms => `<mc:AlternateContent xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"><mc:Choice xmlns:p159="http://schemas.microsoft.com/office/powerpoint/2015/09/main" Requires="p159"><p:transition spd="${ms >= 1500 ? "slow" : "med"}" xmlns:p14="http://schemas.microsoft.com/office/powerpoint/2010/main" p14:dur="${Math.round(ms)}"><p159:morph option="byObject"/></p:transition></mc:Choice><mc:Fallback><p:transition spd="${ms >= 1500 ? "slow" : "med"}"><p:fade/></p:transition></mc:Fallback></mc:AlternateContent>`;
+/* What each slide of those passages needs, by slide number: col (the column: a picture, its place in fractions of the slide,
+   its name), under (pictures that lie with the column: the run, and the column of the passage before on its way out), nav (the
+   bar), dur (the Morph into this slide, in milliseconds; 0 for none). out.tail holds what the slide before a run-in carries. */
+async function passagePictures(onStep) {
+  const out = new Map(), tail = new Map(), runs = pptxRuns(), W = 1920; out.tail = tail; if (!runs.length) return out;
   const h2c = await loadH2c(), total = runs.reduce((n, [a, b]) => n + b - a, 0); let done = 0;
   const host = el("div"); host.style.cssText = `position:fixed;left:-99999px;top:0;width:${W}px;pointer-events:none`; document.body.append(host);
+  const fonts = async () => { if (document.fonts && document.fonts.ready) await document.fonts.ready; };
+  const shot = async (e, most = 1) => { const cv = await h2c(e, { backgroundColor: null, scale: Math.min(most, 14000 / Math.max(e.offsetHeight, e.offsetWidth, 1)), logging: false }); return new Promise(r => cv.toBlob(r, "image/png")); };
+  const free = box => { box.style.width = W + "px"; box.style.maxWidth = "none"; box.style.borderRadius = "0"; box.style.overflow = "visible"; box.style.background = "transparent"; };
   // a slide's column standing free of the slide, laid out as the slide lays it out, so all of it can be measured and drawn
   const stand = (s, b, f, a) => {
     const box = el("div", { class: "slide" }); renderMade(box, { ...s, ctx: { ...s.ctx, b, f, a } }, null, null, null); box._ctxAnim = true;   // and left where it is put
-    box.style.width = W + "px"; box.style.maxWidth = "none"; box.style.aspectRatio = "auto"; box.style.borderRadius = "0"; box.style.overflow = "visible"; box.style.background = "transparent";
+    free(box); box.style.aspectRatio = "auto";
     const wrap = box.querySelector(".mk-ctx"), col = box.querySelector(".ctx-col"); if (!wrap || !col) return null;
     wrap.style.overflow = "visible"; wrap.style.maskImage = wrap.style.webkitMaskImage = "none"; col.style.transform = "none";
     box.querySelectorAll(".n,.hid,.mk-ref,.mk-sec,.pr-nav").forEach(x => x.remove());
     host.replaceChildren(box); box.style.height = col.offsetHeight + "px"; return { box, col, kids: [...col.children] };
   };
+  const dim = m => m.kids.forEach(e => e.classList.remove("on"));
+  // the bar of a Scripture Presenter slide: each row as one picture, drawn once for each book or chapter it marks
+  const strips = new Map();
+  const bar = async (s, nv) => {
+    const th = s.theme || { bg: "#1c2433", fg: "#f3f1ea", accent: "#e2b55e" }, asp = slideAspect(s), H = W / asp;
+    const box = el("div", { class: "slide made made-scripture" }); free(box); box.style.aspectRatio = String(asp); box.style.color = th.fg;
+    const n = navEl(nv, th); box.append(n); host.replaceChildren(box); await fonts();
+    const rows = [...n.querySelectorAll(".pr-row")], sts = navRows(box), res = []; if (rows.length < 2 || sts.length < 2) return null;
+    for (let q = 0; q < 2; q++) {
+      const row = rows[q], st = sts[q], kids = [...st.children]; row.style.overflow = "visible"; row.style.maskImage = row.style.webkitMaskImage = "none"; st.style.transform = "none";
+      kids.forEach(e => { e.style.transition = "none"; }); navMark(st, q ? nv.ch - 1 : nv.bi);
+      const mids = kids.map(e => e.offsetLeft - st.offsetLeft + e.offsetWidth / 2), key = `${q}|${q ? nv.n + "|" + nv.ch : nv.bi}|${th.fg}|${th.accent}|${asp}`;
+      let pict = strips.get(key); if (!pict) { pict = { blob: await shot(st), key: "bar|" + key }; strips.set(key, pict); }
+      const y = (n.offsetTop + row.offsetTop) / H, h = row.offsetHeight / H;
+      res.push({ pict, y, h, w: st.offsetWidth / W, x: i => (W / 2 - mids[Math.max(0, Math.min(mids.length - 1, i))]) / W, name: q ? "!!Chapters " + (nv.bi + 1) : "!!Books" });
+    }
+    const mark = r => ({ x: 0.5 - 0.013, y: r.y + r.h - 0.0022 * asp, w: 0.026, h: 0.0022 * asp });
+    return { rows: res, bi: nv.bi, ch: nv.ch, fromBi: nv.fromBi, fromCh: nv.fromCh, secs: nv.secs, jump: !!nv.jump, marks: [mark(res[0]), mark(res[1])], band: [Math.max(0, res[0].y - 0.006), res[1].y + res[1].h + 0.006], acc: th.accent || "#e2b55e" };
+  };
+  const tails = i => { if (!tail.has(i)) tail.set(i, []); return tail.get(i); };
   try {
-    for (const [a, z] of runs) {
-      const idx = []; for (let i = a; i < z; i++) idx.push(i);
+    for (let rn = 0; rn < runs.length; rn++) {
+      const [a, z] = runs[rn], idx = []; for (let i = a; i < z; i++) idx.push(i);
       const colOf = i => { const s = S.slides[i], pc = presenterColumn(s, i, null); return [...((pc && pc.b) || s.ctx.b || []), ...s.ctx.f, ...((pc && pc.a) || s.ctx.a || [])]; };
       // one column for the whole run: the longest one that holds every slide's verses, each slide's together and in order
       let base = null, span = null;
@@ -11057,28 +11090,57 @@ async function passagePictures(onStep) {   // slide number -> { blob, r (its pla
         if (sp.every(Boolean)) { base = cand; span = sp; break; }
       }
       if (!base) { done += idx.length; continue; }   // these slides go in as the ordinary export writes them
-      const lo = Math.min(...span.map(x => x[0])), hi = Math.max(...span.map(x => x[1])), s0 = S.slides[a], H = W / slideAspect(s0);
+      const lo = Math.min(...span.map(x => x[0])), hi = Math.max(...span.map(x => x[1])), s0 = S.slides[a], H = W / slideAspect(s0), name = "!!Passage " + (rn + 1);
       // no more of the passage around the run than can come into view: a little over half a slide above and below
       let m = stand(s0, base.slice(0, lo), base.slice(lo, hi + 1), base.slice(hi + 1)); if (!m) { done += idx.length; continue; }
-      if (document.fonts && document.fonts.ready) await document.fonts.ready;
+      await fonts();
       const top = k => m.kids[k].offsetTop, bot = k => m.kids[k].offsetTop + m.kids[k].offsetHeight, reach = H * 0.62;
       let i0 = lo, i1 = hi; while (i0 > 0 && top(lo) - top(i0) < reach) i0--; while (i1 < base.length - 1 && bot(i1) - bot(hi) < reach) i1++;
-      let size = null;
+      let size = null, gap = 0;
       for (let n = 0; n < idx.length; n++) {
         const i = idx[n], s = S.slides[i], [k0, k1] = span[n]; if (onStep) onStep(0, 0, `Drawing passage slide ${++done} of ${total}…`);
         m = stand(s, base.slice(i0, k0), s.ctx.f, base.slice(k1 + 1, i1 + 1)); if (!m) continue;
-        if (document.fonts && document.fonts.ready) await document.fonts.ready;
+        await fonts();
         const on = m.kids.filter(e => e.classList.contains("on")), cw = m.col.offsetWidth, ch = m.col.offsetHeight; if (!on.length || !cw || !ch) continue;
-        if (!size) size = { w: cw, h: ch };   // every slide's picture is the same size, so the move between them is a pure slide
-        const mid = (on[0].offsetTop + on[on.length - 1].offsetTop + on[on.length - 1].offsetHeight) / 2;
-        const cv = await h2c(m.col, { backgroundColor: null, scale: Math.min(1, 14000 / ch), logging: false });
-        const blob = await new Promise(r => cv.toBlob(r, "image/png")); if (!blob) continue;
-        out.set(i, { blob, r: { x: m.col.offsetLeft / W, y: (H / 2 - mid) / H, w: size.w / W, h: size.h / H }, morph: n > 0, px: { w: cv.width, h: cv.height } });
+        if (!size) { size = { w: cw, h: ch }; gap = parseFloat(getComputedStyle(m.col).rowGap) || 0; }   // every slide's picture is the same size, so the move between them is a pure slide
+        const mid = (on[0].offsetTop + on[on.length - 1].offsetTop + on[on.length - 1].offsetHeight) / 2, blob = await shot(m.col); if (!blob) continue;
+        const nv = s.pr ? presenterNav(s, i) : null;
+        out.set(i, { col: { pict: { blob }, r: { x: m.col.offsetLeft / W, y: (H / 2 - mid) / H, w: size.w / W, h: size.h / H }, name }, under: [], nav: nv ? await bar(s, nv) : null, dur: n > 0 && out.get(i - 1) ? 900 : 0 });
       }
+      // The first slide of a Scripture Presenter passage: the run through the book, and the bar travelling to its book.
+      const first = out.get(a); let pv = a - 1; while (pv >= 0 && S.slides[pv].hidden) pv--;
+      if (!first || !s0.pr || prJump(s0.pr) || pv < 0) continue;
+      const pc = presenterColumn(s0, a, null), run = pc && pc.run, nav = first.nav, rest = first.col.r, key = u => String(u.k), held = new Set(base.slice(i0, i1 + 1).map(key));
+      if (!run && !(nav && (nav.fromBi !== nav.bi || nav.fromCh !== nav.ch))) continue;
+      const fwd = !run || !!(pc.b.length && key(pc.b[0]) === String(run.key));   // onward through the book (the words move up) or back (they move down)
+      // the stretch between where the sermon was and the top (or bottom) of this passage's own picture, as a picture joined to it
+      let strip = null;
+      if (run) {
+        let units = [];
+        if (fwd && !held.has(key(pc.b[0]))) { const k = pc.b.findIndex(u => key(u) === key(base[i0])); units = k >= 0 ? pc.b.slice(0, k) : pc.b; }
+        else if (!fwd && !held.has(key(pc.a[pc.a.length - 1]))) { const k = pc.a.findIndex(u => key(u) === key(base[i1])); units = k >= 0 ? pc.a.slice(k + 1) : pc.a; }
+        if (units.length && (m = stand(s0, [], units, []))) {
+          dim(m); await fonts(); const h = m.col.offsetHeight, blob = h ? await shot(m.col, 0.5) : null;   // it goes by fast, so it need not be sharp
+          if (blob) strip = { pict: { blob }, r: { x: rest.x, y: fwd ? rest.y - (h + gap) / H : rest.y + rest.h + gap / H, w: rest.w, h: h / H }, name: "!!Run " + (rn + 1) };
+        }
+      }
+      const t = tails(pv), was = out.get(pv);
+      if (run) {
+        // the passage's column with nothing lit yet, for the slide before: its verses light as it comes to rest
+        let before = first.col.pict; const [k0, k1] = span[0];
+        if ((m = stand(s0, base.slice(i0, k0), s0.ctx.f, base.slice(k1 + 1, i1 + 1)))) { dim(m); await fonts(); const blob = await shot(m.col); if (blob) before = { blob }; }
+        // how far everything travels: from wholly off the bottom of the slide (or the top, going back) to rest
+        let D = fwd ? 1.02 - (strip ? strip.r.y : rest.y) : -((strip ? strip.r.y + strip.r.h : rest.y + rest.h) + 0.02);
+        // the slide before is a passage too: its column leaves the same way, at the same pace, as one scroll
+        if (was) { D = fwd ? Math.max(D, was.col.r.y + was.col.r.h + 0.02) : Math.min(D, was.col.r.y - 1.02); first.under.push({ pict: was.col.pict, r: { ...was.col.r, y: was.col.r.y - D }, name: was.col.name }); }
+        t.push({ pict: before, r: { ...rest, y: rest.y + D }, name });
+        if (strip) { first.under.push(strip); t.push({ pict: strip.pict, r: { ...strip.r, y: strip.r.y + D }, name: strip.name }); }
+      }
+      // the bar: where the slide before has none, it waits just above the slide, on the book the sermon was last in and on chapter 1
+      if (nav && !(was && was.nav)) { const up = nav.band[1] + 0.02, from = [nav.fromBi, nav.fromBi === nav.bi ? nav.fromCh - 1 : 0]; nav.rows.forEach((r, q) => t.push({ pict: r.pict, r: { x: r.x(from[q]), y: r.y - up, w: r.w, h: r.h }, name: r.name })); }
+      first.dur = Math.round((run ? run.secs : nav.secs) * 1000);
     }
   } finally { host.remove(); }
-  // a run with a slide that could not be drawn would jump, so its first drawn slide after a gap starts afresh
-  for (const [a, z] of runs) for (let i = a; i < z; i++) { const m = out.get(i); if (m && m.morph && !out.get(i - 1)) m.morph = false; }
   return out;
 }
 async function deckPptx(onStep, opt = {}) {
@@ -11102,22 +11164,27 @@ async function deckPptx(onStep, opt = {}) {
 
   // The top and bottom of a passage column fade out, as on the slide. PowerPoint cannot fade a picture's edge, so two strips
   // cut from the slide's own background, solid at the edge and clearing toward the middle, lie over the column there.
-  const curtains = async (bkey, bgName, color) => {
+  // (Under a Scripture Presenter's bar the top strip is taller, as the slide's own fade is; and the bar's rows fade at the left
+  // and right in the same way.)
+  const curtains = async (bkey, bgName, color, nav) => {
     const out = [], blob = bgName ? (media.find(m => m[0] === bgName) || [])[1] : null; let bm = null;
-    for (const [tag, y0, y1, stops] of [["t", 0, 0.16, [[0, 1], [0.125, 1], [1, 0]]], ["b", 0.78, 1, [[0, 0], [0.5455, 1], [1, 1]]]]) {
-      const key = `fade|${bkey}|${tag}`; let name = mediaKey.get(key);
-      if (!name) {
-        const top = Math.round(y0 * BGH), h = Math.round(y1 * BGH) - top, cv = document.createElement("canvas"); cv.width = BGW; cv.height = h; const x = cv.getContext("2d");
+    const cuts = [nav ? ["tn", "!!Top fade", 0, 0, 1, 0.28, 0, [[0, 1], [0.5357, 1], [1, 0]]] : ["t", "!!Top fade", 0, 0, 1, 0.16, 0, [[0, 1], [0.125, 1], [1, 0]]], ["b", "!!Bottom fade", 0, 0.78, 1, 1, 0, [[0, 0], [0.5455, 1], [1, 1]]]];
+    if (nav) { const [y0, y1] = nav.band.map(v => Math.round(v * 1000) / 1000); cuts.push(["l" + y0 + "-" + y1, "!!Bar left", 0, y0, 0.22, y1, 1, [[0, 1], [1, 0]]], ["r" + y0 + "-" + y1, "!!Bar right", 0.78, y0, 1, y1, 1, [[0, 0], [1, 1]]]); }
+    for (const [tag, name, x0, y0, x1, y1, across, stops] of cuts) {
+      const key = `fade|${bkey}|${tag}`; let file = mediaKey.get(key);
+      if (!file) {
+        const left = Math.round(x0 * BGW), top = Math.round(y0 * BGH), w = Math.max(1, Math.round(x1 * BGW) - left), h = Math.max(1, Math.round(y1 * BGH) - top), cv = document.createElement("canvas"); cv.width = w; cv.height = h; const x = cv.getContext("2d");
         if (blob && !bm) { try { bm = await createImageBitmap(blob); } catch {} }
-        if (bm) x.drawImage(bm, 0, -top, BGW, BGH); else { x.fillStyle = color; x.fillRect(0, 0, BGW, h); }
-        const g = x.createLinearGradient(0, 0, 0, h); stops.forEach(([at, al]) => g.addColorStop(at, `rgba(0,0,0,${al})`));
-        x.globalCompositeOperation = "destination-in"; x.fillStyle = g; x.fillRect(0, 0, BGW, h);
-        const png = await new Promise(r => cv.toBlob(r, "image/png")); if (!png) continue; name = addMedia(key, { blob: png, ext: "png" });
+        if (bm) x.drawImage(bm, -left, -top, BGW, BGH); else { x.fillStyle = color; x.fillRect(0, 0, w, h); }
+        const g = across ? x.createLinearGradient(0, 0, w, 0) : x.createLinearGradient(0, 0, 0, h); stops.forEach(([at, al]) => g.addColorStop(at, `rgba(0,0,0,${al})`));
+        x.globalCompositeOperation = "destination-in"; x.fillStyle = g; x.fillRect(0, 0, w, h);
+        const png = await new Promise(r => cv.toBlob(r, "image/png")); if (!png) continue; file = addMedia(key, { blob: png, ext: "png" });
       }
-      out.push({ name: tag === "t" ? "!!Top fade" : "!!Bottom fade", img: { name }, r: { x: 0, y: y0, w: 1, h: y1 - y0 } });
+      out.push({ name, bar: !!across, img: { name: file }, r: { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } });
     }
     return out;
   };
+  const held = p => p.img || (p.img = { name: addMedia(p.key || "", { blob: p.blob, ext: "png" }) });   // a picture goes into the file once, however many slides show it
   // a slide made here: its theme's background as a picture, then its words as one editable text box
   async function made(c, s, sec, mo) {
     const th = s.theme || { bg: "#1c2433", fg: "#f3f1ea", accent: "#e2b55e" }, fg = th.fg || "#f3f1ea", acc = th.accent || "#e2b55e";
@@ -11143,8 +11210,15 @@ async function deckPptx(onStep, opt = {}) {
     let anchor = "ctr", box = { x: 0.08, y: 0.06 * CX / CY, w: 0.84, h: 1 - 0.12 * CX / CY };
     if (mo) {   // a passage in context, for Morph: the column as a picture, its edges faded, and the reference still as words
       const u = CX / CY / 100;
-      pic(c, mo.r, mo.img, { name: "!!Passage", exact: true, descr: scPlainText(s.text || "") });
-      for (const f of await curtains(bkey, bgImg && bgImg.name, bgTheme.bg)) pic(c, f.r, f.img, { name: f.name, exact: true });
+      for (const p of mo.under) pic(c, p.r, held(p.pict), { name: p.name, exact: true });
+      pic(c, mo.col.r, held(mo.col.pict), { name: mo.col.name, exact: true, descr: scPlainText(s.text || "") });
+      const fades = await curtains(bkey, bgImg && bgImg.name, bgTheme.bg, mo.nav);
+      for (const f of fades) if (!f.bar) pic(c, f.r, f.img, { name: f.name, exact: true });
+      if (mo.nav) {   // the bar lies over the top fade: its two rows, their own fades at the sides, and the mark under the middle of each
+        mo.nav.rows.forEach((r, q) => pic(c, { x: r.x(q ? mo.nav.ch - 1 : mo.nav.bi), y: r.y, w: r.w, h: r.h }, held(r.pict), { name: r.name, exact: true }));
+        for (const f of fades) if (f.bar) pic(c, f.r, f.img, { name: f.name, exact: true });
+        mo.nav.marks.forEach((r, q) => sp(c, r, { name: "!!Mark " + (q + 1), exact: true, txBox: false, fill: pxSolid(rgba(mo.nav.acc, 0.9)) }));
+      }
       if (s.ref) sp(c, { x: 0.32, y: 1 - 8.4 * u, w: 0.6, h: 3.6 * u }, { name: "!!Reference", exact: true, body: pxBody([P(R(s.ver ? `${s.ref} · ${s.ver}` : s.ref, { size: 2.3, b: true, caps: true, spc: 0.23, color: acc }), { algn: "r" })], { anchor: "b" }) });
     } else switch (s.made) {
       case "statement": rich(s.text, { size: fitSize(w, true), b: true, font: head, lh: 1.15 / 1.2 }, "ctr"); ref("ctr"); break;
@@ -11273,12 +11347,12 @@ async function deckPptx(onStep, opt = {}) {
   const notes = deckNotes(), slides = [], motion = opt.motion ? await passagePictures(onStep) : new Map();
   for (let i = 0; i < S.slides.length; i++) {
     const s = S.slides[i], c = ctx(), mo = motion.get(i) || null; if (onStep) onStep(i + 1, S.slides.length);
-    if (mo) mo.img = { name: addMedia("", { blob: mo.blob, ext: "png" }) };
     if (s.made) await made(c, s, secTagFor(i), mo);
     else if (s.exact) { bgColor(c, "#ffffff"); const img = await getImg(s.exact); if (img) pic(c, contain(img, FULL), img, { name: "Slide picture" }); }
     else if (s.model) await model(c, s.model);
     else await plain(c, s);
-    slides.push({ c, hidden: !!s.hidden, notes: notes[i] || "", morph: !!(mo && mo.morph) });
+    for (const p of (motion.tail && motion.tail.get(i)) || []) pic(c, p.r, held(p.pict), { name: p.name, exact: true });   // what the next slide's run-in starts from, off the edge of this one
+    slides.push({ c, hidden: !!s.hidden, notes: notes[i] || "", morph: mo ? mo.dur : 0 });
   }
 
   // the package around the slides: one blank layout, a plain theme, and a notes page
@@ -11311,7 +11385,7 @@ async function deckPptx(onStep, opt = {}) {
   z.file("ppt/notesMasters/_rels/notesMaster1.xml.rels", pxRels([["rId1", "theme", "../theme/theme2.xml"]]));
   slides.forEach(({ c, hidden, notes: nt, morph }, i) => {
     const k = i + 1;
-    z.file(`ppt/slides/slide${k}.xml`, `${PX_HEAD}<p:sld ${PX_NS}${hidden ? ' show="0"' : ""}><p:cSld>${c.bg}<p:spTree>${PX_GRP}${c.xml.join("")}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>${morph ? PX_MORPH : ""}</p:sld>`);
+    z.file(`ppt/slides/slide${k}.xml`, `${PX_HEAD}<p:sld ${PX_NS}${hidden ? ' show="0"' : ""}><p:cSld>${c.bg}<p:spTree>${PX_GRP}${c.xml.join("")}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>${morph ? pxMorph(morph) : ""}</p:sld>`);
     z.file(`ppt/slides/_rels/slide${k}.xml.rels`, pxRels([["rId1", "slideLayout", "../slideLayouts/slideLayout1.xml"], ...c.rels.map((t, j) => [`rId${j + 2}`, "image", t]), [`rId${c.rels.length + 2}`, "notesSlide", `../notesSlides/notesSlide${k}.xml`]]));
     const paras = nt ? nt.split(/\n+/).map(t => t.trim()).filter(Boolean).map(t => `<a:p><a:r><a:rPr lang="en-US" dirty="0"/><a:t>${xe(t)}</a:t></a:r></a:p>`).join("") : '<a:p><a:endParaRPr lang="en-US"/></a:p>';
     z.file(`ppt/notesSlides/notesSlide${k}.xml`, `${PX_HEAD}<p:notes ${PX_NS}><p:cSld><p:spTree>${PX_GRP}<p:sp><p:nvSpPr><p:cNvPr id="2" name="Slide Image Placeholder 1"/><p:cNvSpPr><a:spLocks noGrp="1" noRot="1" noChangeAspect="1"/></p:cNvSpPr><p:nvPr><p:ph type="sldImg" idx="2"/></p:nvPr></p:nvSpPr><p:spPr/></p:sp><p:sp><p:nvSpPr><p:cNvPr id="3" name="Notes Placeholder 2"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph type="body" idx="3"/></p:nvPr></p:nvSpPr><p:spPr/><p:txBody><a:bodyPr/><a:lstStyle/>${paras}</p:txBody></p:sp></p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:notes>`);
@@ -11435,7 +11509,7 @@ let pptxBusy = false;
 async function savePptx(btn, opt = {}) {
   if (pptxBusy) return;
   if (!S.slides.length) { toast("There are no slides to save yet. Make some from the manuscript, or drop a .pptx in Details."); return; }
-  if (opt.motion && !pptxRuns().length) { toast("No passage here is shown in context over two or more slides, so there is nothing to animate. Use Save slides as PowerPoint."); return; }
+  if (opt.motion && !pptxRuns().length) { toast("No passage here is shown in context over two or more slides, and there is no Scripture Presenter passage, so there is nothing to animate. Use Save slides as PowerPoint."); return; }
   if (!window.JSZip) { toast("The PowerPoint writer did not load. Check your connection and reload."); return; }
   if (!downloads) { toast("Saving files is not available in this view."); return; }
   pptxBusy = true; const label = btn ? btn.textContent : ""; if (btn) btn.disabled = true;
