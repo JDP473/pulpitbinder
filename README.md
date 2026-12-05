@@ -36,6 +36,7 @@ Today it runs inside Claude as a published page on Jarred Pettijohn's account, w
 ```bash
 cd tests/node && npm install && cd ../..
 node tests/node/live.js       # live view: the relay, the viewer page, and the app together (no browser needed)
+python3 tests/browser/livestuck.py   # the same in a real browser, with the relay run on this machine (after: pip install playwright, below)
 pip install playwright        # uses an installed Chromium
 python3 tests/browser/dash.py # dashboard with 26 seeded sermons
 python3 tests/browser/pk.py   # slide picker, Canva mock, Scripture slides
