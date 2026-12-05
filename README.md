@@ -28,13 +28,14 @@ Today it runs inside Claude as a published page on Jarred Pettijohn's account, w
 | `docs/ROADMAP.md` | The path from the Claude-hosted version to a standalone product. |
 | `tests/browser/` | Playwright scripts that load the page with mocked Claude, Canva, and Firecrawl. |
 | `tests/usability/` | A step-at-a-time browser for usability walk-throughs by smaller Claude models. |
-| `tests/node/` | jsdom checks for boot and sync. |
+| `tests/node/` | jsdom checks for boot and sync, and the live view end to end (`live.js`). |
 | `tests/fixtures/` | A generic 12-slide deck and placeholder images for tests. |
 
 ## Running the tests
 
 ```bash
 cd tests/node && npm install && cd ../..
+node tests/node/live.js       # live view: the relay, the viewer page, and the app together (no browser needed)
 pip install playwright        # uses an installed Chromium
 python3 tests/browser/dash.py # dashboard with 26 seeded sermons
 python3 tests/browser/pk.py   # slide picker, Canva mock, Scripture slides

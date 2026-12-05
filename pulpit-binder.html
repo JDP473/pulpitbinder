@@ -1414,7 +1414,7 @@ body[data-view="edit"] .subtabs{position:sticky;top:calc(env(safe-area-inset-top
 .lv-state{display:flex;align-items:center;gap:8px;font-size:14px}.lv-state i{width:10px;height:10px;border-radius:50%;background:var(--muted);flex:none}
 .lv-state.on i{background:#2e9e5b;box-shadow:0 0 0 3px rgba(46,158,91,.25)}.lv-state.err i{background:#c2452d}
 .lv-setup{border:1px solid var(--line);border-radius:8px;padding:12px;font-size:13.5px;line-height:1.5}.lv-setup code{word-break:break-all}
-#btn-live.on{border-color:#2e9e5b;color:#2e9e5b}
+#btn-live.on{border-color:#2e9e5b;color:#2e9e5b}#btn-live.on.err{border-color:#c2452d;color:#c2452d}
 .es-orig{font:14px/1.55 var(--f-read);color:var(--muted);border-left:3px solid var(--accent);padding:4px 12px;max-height:9.5em;overflow:auto;white-space:pre-wrap}
 .es-orig-full{max-height:min(46vh,420px);color:var(--ink)}
 .es-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
@@ -3897,7 +3897,7 @@ function openRec(r) {
   cur = 0; loadForm(); loadEditor(); S.transcript = plainFromHtml(S.html); rebuild(); renderEditStats(); renderMediaPanel(); renderBindings(); renderTags(); renderAnalysis(); if (view === "present") renderPresent(); if (view === "materials") renderMaterials(); if (view === "build" && buildSub === "slides") renderSlidesTab(); listenReset();
   if (mdOn) $("#md-src").value = mdDocument();
   sd = null; stXrOpen = null; if (view === "study" || (view === "edit" && sideTab === "st")) renderStudy();
-  watchCurrent();
+  watchCurrent(); liveSermon();
 }
 
 /* ---------------- present view ---------------- */
@@ -4152,7 +4152,13 @@ $("#btn-full").onclick = full;
    This page cannot serve the public, so slides are drawn to pictures here and handed to a small relay
    (Cloudflare, reached through the "Pulpit Live" connector); the relay serves the viewer. See live/worker.js. */
 const LIVE_SRV = "Pulpit Live", LIVE_HOST = "https://live.pettijohn.me";
-var lv = { on: false, busy: false, gen: 0, sent: 0, total: 0, err: "", shown: -1, showing: false, want: -1, timer: 0, deckTimer: 0, hashes: [], running: false, again: false };
+/* hashes: the fingerprints the relay was last given, one per slide. need: slide numbers whose picture it still lacks.
+   hold: a slide whose own picture could not be sent, and when to try it again. shown: the slide the relay says is on screen. */
+var lv = { on: false, busy: false, gen: 0, err: "", fix: false, shown: -1, showing: false, timer: 0, deckTimer: 0, deckDue: 0, editTimer: 0, deckAt: 0, running: false, again: false,
+  code: "", hashes: [], need: new Set(), hold: new Map(), byHash: false, fails: 0, showFails: 0 };
+/* How long things are given, in milliseconds. beat: with everything in place, how often the relay is looked in on, so anything
+   lost on the way (a dropped call, a relay that was closed from somewhere else) is put right without anyone noticing. */
+const LIVE_T = { beat: 40000, call: 25000, slide: 60000, draw: 60000, edit: 1500, show: 150, back: 1500, backMax: 20000, hold: 2000, holdMax: 60000, kick: 3000, kickFix: 10000 };
 let h2cP = null;
 const loadH2c = () => h2cP || (h2cP = new Promise((res, rej) => {
   if (window.html2canvas) return res(window.html2canvas);
@@ -4173,13 +4179,40 @@ function liveLink(make) {
 }
 const liveUrl = () => { const l = liveOwn() || S.meta.live; return l && l.code ? `${LIVE_HOST}/v/${l.code}` : ""; };
 const livePayload = res => { const t = res && Array.isArray(res.content) ? res.content.find(c => c && c.type === "text") : null; try { const o = JSON.parse(t ? t.text : ""); if (o && typeof o === "object") return o; } catch {} const p = canvaPayload(res); return p && typeof p === "object" ? p : {}; };
-async function liveCall(tool, args) {
-  if (!mcpNs) throw new Error("Live view needs the Pulpit Live connector");
-  const l = liveLink();
-  const res = await mcpNs.callTool(LIVE_SRV, tool, { code: l.code, secret: l.secret, ...args });
-  const out = livePayload(res);
-  if (out.error) throw new Error(out.error === "link_taken" ? (liveOwn() ? "That link name is already in use. Choose another in Settings, New sermons." : "That link belongs to another sermon. Choose New link.") : "The live service refused that (" + out.error + ")");
-  return out;
+/* Every call to the relay is given a time limit: one that is never answered (the wifi dropped, the laptop slept) is an
+   error to try again, not something to wait on forever. Calls that move the screen go one at a time, in the order asked. */
+const LIVE_FIX = { needs_reauth: 1, server_not_connected: 1, selection_required: 1, server_not_found: 1, not_in_manifest: 1, blocked_by_policy: 1, approval_required: 1, not_granted: 1, capability_disabled: 1, capability_removed: 1, consent_required: 1, user_changed: 1 };   // only he can put these right, in Claude
+const liveWhy = e => {
+  const c = e && e.code;
+  if (c === "needs_reauth") return "Pulpit Live needs to be connected again: in Claude, open Settings, Connectors.";
+  if (c === "server_not_connected" || c === "server_not_found" || c === "selection_required") return "The Pulpit Live connector is not set up yet. Steps are below.";
+  if (LIVE_FIX[c]) return "Claude has not allowed Pulpit Live for this page. Allow it when Claude asks, then start the live view again.";
+  if (c === "timeout" || c === "server_unavailable" || c === "upstream_error" || c === "rate_limited" || c === "cancelled") return "The live service could not be reached. Trying again.";
+  return (e && e.message) || "Live view stopped";
+};
+const liveRefused = code => Object.assign(new Error(code === "link_taken" ? (liveOwn() ? "That link name is already in use. Choose another in Settings, New sermons." : "That link belongs to another sermon. Choose New link.") : "The live service refused that (" + code + ")"), { refused: code });
+let liveQ = Promise.resolve();
+const liveTurn = fn => { const p = liveQ.then(fn, fn); liveQ = p.catch(() => {}); return p; };
+function liveCall(tool, args, ms) {
+  const run = async () => {
+    if (!mcpNs) throw Object.assign(new Error("Live view needs the Pulpit Live connector"), { fix: true, code: "server_not_connected" });
+    const l = liveLink(); let t = 0, ac = null, res; try { ac = new AbortController(); } catch {}
+    try {
+      res = await Promise.race([
+        mcpNs.callTool(LIVE_SRV, tool, { code: l.code, secret: l.secret, ...args }, ac ? { signal: ac.signal } : undefined),
+        new Promise((_, rej) => { t = setTimeout(() => { rej({ code: "timeout", message: "The live service did not answer" }); try { ac && ac.abort(); } catch {} }, ms || LIVE_T.call); })]);
+    } catch (e) {
+      let out = e && e.code === "tool_error" ? livePayload(e.result) : {};   // the relay answered, and said no
+      if (!out.error && e && e.code === "tool_error") { try { const m = JSON.parse(e.message); if (m && typeof m === "object") out = m; } catch {} }
+      if (out.error) throw liveRefused(out.error);
+      throw Object.assign(new Error(liveWhy(e)), { code: (e && e.code) || "upstream_error", fix: !!(e && LIVE_FIX[e.code]), after: +(e && e.retryAfterMs) || 0, raw: (e && e.message) || "" });
+    } finally { clearTimeout(t); }
+    const out = livePayload(res);
+    if (out.error) throw liveRefused(out.error);
+    if (res && res.isError) throw liveRefused("error");
+    return out;
+  };
+  return tool === "live_slide" ? run() : liveTurn(run);
 }
 const liveSig = i => {
   const sl = S.slides[i]; if (!sl) return "";
@@ -4236,85 +4269,177 @@ function copyable(box, i) {
   box.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); copySlidePic(i); } });
   return box;
 }
-const LIVE_WIDTHS = [3840, 2560, 1920];
+const LIVE_WIDTHS = [3840, 2560, 1920, 1280];
 async function liveShot(i) {
   // Drawn 3840 wide, so the picture is sharp on a 4K screen. Each call to the relay carries at most 1 MiB, so a slide
-  // too heavy at that size (a busy photograph) steps down in quality a little, then in size.
+  // too heavy at that size (a busy photograph) steps down in quality a little, then in size, until it does fit.
   const cut = d => d.slice(d.indexOf(",") + 1); let d = "";
   for (const w of LIVE_WIDTHS) {
-    const c = await slideCanvas(i, w), last = w === LIVE_WIDTHS[LIVE_WIDTHS.length - 1]; let q = 0.9; d = c.toDataURL("image/jpeg", q);
-    while (d.length > 800000 && q > (last ? 0.35 : 0.72)) { q -= 0.06; d = c.toDataURL("image/jpeg", q); }
+    const c = await slideCanvas(i, w), low = w <= 1920; let q = 0.9; d = c.toDataURL("image/jpeg", q);
+    while (d.length > 800000 && q > (low ? 0.35 : 0.72)) { q -= 0.06; d = c.toDataURL("image/jpeg", q); }
     if (d.length <= 800000) break;
   }
   return cut(d);
 }
 function liveRender() {
-  const st = $("#lv-state"), on = lv.on;
+  const st = $("#lv-state"), on = lv.on, n = S.slides.length, left = lv.need.size;
   st.className = "lv-state" + (lv.err ? " err" : on ? " on" : "");
   let msg;
   if (lv.err) msg = lv.err;
   else if (!on) msg = "Not live";
-  else if (lv.total && lv.sent < lv.total) msg = `Live. Preparing slides, ${lv.sent} of ${lv.total} ready`;
-  else msg = `Live. All ${S.slides.length} slides ready` + (lv.shown >= 0 ? `, showing slide ${lv.shown + 1}` : "");
+  else if (left) msg = `Live. Preparing slides, ${Math.max(0, n - left)} of ${n} ready`;
+  else msg = `Live. All ${n} slides ready` + (lv.shown >= 0 && lv.shown < n ? `, showing slide ${lv.shown + 1}` : "");
   st.replaceChildren(el("i"), el("span", { text: msg }));
   $("#lv-toggle").textContent = on ? "Stop live view" : "Start live view"; $("#lv-toggle").disabled = lv.busy;
-  $("#btn-live").classList.toggle("on", on); $("#btn-live").textContent = on ? "Live view on" : "Share live view";
+  // the button in Present tells him at a glance whether the screen is keeping up
+  const b = $("#btn-live"); b.classList.toggle("on", on); b.classList.toggle("err", on && !!lv.err);
+  b.textContent = !on ? "Share live view" : lv.err ? "Live view trouble" : left ? `Live view, ${left} to go` : "Live view on";
+  b.title = on ? msg : "A link that shows these slides full screen on a projector or in OBS";
   const url = liveUrl(); $("#lv-url").value = url;
   $("#lv-embed").value = url ? `<iframe src="${url}" style="border:0;width:100%;aspect-ratio:16/9" allow="fullscreen" allowfullscreen></iframe>` : "";
   const o = $("#lv-open"); if (url) o.href = url; else o.removeAttribute("href");
   $("#lv-f-url").hidden = $("#lv-f-embed").hidden = !url;
 }
+/* Keeping the relay's pictures in step with the deck. Each pass tells the relay the deck as it is now, hears which pictures it
+   lacks, and sends them, the slide on the screen first. A pass never gives up on the deck: a picture that cannot be sent is
+   left for a moment and the others go on, a call that fails is made again after a pause, and when everything is in place the
+   relay is still looked in on now and then. So a slide can be late to the screen, but it is never left waiting for good. */
+const liveAt = () => { const st = steps[cur], i = st && st.slide != null ? st.slide : -1; return S.slides[i] ? i : -1; };
+const liveReady = i => !!lv.hashes[i] && !lv.need.has(i) && lv.hashes[i] === liveSig(i);
+const liveWithin = (p, ms, why) => { let t = 0; return Promise.race([p, new Promise((_, rej) => { t = setTimeout(() => rej(new Error(why)), ms); })]).finally(() => clearTimeout(t)); };
+function liveNext() {   // the slide on the screen, then the ones about to come, then the rest
+  const at = liveAt(), c = at >= 0 ? at : Math.max(0, lv.shown), now = Date.now(); let best = -1, score = Infinity;
+  for (const i of lv.need) { const h = lv.hold.get(i); if (h && h.until > now) continue; const d = i - c, sc = d >= 0 ? d : 0.5 - 2 * d; if (sc < score) { score = sc; best = i; } }
+  return best;
+}
+function liveDeckIn(ms) {   // a pass is due no later than this
+  if (!lv.on || lv.running) return; const due = Date.now() + ms;
+  if (lv.deckTimer && lv.deckDue <= due) return;
+  clearTimeout(lv.deckTimer); lv.deckDue = due; lv.deckTimer = setTimeout(() => { lv.deckTimer = 0; liveDeck(); }, ms);
+}
+const liveKick = () => liveDeckIn(Math.max(0, lv.deckAt + (lv.fix ? LIVE_T.kickFix : LIVE_T.kick) - Date.now()));   // he did something that needs a pass: soon, but not one after another
+async function liveDeckRun(gen) {
+  const live = () => lv.on && gen === lv.gen;
+  lv.deckAt = Date.now();
+  const hashes = S.slides.map((_, i) => liveSig(i)), at = liveAt(), code = liveLink().code;
+  const r = await liveCall("live_open", at >= 0 ? { title: S.meta.title || "", hashes, index: at } : { title: S.meta.title || "", hashes });
+  if (!live()) return LIVE_T.beat;
+  lv.code = code; lv.hashes = hashes; lv.byHash = r.by === "hash"; lv.fix = false;
+  lv.need = new Set((Array.isArray(r.needs) ? r.needs : []).filter(i => Number.isInteger(i) && i >= 0 && i < hashes.length));
+  for (const [i, h] of lv.hold) if (h.hash !== hashes[i] || !lv.need.has(i)) lv.hold.delete(i);
+  lv.shown = Number.isInteger(r.cur) ? r.cur : -1;   // an older relay does not say where the screen is, so it is told again
+  const late = i => `Slide ${i + 1} has not reached the screen yet. Trying again.`;
+  const park = i => { const n = ((lv.hold.get(i) || {}).n || 0) + 1; lv.hold.set(i, { n, hash: hashes[i], until: Date.now() + Math.min(LIVE_T.holdMax, LIVE_T.hold * 2 ** (n - 1)) }); };   // left for a moment, a little longer each time
+  lv.err = lv.hold.size ? late([...lv.hold.keys()][0]) : ""; liveRender(); liveShowSoon(0);
+  while (live() && !lv.again) {
+    const i = liveNext(); if (i < 0) break;
+    const hash = hashes[i];
+    try {
+      const image = await liveWithin(liveShot(i), LIVE_T.draw, "Drawing the slide took too long");
+      if (!live()) break;
+      if (liveSig(i) !== hash) { lv.again = true; break; }   // it changed while it was being drawn: this picture belongs to the next pass
+      const dyn = liveDyn(i), data = dyn ? JSON.stringify(dyn) : "";
+      await liveCall("live_slide", data && data.length < 90000 ? { index: i, hash, image, data } : { index: i, hash, image }, LIVE_T.slide);
+      if (!live()) break;
+      lv.need.delete(i); lv.hold.delete(i); lv.fails = 0;
+      if (lv.byHash) hashes.forEach((h, j) => { if (h === hash) lv.need.delete(j); });   // one picture serves every slide that looks the same
+      if (!lv.hold.size) lv.err = "";
+      liveRender(); liveShowSoon(0);
+    } catch (e) {
+      if (!live()) break;
+      const ref = e && e.refused;
+      if ((e && e.fix) || ref === "link_taken" || ref === "bad_code_or_secret") throw e;
+      if (ref === "stale_slide" || ref === "not_open_or_wrong_secret") throw Object.assign(e, { again: true });   // the relay holds a different deck now, or was closed: it is told again
+      park(i);   // whatever went wrong, another slide goes first next time, so one heavy picture cannot keep the rest waiting
+      if (e && e.code) throw e;   // the call itself did not get through: stop here, and come back after a pause
+      lv.err = late(i); liveRender();   // this one slide could not be drawn, or its picture was not accepted: the others go on
+    }
+  }
+  if (!live() || lv.again) return 0;
+  liveShowSoon(0);
+  if (!lv.need.size) return LIVE_T.beat;
+  let soon = Infinity; for (const i of lv.need) soon = Math.min(soon, (lv.hold.get(i) || { until: 0 }).until);
+  return Math.max(500, soon - Date.now());
+}
 async function liveDeck() {
   if (!lv.on) return;
   if (lv.running) { lv.again = true; return; }
-  lv.running = true; lv.again = false;
-  try {
-    const hashes = S.slides.map((_, i) => liveSig(i)), gen = ++lv.gen;
-    const r = await liveCall("live_open", { title: S.meta.title || "", hashes });
-    const order = (r.needs || []).slice().sort((a, b) => { const c = steps[cur] ? steps[cur].slide : 0; return Math.abs(a - c) - Math.abs(b - c); });
-    lv.total = order.length; lv.sent = 0; lv.err = ""; liveRender();
-    for (const i of order) {
-      if (!lv.on || gen !== lv.gen || lv.again) break;
-      const image = await liveShot(i);
-      const dyn = liveDyn(i), data = dyn ? JSON.stringify(dyn) : "";
-      await liveCall("live_slide", data && data.length < 90000 ? { index: i, hash: hashes[i], image, data } : { index: i, hash: hashes[i], image });
-      lv.sent++; liveRender();
-      if (lv.sent === 1 || i === (steps[cur] ? steps[cur].slide : 0)) { lv.shown = -1; liveShowSoon(); }
+  lv.running = true; lv.again = false; clearTimeout(lv.deckTimer); clearTimeout(lv.editTimer); lv.deckTimer = lv.editTimer = 0;
+  const gen = lv.gen; let wait = LIVE_T.beat;
+  try { wait = await liveDeckRun(gen); if (lv.on && gen === lv.gen && !lv.need.size && !lv.again) lv.fails = 0; }
+  catch (e) {
+    if (lv.on && gen === lv.gen) {
+      const ref = e && e.refused;
+      lv.err = (e && e.message) || "Live view stopped";
+      if (ref === "link_taken" || ref === "bad_code_or_secret") liveOff();   // this link is someone else's: there is nothing to keep trying
+      else if (e && e.fix) { lv.fix = true; wait = -1; }   // he has to see to the connector; the next thing he does here tries again
+      else { if (e && e.again) lv.err = "The live service is catching up. Trying again."; wait = Math.max((e && e.after) || 0, Math.min(LIVE_T.backMax, LIVE_T.back * 2 ** lv.fails++)); }
     }
-    lv.shown = -1; liveShowSoon();
-  } catch (e) { lv.err = (e && e.message) || "Live view stopped"; }
+  }
   lv.running = false; liveRender();
-  if (lv.again && lv.on) liveDeck();
+  if (!lv.on) return;
+  if (lv.again) { lv.again = false; wait = 0; }
+  if (wait >= 0) liveDeckIn(wait);
 }
-function liveDeckSoon() { if (!lv || !lv.on) return; clearTimeout(lv.deckTimer); lv.deckTimer = setTimeout(liveDeck, 1500); }
-function liveShowSoon() {
-  if (!lv || !lv.on) return; clearTimeout(lv.timer);
-  lv.timer = setTimeout(async () => {
-    const st = steps[cur]; const i = st && st.slide != null ? st.slide : -1;
-    if (i < 0 || i === lv.shown || lv.showing) { if (lv.showing && i !== lv.shown) liveShowSoon(); return; }
-    lv.showing = true;
-    try { await liveCall("live_show", { index: i }); lv.shown = i; lv.err = ""; } catch (e) { lv.err = (e && e.message) || "Live view stopped"; }
-    lv.showing = false; liveRender();
-    const nx = steps[cur]; if (nx && nx.slide != null && nx.slide !== lv.shown && !lv.err) liveShowSoon();
-  }, 150);
+function liveDeckSoon() { if (!lv || !lv.on) return; clearTimeout(lv.editTimer); lv.editTimer = setTimeout(() => { lv.editTimer = 0; liveDeck(); }, LIVE_T.edit); }
+/* Moving the screen. A slide is shown once its picture is on the relay; until then the screen keeps the slide it has, and that
+   picture is the next one sent. A call that fails is made again. */
+function liveShowSoon(ms) { if (!lv || !lv.on) return; clearTimeout(lv.timer); lv.timer = setTimeout(liveShowNow, ms == null ? LIVE_T.show : ms); }
+async function liveShowNow() {
+  if (!lv.on || lv.showing) return;   // the call on its way looks again when it comes back
+  const i = liveAt(); if (i < 0 || i === lv.shown) return;
+  if (!liveReady(i)) { if (!lv.running) liveKick(); else if (lv.hashes.length && lv.hashes[i] !== liveSig(i)) lv.again = true; return; }   // its picture first: the pass sends it and comes back here
+  lv.showing = true; const gen = lv.gen; let retry = 0;
+  try { await liveCall("live_show", { index: i }); if (gen === lv.gen) { lv.shown = i; lv.showFails = 0; if (!lv.hold.size && !lv.fix) lv.err = ""; } }
+  catch (e) {
+    if (gen === lv.gen && lv.on) {
+      lv.err = (e && e.message) || "Live view stopped";
+      if (e && e.fix) { lv.fix = true; retry = -1; }
+      else if (e && e.refused) { lv.err = "The live service is catching up. Trying again."; retry = -1; liveKick(); }   // the relay was closed or holds another deck: a pass puts it right and comes back here
+      else retry = Math.max(e.after || 0, Math.min(8000, 500 * 2 ** lv.showFails++));
+    }
+  }
+  lv.showing = false; liveRender();
+  if (lv.on && retry >= 0 && liveAt() !== lv.shown) liveShowSoon(retry);
 }
 async function liveStart() {
   if (!mcpNs) { lv.err = "Live view needs the Pulpit Live connector. Steps are below."; $("#lv-setup").hidden = false; liveRender(); return; }
-  lv.busy = true; lv.on = true; lv.err = ""; lv.shown = -1; lv.sent = 0; lv.total = S.slides.length; liveRender();
+  lv.gen++; lv.busy = true; lv.on = true; lv.err = ""; lv.fix = false; lv.shown = -1; lv.fails = lv.showFails = 0; lv.code = liveLink().code; lv.hashes = []; lv.hold = new Map();
+  lv.need = new Set(S.slides.map((_, i) => i)); liveRender(); const gen = lv.gen;
   try { await liveCall("live_open", { title: S.meta.title || "", hashes: S.slides.map((_, i) => liveSig(i)) }); }
-  catch (e) { lv.on = false; lv.busy = false; const m = (e && e.message) || ""; lv.err = /not_in_manifest|not found|unknown|connector|manifest/i.test(m + " " + (e && e.code)) ? "The Pulpit Live connector is not set up yet. Steps are below." : m || "Live view could not start"; $("#lv-setup").hidden = false; liveRender(); return; }
+  catch (e) {
+    if (gen !== lv.gen) return;
+    const m = (e && e.message) || "", missing = /not found|unknown tool|manifest/i.test((e && e.raw) || "");
+    if (e && (e.refused || e.fix || missing)) {   // not his link, or the connector is not there: starting again will not help until that is seen to
+      lv.on = false; lv.busy = false; lv.need = new Set();
+      lv.err = missing && !e.refused ? "The Pulpit Live connector is not set up yet. Steps are below." : m || "Live view could not start"; $("#lv-setup").hidden = !!e.refused; liveRender(); return;
+    }
+    lv.err = m;   // the relay could not be reached just now: the live view stays on and keeps trying
+  }
+  if (gen !== lv.gen) return;
   lv.busy = false; liveRender(); liveDeck();
 }
+function liveOff() { clearTimeout(lv.timer); clearTimeout(lv.deckTimer); clearTimeout(lv.editTimer); lv.timer = lv.deckTimer = lv.editTimer = 0; lv.gen++; lv.on = false; lv.again = false; lv.fix = false; lv.need = new Set(); lv.hold = new Map(); lv.hashes = []; lv.shown = -1; }
 async function liveStop() {
-  lv.busy = true; liveRender(); clearTimeout(lv.timer); clearTimeout(lv.deckTimer); lv.gen++;
+  lv.busy = true; liveOff(); liveRender();
   try { await liveCall("live_close", {}); } catch {}
-  lv.on = false; lv.busy = false; lv.err = ""; lv.sent = lv.total = 0; lv.shown = -1; liveRender();
+  lv.busy = false; lv.err = ""; liveRender();
 }
+/* Another sermon was opened while the live view is on. A link of your own carries on with the new sermon's slides. A link made
+   for the sermon that was open stays with that sermon, so the live view stops here rather than send this one's slides nowhere. */
+function liveSermon() {
+  if (!lv || !lv.on) return;
+  const l = liveOwn() || S.meta.live;
+  if (l && l.code === lv.code) { lv.shown = -1; lv.hashes = []; lv.hold = new Map(); clearTimeout(lv.editTimer); lv.editTimer = 0; if (lv.running) lv.again = true; else liveDeckIn(0); return; }
+  liveOff(); lv.err = ""; liveRender(); toast("Live view stopped: this sermon has its own link. Start it again from Share live view.");
+}
+addEventListener("online", () => { if (lv.on) { liveKick(); liveShowSoon(0); } });
 function openLive() {
   const sm = $("#lv-setup"); sm.replaceChildren(
     el("b", { text: "One-time setup" }),
     el("div", { text: "In Claude, open Settings, Connectors, add a custom connector named exactly " }, el("b", { text: LIVE_SRV }), el("span", { text: " and paste the connector address you were given. Then open this page again." })));
   $("#lv-setup").hidden = !!mcpNs && !lv.err; liveRender(); $("#lv-modal").hidden = false; $("#lv-toggle").focus();
+  if (lv.on && lv.fix) liveKick();   // back from seeing to the connector: try again
 }
 const closeLive = () => { $("#lv-modal").hidden = true; };
 $("#btn-live").onclick = openLive; $("#lv-close").onclick = closeLive;
