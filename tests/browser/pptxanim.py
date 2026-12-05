@@ -1,0 +1,122 @@
+"""Save PowerPoint with animations: a passage shown in context goes in as one picture a slide, the same size and name on each,
+placed so that slide's verses sit in the middle, with the Morph transition between them. PowerPoint itself is not here, so this
+checks the file: well formed, the pictures where the app puts the verses, Morph where it belongs, and every other slide exactly
+as the ordinary export writes it. Open tests/out/export-animated.pptx in PowerPoint to see the scroll itself."""
+import asyncio, pathlib, base64, io, json, re, zipfile
+import xml.etree.ElementTree as ET
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+NM = ROOT / "tests" / "node" / "node_modules"
+from playwright.async_api import async_playwright
+HTML = open(ROOT / "pulpit-binder.html").read()
+assert HTML.count("setSideTab(sideTab);\n})();") == 1
+HTML = HTML.replace("setSideTab(sideTab);\n})();", "setSideTab(sideTab); Object.assign(window, { openPicker, slideCanvas, pptxRuns, deckEdited }); Object.defineProperty(window, 'S', { get: () => S });\n})();")
+JSZIP = open(NM / "jszip" / "dist" / "jszip.min.js").read()
+H2C = open(NM / "html2canvas" / "dist" / "html2canvas.min.js").read()   # npm install --no-save html2canvas@1.4.1 in tests/node
+OUT = ROOT / "tests" / "out"; OUT.mkdir(exist_ok=True)
+INIT = """window.__saved = null;
+window.claude = { use: async n => n === 'downloads' ? { save: async o => { const b = o.data; window.__saved = { name: o.filename, size: b.size, b64: await new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result.split(',')[1]); f.readAsDataURL(b); }) }; } } : null };"""
+PICK = """(() => { const lines = ['The first line of a sample passage for the test.', 'A second line follows it, a little longer than the first one was.', 'The third line is short.', 'Here the fourth line carries the thought a step further along.', 'A fifth line comes next in order.', 'The sixth line turns toward the close of the sample.', 'Seventh, a line that is nearly the last of them.', 'And the eighth line ends the sample passage.'];
+  const t = lines.map((l, i) => `{{${i + 1}}} ${l} `).join('').trim(), d = { id: 'tctx', ref: 'Sample 1:1-8', ver: 'ESV', texts: { ESV: { t, s: 'typed' } } };
+  openPicker({ kind: 'scripture', d, ref: d.ref, ver: d.ver, tokens: t, text: t.replace(/\\{\\{\\d+\\}\\}\\s*/g, ''), target: document.querySelector('#editor p') }); })()"""
+# the saved slide put back together on a canvas (background, the column where the file places it, the two fades), beside the app's own
+# picture of that slide; returns how many pixels up or down the saved one sits from the app's (of 1080), and how sharply that is known.
+# (The app's picture is drawn by html2canvas, which leaves out the fade at the top and bottom, so only the middle is compared.)
+COMPOSE = """async a => {
+  const img = b64 => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = 'data:image/png;base64,' + b64; });
+  const W = 1920, H = 1080, draw = async dy => { const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+    x.drawImage(await img(a.bg), 0, 0, W, H); const col = await img(a.col.b64); x.drawImage(col, a.col.x * W, a.col.y * H + dy, a.col.w * W, a.col.h * H);
+    for (const f of a.fades) x.drawImage(await img(f.b64), f.x * W, f.y * H, f.w * W, f.h * H); return c; };
+  const made = await draw(0), app = await slideCanvas(a.index, W);
+  // how bright each row of the middle of the slide is; the two pictures agree when one profile laid over the other fits best with no shift
+  const rows = c => { const y0 = Math.round(H * 0.2), n = Math.round(H * 0.6), d = c.getContext('2d').getImageData(0, y0, W, n).data, out = new Float64Array(n); for (let y = 0; y < n; y++) { let t = 0; for (let x = 0; x < W; x += 2) { const i = (y * W + x) * 4; t += d[i] + d[i + 1] + d[i + 2]; } out[y] = t; } return out; };
+  const A = rows(app), B = rows(made), miss = dy => { let t = 0, k = 0; for (let y = 40; y < A.length - 40; y++) { t += Math.abs(A[y] - B[y + dy]); k++; } return t / k; };
+  let best = 0; for (let dy = -30; dy <= 30; dy++) if (miss(dy) < miss(best)) best = dy;
+  return { dy: best, fit: miss(best) / miss(best + 14), made: made.toDataURL('image/jpeg', 0.85).split(',')[1], app: app.toDataURL('image/jpeg', 0.85).split(',')[1] };
+}"""
+NS = {"p": "http://schemas.openxmlformats.org/presentationml/2006/main", "a": "http://schemas.openxmlformats.org/drawingml/2006/main", "r": "http://schemas.openxmlformats.org/officeDocument/2006/relationships"}
+ok = True
+def check(label, cond):
+  global ok; ok = ok and bool(cond); print("ok  " if cond else "FAIL", label)
+def slides_of(z):
+  n = len([x for x in z.namelist() if re.fullmatch(r"ppt/slides/slide\d+\.xml", x)])
+  return [z.read(f"ppt/slides/slide{k}.xml").decode() for k in range(1, n + 1)]
+def pics(z, k, xml):   # the pictures on slide k: name, place in fractions of the slide, and the picture file
+  root = ET.fromstring(xml); rels = ET.fromstring(z.read(f"ppt/slides/_rels/slide{k}.xml.rels")); tgt = {r.get("Id"): r.get("Target") for r in rels}
+  pres = ET.fromstring(z.read("ppt/presentation.xml")); sz = pres.find("p:sldSz", NS); CX, CY = int(sz.get("cx")), int(sz.get("cy")); out = []
+  for pc in root.iter("{%s}pic" % NS["p"]):
+    nv = pc.find("p:nvPicPr/p:cNvPr", NS); off = pc.find("p:spPr/a:xfrm/a:off", NS); ext = pc.find("p:spPr/a:xfrm/a:ext", NS); rid = pc.find("p:blipFill/a:blip", NS).get("{%s}embed" % NS["r"])
+    out.append({"name": nv.get("name"), "descr": nv.get("descr") or "", "x": int(off.get("x")) / CX, "y": int(off.get("y")) / CY, "w": int(ext.get("cx")) / CX, "h": int(ext.get("cy")) / CY, "cx": int(ext.get("cx")), "cy": int(ext.get("cy")), "file": "ppt/" + tgt[rid].replace("../", "")})
+  bg = root.find("p:cSld/p:bg/p:bgPr/a:blipFill/a:blip", NS)
+  return out, ("ppt/" + tgt[bg.get("{%s}embed" % NS["r"])].replace("../", "") if bg is not None else None)
+async def main():
+  async with async_playwright() as p:
+    b = await p.chromium.launch()
+    for w, h, scheme in [(1400, 900, "light"), (390, 780, "dark")]:
+      tag = f"{w}_{scheme}"
+      ctx = await b.new_context(viewport={"width": w, "height": h}, color_scheme=scheme); await ctx.add_init_script(INIT)
+      page = await ctx.new_page(); errs = []; page.on("pageerror", lambda e: errs.append(str(e)))
+      async def route(r):
+        u = r.request.url
+        if "jszip" in u: await r.fulfill(body=JSZIP, content_type="application/javascript")
+        elif "html2canvas" in u: await r.fulfill(body=H2C, content_type="application/javascript")
+        elif u.startswith("https://x.test/"): await r.fulfill(body="<!doctype html><html><head><meta charset=utf8><meta name=viewport content='width=device-width,initial-scale=1'><style>body{margin:0}[hidden]{display:none!important}</style></head><body>"+HTML+"</body></html>", content_type="text/html")
+        else: await r.abort()
+      await page.route("**/*", route)
+      await page.goto("https://x.test/#build"); await page.wait_for_timeout(1200)
+      # with no passage in context there is nothing to animate, and the button says so instead of saving
+      await page.evaluate("document.querySelector('#btn-save-pptx-anim').click()"); await page.wait_for_timeout(400)
+      check(f"{tag} with no passage in context, nothing is saved and the app says why", await page.evaluate("!window.__saved && pptxRuns().length === 0 && /nothing to animate/.test(document.body.textContent)"))
+      # a passage of eight verses, two to a slide, in context
+      await page.click("#sub-edit"); await page.evaluate(PICK); await page.wait_for_timeout(300)
+      await page.evaluate("[...document.querySelectorAll('.mk-kind')].find(b => /Passage/.test(b.textContent)).click()"); await page.wait_for_timeout(300)
+      await page.select_option("#mk-f-look", "context"); await page.click("#mk-add"); await page.wait_for_timeout(600)
+      runs = await page.evaluate("pptxRuns()"); n = await page.evaluate("S.slides.length")
+      check(f"{tag} the passage is one run of slides {runs} of {n}", len(runs) == 1 and runs[0][1] - runs[0][0] == 4)
+      a, z_ = runs[0]
+      await page.evaluate("document.querySelector('#sub-details') && document.querySelector('#sub-details').click()"); await page.wait_for_timeout(300)
+      await page.evaluate("document.querySelector('#btn-save-pptx-anim').scrollIntoView({ block: 'center' })"); await page.wait_for_timeout(200)
+      await page.screenshot(path=str(OUT / f"pptxanim_button_{tag}.png"))
+      check(f"{tag} the new button sits beside the ordinary one, and nothing scrolls sideways", await page.evaluate("!document.querySelector('#btn-save-pptx-anim').hidden && document.querySelector('#btn-save-pptx-anim').offsetWidth > 0 && document.documentElement.scrollWidth <= innerWidth"))
+      # the ordinary export first, then the one with animations
+      await page.evaluate("document.querySelector('#btn-save-pptx').click()"); await page.wait_for_function("window.__saved", timeout=60000)
+      plain = zipfile.ZipFile(io.BytesIO(base64.b64decode(await page.evaluate("__saved.b64")))); await page.evaluate("window.__saved = null")
+      await page.evaluate("document.querySelector('#btn-save-pptx-anim').click()"); await page.wait_for_function("window.__saved", timeout=120000)
+      info = await page.evaluate("({ name: __saved.name, size: __saved.size })"); raw = base64.b64decode(await page.evaluate("__saved.b64")); anim = zipfile.ZipFile(io.BytesIO(raw))
+      if w > 1000: open(OUT / "export-animated.pptx", "wb").write(raw)
+      print("   ", info)
+      check(f"{tag} saved under its own name {info['name']}", info["name"].endswith("-slides-animated.pptx"))
+      check(f"{tag} the archive is sound", anim.testzip() is None and "[Content_Types].xml" in anim.namelist() and 'Extension="png"' in anim.read("[Content_Types].xml").decode())
+      P, A = slides_of(plain), slides_of(anim)
+      wellformed = True
+      for x in A:
+        try: ET.fromstring(x)
+        except ET.ParseError as e: wellformed = False; print("    ", e)
+      check(f"{tag} all {len(A)} slides are well-formed XML, as many as the ordinary export", wellformed and len(A) == len(P) == n)
+      inrun = lambda k: a <= k < z_
+      check(f"{tag} every slide outside the passage is written exactly as the ordinary export writes it", all(A[k] == P[k] for k in range(n) if not inrun(k)))
+      morph = ["p159:morph" in x for x in A]
+      check(f"{tag} Morph is on the passage's later slides and nowhere else {[k + 1 for k, m in enumerate(morph) if m]}", morph == [a < k < z_ for k in range(n)])
+      check(f"{tag} with a plain fade for an older PowerPoint", all(("<mc:Fallback><p:transition" in A[k] and "<p:fade/>" in A[k]) for k in range(a + 1, z_)))
+      col = []; fades = []; bgs = []
+      for k in range(a, z_):
+        ps, bg = pics(anim, k + 1, A[k]); bgs.append(bg)
+        col.append([x for x in ps if x["name"] == "!!Passage"]); fades.append([x for x in ps if x["name"] in ("!!Top fade", "!!Bottom fade")])
+      check(f"{tag} each passage slide has one picture named !!Passage, and its two fades", all(len(c) == 1 for c in col) and all(len(f) == 2 for f in fades))
+      col = [c[0] for c in col]
+      check(f"{tag} the picture is the same size on every slide {col[0]['cx']} x {col[0]['cy']}", len({(c['cx'], c['cy']) for c in col}) == 1 and col[0]["h"] > 1)
+      ys = [round(c["y"], 4) for c in col]
+      check(f"{tag} and moves up by steps from slide to slide {ys}", all(ys[i] > ys[i + 1] + 0.05 for i in range(len(ys) - 1)))
+      check(f"{tag} the verses are still in the file as words {col[1]['descr'][:40]!r}", all("line" in c["descr"] for c in col) and all("!!Reference" in A[k] for k in range(a, z_)))
+      check(f"{tag} the ordinary export's passage slides are still words, with no pictures of them", all("!!Passage" not in P[k] and "p159" not in P[k] for k in range(n)))
+      print("    passage pictures:", [len(anim.read(c["file"])) // 1024 for c in col], "KB; whole file", info["size"] // 1024, "KB")
+      # put each saved slide back together and hold it against the app's own slide
+      for i, k in enumerate(range(a, z_)):
+        arg = {"index": k, "bg": base64.b64encode(anim.read(bgs[i])).decode(), "col": {**{q: col[i][q] for q in "xywh"}, "b64": base64.b64encode(anim.read(col[i]["file"])).decode()},
+               "fades": [{**{q: f[q] for q in "xywh"}, "b64": base64.b64encode(anim.read(f["file"])).decode()} for f in fades[i]]}
+        r = await page.evaluate(COMPOSE, arg)
+        if w > 1000: open(OUT / f"pptxanim_slide{i + 1}_saved.jpg", "wb").write(base64.b64decode(r["made"])); open(OUT / f"pptxanim_slide{i + 1}_app.jpg", "wb").write(base64.b64decode(r["app"]))
+        check(f"{tag} slide {k + 1}: the verses sit where the app puts them (off by {r['dy']} of 1080 pixels; fit {r['fit']:.2f})", abs(r["dy"]) <= 2 and r["fit"] < 0.5)
+      check(f"{tag} no page errors {errs}", not errs)
+      await ctx.close()
+  print("ALL OK" if ok else "FAILED")
+asyncio.run(main())
