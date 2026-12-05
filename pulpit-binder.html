@@ -5785,8 +5785,8 @@ const cleanStack = x => {
 let scSlidesOpen = null;   // the section whose Slides panel is open
 /* How a Scripture Presenter passage is reached, chosen for each passage: scrolled to through the book, slowly, at the usual
    pace, or quickly; or jumped to, with the book and the verses simply there. Scrolling at the usual pace unless chosen otherwise. */
-const PR_SPEED = { slow: 1.7, normal: 1, fast: 0.55 };
-const prGo = v => { const m = String(v || "").match(/^(jump|scroll)(?::(slow|normal|fast))?$/); return { mode: m && m[1] === "jump" ? "jump" : "scroll", speed: (m && m[2]) || "normal" }; };
+const PR_SPEED = { slow: 1.7, normal: 1, fast: 0.55, superfast: 0.28 };
+const prGo = v => { const m = String(v || "").match(/^(jump|scroll)(?::(slow|normal|fast|superfast))?$/); return { mode: m && m[1] === "jump" ? "jump" : "scroll", speed: (m && m[2]) || "normal" }; };
 const prPace = pr => PR_SPEED[pr && pr.speed] || 1, prJump = pr => !!(pr && pr.mode === "jump");
 function setPresenterGo(e, go) {   // on the section, and on the slides already made from it
   const d = readSc(e); d.go = { ...d.go, ...go }; snapshot(); writeSc(e, d);
@@ -5803,7 +5803,7 @@ function scSlidesPanel(d) {
   const o = scSlidesOf(d.id), n = o.all.length, has = !!d.texts[d.ver];
   const opt = (k, name, note) => `<button type="button" role="radio" class="pb-sc-stk-opt" data-act="slkind" data-k="${k}" aria-checked="${o.kind === k}"${has ? "" : " disabled"}><i class="pb-sc-box"></i>${name} <em>${note}</em></button>`;
   const g = d.go || prGo(""), pick = (act, k, name, on) => `<button type="button" role="radio" class="pb-sc-stk-opt" data-act="${act}" data-k="${k}" aria-checked="${on}"><i class="pb-sc-box"></i>${name}</button>`;
-  const getThere = d.pres ? `<div class="pb-sc-stk-hint">Getting to this passage when you present</div><div class="pb-sc-stk-opts" role="radiogroup" aria-label="Getting to this passage">${pick("prgo", "scroll", "Scroll to it", g.mode !== "jump")}${pick("prgo", "jump", "Jump straight to it", g.mode === "jump")}</div>${g.mode === "jump" ? "" : `<div class="pb-sc-stk-opts" role="radiogroup" aria-label="Scroll speed">${["slow", "normal", "fast"].map(k => pick("prspeed", k, k === "normal" ? "Usual speed" : k[0].toUpperCase() + k.slice(1), g.speed === k)).join("")}</div>`}` : "";
+  const getThere = d.pres ? `<div class="pb-sc-stk-hint">Getting to this passage when you present</div><div class="pb-sc-stk-opts" role="radiogroup" aria-label="Getting to this passage">${pick("prgo", "scroll", "Scroll to it", g.mode !== "jump")}${pick("prgo", "jump", "Jump straight to it", g.mode === "jump")}</div>${g.mode === "jump" ? "" : `<div class="pb-sc-stk-opts" role="radiogroup" aria-label="Scroll speed">${["slow", "normal", "fast", "superfast"].map(k => pick("prspeed", k, { slow: "Slow", normal: "Usual speed", fast: "Fast", superfast: "Super fast" }[k], g.speed === k)).join("")}</div>`}` : "";
   const what = !n ? "This passage has no slides." : `This passage has ${n} slide${n === 1 ? "" : "s"}${o.kind === "scroll" ? ", scrolling" : o.kind === "plain" ? ", individual" : o.kind === "mixed" ? ", some individual and some scrolling" : ""}${n > o.pass.length ? `, ${n - o.pass.length === n ? "" : "with "}${n - o.pass.length} key verse` : ""}.`;
   return `<div class="pb-sc-stk-panel pb-sc-sl-panel" role="group" aria-label="This passage's slides"><div class="pb-sc-stk-hint">${what}${has ? "" : ` Load the ${esc(d.ver)} text to make slides.`}</div><div class="pb-sc-stk-opts" role="radiogroup" aria-label="Kind of slides">${opt("plain", "Individual slides", "the verses alone")}${opt("scroll", "Scrolling passage", "in context")}</div><div class="pb-sc-stk-opts"><button type="button" class="pb-sc-btn" data-act="slmore"${has ? "" : " disabled"}>${o.kind === "scroll" ? "Start, end, and text size…" : "More kinds and choices…"}</button>${n ? `<button type="button" class="pb-sc-btn pb-sc-del" data-act="sldelete">Delete ${n === 1 ? "its slide" : `its ${n} slides`}</button>` : ""}</div>${getThere}</div>`;
 }
@@ -6202,7 +6202,7 @@ function presenterColumn(s, idx, fromKey, near) {   // fromKey: the verse the sc
     if (from < a) { const span = a - from; b = span <= 140 ? list.slice(from, a) : [...list.slice(from, from + 24), ...list.slice(a - 100, a)]; run = { key: bkKey(list[from]), n: Math.min(span, 124) }; }
     else if (from > z) { const span = from - z; af = span <= 140 ? list.slice(z + 1, from + 1) : [...list.slice(z + 1, z + 101), ...list.slice(from - 23, from + 1)]; run = { key: bkKey(list[from]), n: Math.min(span, 124) }; }
   }
-  if (run) run.secs = runSecs(run.n) * prPace(s.pr);
+  if (run) run.secs = Math.max(0.6, runSecs(run.n) * prPace(s.pr));
   return { b: b.map(bkUnit), f: s.ctx.f, a: af.map(bkUnit), run };
 }
 const runSecs = n => Math.max(1.6, Math.min(4.2, 1.4 + (n || 0) * 0.022));
@@ -6212,7 +6212,7 @@ const BIBLE_CH = [50,40,27,36,34,24,21,4,31,24,22,25,29,36,10,13,10,42,150,31,12
 function presenterNav(s, idx) {
   if (!s || !s.pr || !s.ctx || !s.ctx.f || !s.ctx.f.length) return null; const bi = bibleBook(s.pr.book + " 1"); if (bi < 0) return null;
   const chOf = k => +String(k).split(":")[0] || 1, lastCh = x => chOf(x.ctx.f[x.ctx.f.length - 1].k), ch = chOf(s.ctx.f[0].k);
-  const nav = { bi, ch, n: Math.max(BIBLE_CH[bi] || 1, ch), fromBi: bi, fromCh: ch, first: false, jump: prJump(s.pr), secs: 2.2 * prPace(s.pr) }; if (idx == null) return nav;
+  const nav = { bi, ch, n: Math.max(BIBLE_CH[bi] || 1, ch), fromBi: bi, fromCh: ch, first: false, jump: prJump(s.pr), secs: Math.max(0.6, 2.2 * prPace(s.pr)) }; if (idx == null) return nav;
   const prev = idx > 0 ? S.slides[idx - 1] : null;
   if (prev && prev.look === "context" && prev.ctx && prev.ctx.f && prev.sc && s.sc && prev.sc.id === s.sc.id) { nav.fromCh = lastCh(prev); return nav; }
   nav.first = true; nav.fromBi = 0; nav.fromCh = 1;
@@ -6321,7 +6321,7 @@ document.addEventListener("click", e => {
   } else if (act === "retry") loadSc(id, d.ver, true);
   else if (act === "stackmenu") { if (!ed.contains(box)) return; scStackOpen = scStackOpen === id ? null : id; rerenderSc(id); }
   else if (act === "slidesmenu") { if (!ed.contains(box)) return; const was = scSlidesOpen; scSlidesOpen = was === id ? null : id; if (was && was !== id) rerenderSc(was); rerenderSc(id); }
-  else if (act === "prgo" || act === "prspeed") { if (!ed.contains(box)) return; setPresenterGo(src, act === "prgo" ? { mode: btn.dataset.k } : { speed: btn.dataset.k }); rerenderSc(id); toast(act === "prgo" ? (btn.dataset.k === "jump" ? `${d.ref} will appear at once, with no scroll` : `${d.ref} will be scrolled to`) : `${d.ref} scrolls at ${btn.dataset.k === "normal" ? "the usual" : "a " + btn.dataset.k} speed`); }
+  else if (act === "prgo" || act === "prspeed") { if (!ed.contains(box)) return; setPresenterGo(src, act === "prgo" ? { mode: btn.dataset.k } : { speed: btn.dataset.k }); rerenderSc(id); toast(act === "prgo" ? (btn.dataset.k === "jump" ? `${d.ref} will appear at once, with no scroll` : `${d.ref} will be scrolled to`) : `${d.ref} scrolls at ${{ slow: "a slow", normal: "the usual", fast: "a fast", superfast: "a super fast" }[btn.dataset.k]} speed`); }
   else if (act === "slkind") { if (!ed.contains(box)) return; const k = btn.dataset.k; if (scSlidesOf(id).kind === k) return; setSectionSlides(src, k === "scroll" ? "context" : ""); rerenderSc(id); }
   else if (act === "slmore") { if (!ed.contains(box)) return; const o = scSlidesOf(id); if (!(o.kind === "scroll" && editPassageSet(S.slides[o.pass[0]]))) makeScriptureSlides(id); }
   else if (act === "sldelete") { if (!ed.contains(box)) return; const n = scSlidesOf(id).all.length; if (!n) return; snapshot(); dropSectionSlides(id, false); deckEdited(); rerenderSc(id); toast(`${n === 1 ? "The slide" : `The ${n} slides`} for ${d.ref} ${n === 1 ? "is" : "are"} deleted. Undo brings ${n === 1 ? "it" : "them"} back.`); }

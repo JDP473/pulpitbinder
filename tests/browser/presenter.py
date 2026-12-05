@@ -171,7 +171,7 @@ async def main():
       S1 = "document.querySelector('#editor .pb-scripture')"
       await page.evaluate(S1 + ".scrollIntoView({ block: 'center' })"); await page.evaluate(S1 + ".querySelector('.pb-sc-sl-btn').click()"); await page.wait_for_timeout(300)
       opts = await page.evaluate("[...document.querySelectorAll('#editor .pb-sc-sl-panel [data-act=prgo], #editor .pb-sc-sl-panel [data-act=prspeed]')].map(b => b.dataset.k + (b.getAttribute('aria-checked') === 'true' ? '*' : ''))")
-      check(f"{tag} the passage's menu offers scroll or jump, and a speed, scrolling at the usual speed to begin {opts}", opts == ["scroll*", "jump", "slow", "normal*", "fast"])
+      check(f"{tag} the passage's menu offers scroll or jump, and a speed, scrolling at the usual speed to begin {opts}", opts == ["scroll*", "jump", "slow", "normal*", "fast", "superfast"])
       await page.screenshot(path=str(OUT / f"presenter_go_{tag}.png"))
       base = dyn["run"]["secs"]
       await page.evaluate(S1 + ".querySelector('[data-act=prspeed][data-k=fast]').click()"); await page.wait_for_timeout(400)
@@ -179,6 +179,9 @@ async def main():
       await page.evaluate(S1 + ".querySelector('[data-act=prspeed][data-k=slow]').click()"); await page.wait_for_timeout(400)
       slow = await page.evaluate("i => liveDyn(i).run.secs", idx[0])
       check(f"{tag} fast and slow change how long the run takes ({fast['secs']:.2f}s, {base:.2f}s, {slow:.2f}s)", abs(fast["secs"] - base * 0.55) < 0.01 and abs(slow - base * 1.7) < 0.01 and fast["pr"]["speed"] == "fast" and fast["go"] == "scroll:fast")
+      await page.evaluate(S1 + ".querySelector('[data-act=prspeed][data-k=superfast]').click()"); await page.wait_for_timeout(400)
+      sf = await page.evaluate("i => ({ secs: liveDyn(i).run.secs, go: document.querySelector('#editor .pb-scripture').dataset.go, on: document.querySelector('#editor .pb-sc-sl-panel [data-act=prspeed][aria-checked=true]').textContent.trim() })", idx[0])
+      check(f"{tag} super fast is quicker still ({sf['secs']:.2f}s against {fast['secs']:.2f}s fast) {sf['go']}", abs(sf["secs"] - max(0.6, base * 0.28)) < 0.01 and sf["secs"] < fast["secs"] and sf["go"] == "scroll:superfast" and sf["on"] == "Super fast")
       await page.evaluate(S1 + ".querySelector('[data-act=prgo][data-k=jump]').click()"); await page.wait_for_timeout(400)
       jd = await page.evaluate("i => { const d = liveDyn(i); return { run: d.run || null, jump: d.nav.jump, pr: S.slides[i].pr.mode, go: document.querySelector('#editor .pb-scripture').dataset.go, speedRow: document.querySelectorAll('#editor .pb-sc-sl-panel [data-act=prspeed]').length, other: S.slides[" + str(idx[4]) + "].pr.mode || 'scroll' }; }", idx[0])
       check(f"{tag} jump is kept on the passage and its slides, and only on that passage {jd}", jd == {"run": None, "jump": True, "pr": "jump", "go": "jump", "speedRow": 0, "other": "scroll"})
