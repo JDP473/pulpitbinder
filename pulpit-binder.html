@@ -210,9 +210,9 @@ main{padding-block:18px 40px}
 .slide.made .ctx-col.lit .cu{transition:opacity .7s ease}
 /* Scripture Presenter: along the top, the books of the Bible with this one in the middle, and under them its chapters */
 .slide.made .pr-nav{position:absolute;left:0;right:0;top:1.6cqw;z-index:2;display:flex;flex-direction:column;gap:.7cqw;pointer-events:none}
-.slide.made .pr-row{position:relative;overflow:hidden;height:2.3cqw;-webkit-mask-image:linear-gradient(to right,transparent,#000 22%,#000 78%,transparent);mask-image:linear-gradient(to right,transparent,#000 22%,#000 78%,transparent)}
+.slide.made .pr-row{position:relative;overflow:hidden;display:flex;line-height:1;height:2.3cqw;-webkit-mask-image:linear-gradient(to right,transparent,#000 22%,#000 78%,transparent);mask-image:linear-gradient(to right,transparent,#000 22%,#000 78%,transparent)}
 .slide.made .pr-row.pr-chs{height:2cqw}
-.slide.made .pr-strip{display:inline-flex;align-items:center;height:100%;white-space:nowrap;will-change:transform}
+.slide.made .pr-strip{display:flex;flex:none;width:max-content;align-items:center;height:100%;white-space:nowrap;will-change:transform}
 .slide.made .pr-strip span{font:600 1.45cqw/1 var(--f-ui);letter-spacing:.1em;text-transform:uppercase;padding:0 1.3cqw;opacity:.42;transition:opacity .4s,color .4s}
 .slide.made .pr-chs .pr-strip span{font-size:1.2cqw;letter-spacing:.02em;padding:0;width:3.2cqw;text-align:center;opacity:.36}
 .slide.made .pr-strip span.on{opacity:1;color:var(--pr-acc)}

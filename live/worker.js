@@ -185,8 +185,8 @@ img{position:fixed;inset:0;width:100%;height:100%;object-fit:contain;display:blo
 .cu{opacity:.36}.cu.on{opacity:1}
 .col.anim{transition:transform .9s cubic-bezier(.3,.1,.2,1)}.col.anim .cu{transition:opacity .9s ease}.col.lit .cu{transition:opacity .7s ease}
 .nav{position:absolute;left:0;right:0;top:1.6cqw;z-index:2;display:flex;flex-direction:column;gap:.7cqw}
-.row{position:relative;overflow:hidden;height:2.3cqw;-webkit-mask-image:linear-gradient(to right,transparent,#000 22%,#000 78%,transparent);mask-image:linear-gradient(to right,transparent,#000 22%,#000 78%,transparent)}
-.row.r1{height:2cqw}.strip{display:inline-flex;align-items:center;height:100%;white-space:nowrap;will-change:transform}
+.row{position:relative;overflow:hidden;display:flex;line-height:1;height:2.3cqw;-webkit-mask-image:linear-gradient(to right,transparent,#000 22%,#000 78%,transparent);mask-image:linear-gradient(to right,transparent,#000 22%,#000 78%,transparent)}
+.row.r1{height:2cqw}.strip{display:flex;flex:none;width:max-content;align-items:center;height:100%;white-space:nowrap;will-change:transform}
 .strip span{font:600 1.45cqw/1 "Schibsted Grotesk",system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;padding:0 1.3cqw;opacity:.42;transition:opacity .4s,color .4s}
 .r1 .strip span{font-size:1.2cqw;letter-spacing:.02em;padding:0;width:3.2cqw;text-align:center;opacity:.36}
 .strip span.on{opacity:1;color:var(--acc)}
