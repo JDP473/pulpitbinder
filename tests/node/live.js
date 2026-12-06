@@ -185,7 +185,14 @@ const picText = async (R, code, i) => { const s = await R.state(code); if (!s.ha
     check("and when it comes back the viewer is on the right slide again", V.see().pic === `/v/${c}/img/0?h=h0`);
     // sent again from the pulpit
     const loads0 = V.net.loads.length, es0 = V.net.es.length; await show(0); await V.settle(); await V.advance(50);
-    check("the same slide is sent again: the screen fetches its picture afresh and opens its stream anew", V.see().pic === `/v/${c}/img/0?h=h0` && !V.see().text && V.net.loads.slice(loads0).includes(`/v/${c}/img/0?h=h0`) && V.net.es.length > es0);
+    check("the same slide is sent again: the screen fetches its picture afresh, and leaves its stream alone", V.see().pic === `/v/${c}/img/0?h=h0` && !V.see().text && V.net.loads.slice(loads0).includes(`/v/${c}/img/0?h=h0`) && V.net.es.length === es0);
+    await show(1); await V.settle();
+    check("and goes on following", V.see().pic === `/v/${c}/img/1?h=h1`);
+    // a stream newly opened that never says anything (some browsers and networks do this) is not waited on
+    V.net.silent = true; V.w.dispatchEvent(new V.w.Event("online")); await V.settle(); await show(2); await V.advance(4600);
+    check("a stream just opened that stays silent: within five seconds the screen is asking the relay directly, and follows", V.see().pic === `/v/${c}/img/2?h=h2`);
+    V.net.silent = false; await V.advance(27000); await show(0); await V.settle(); await V.advance(1600);
+    check("and back on its stream once one speaks", V.see().pic === `/v/${c}/img/0?h=h0`);
     // a slide the screen draws itself, whose drawing fails
     await open(["h0", "h1", "h2", "h3b", "bad"]); await R.call("live_slide", { code: c, secret: sec, index: 4, hash: "bad", image: PIC("bad"), data: JSON.stringify({ kind: "ctx", f: [{ k: "1:1", h: "A line" }], nav: { rows: [null, null] } }) });
     await show(4); await V.settle(); await V.advance(100);
@@ -277,11 +284,12 @@ const picText = async (R, code, i) => { const s = await R.state(code); if (!s.ha
     check("the relay is moved to another slide behind the app's back: the screen is wrong, and the app does not know", await until(async () => (await onScreen()) === 0) && w.lv.shown === 3);
     check("the Resend button is there while the live view is on", !w.document.querySelector("#btn-resend").hidden);
     w.document.querySelector("#btn-resend").click();
-    check("Resend slide puts the screen back on the slide he is on", await until(async () => (await onScreen()) === 3) && await until(() => !w.lv.force));
-    const kick0 = (await R.state(code)).kick, es1 = V.net.es.length, n0 = calls("live_slide"); await until(() => !w.lv.running); A.net.log.length = 0;
-    w.liveResend();
-    check("pressed when nothing is wrong, it still sends the picture afresh and has every screen draw the slide again", await until(async () => (await R.state(code)).kick === kick0 + 1 && A.net.log.some(x => x.tool === "live_slide" && x.index === 3)) && await until(async () => { await V.advance(50); return V.net.es.length > es1 && (await onScreen()) === 3; }));
-    check("and says so " + JSON.stringify(w.document.querySelector("#toast").textContent), /Slide 4 sent to the live view again/.test(w.document.querySelector("#toast").textContent));
+    check("Resend slide puts the screen back on the slide he is on", await until(async () => (await onScreen()) === 3) && await until(() => !w.lv.resending));
+    check("and says so " + JSON.stringify(w.document.querySelector("#toast").textContent), /The live view is on slide 4/.test(w.document.querySelector("#toast").textContent));
+    const st0 = await R.state(code), es1 = V.net.es.length, d0 = w.__draws.length; await until(() => !w.lv.running); A.net.log.length = 0;
+    w.liveResend(); w.liveResend(); w.liveResend(); await until(() => !w.lv.resending); await sleep(150); const st1 = await R.state(code);
+    check("pressed three times when nothing is wrong: one small question to the relay, nothing drawn, nothing sent to the screens " + JSON.stringify(A.net.log.map(x => x.tool)), A.net.log.filter(x => x.tool === "live_open").length <= 2 && !A.net.log.some(x => x.tool === "live_slide" || x.tool === "live_show") && st1.ver === st0.ver && st1.kick === st0.kick && V.net.es.length === es1 && w.__draws.length === d0);
+    goSlide(4); check("and the next slide goes through at once", await until(async () => (await onScreen()) === 4)); goSlide(3); await until(async () => (await onScreen()) === 3);
     // 8c. a slide whose picture cannot be sent does not keep the relay on the slide before
     await until(() => !w.lv.running); w.__badDraw = t => /unsendable/.test(t); w.eval("S.slides[5].text = 'An unsendable slide'; deckEdited()"); await sleep(150); goSlide(5);
     check("a slide whose picture cannot be made: the relay is on it all the same, and the screen keeps the last good slide", await until(async () => (await R.state(code)).cur === 5 && !(await R.state(code)).hashes[5]) && (await onScreen()) === 3 && !V.see().text);

@@ -1901,7 +1901,7 @@ body[data-view="dash"] #btn-del{display:flex}
           <button class="icon-btn" id="btn-font-dn" aria-label="Smaller text">A-</button>
           <button class="icon-btn" id="btn-font-up" aria-label="Larger text">A+</button>
           <button class="btn" id="btn-live" title="A link that shows these slides full screen on a projector or in OBS">Share live view</button>
-          <button class="btn" id="btn-resend" hidden title="Send the slide you are on to the live view again, if the screen is showing something else (R)">Resend slide</button>
+          <button class="btn" id="btn-resend" hidden title="Check that the live view is on the slide you are on, and put it right if it is not (R)">Resend slide</button>
           <button class="btn" id="btn-full">Full screen</button>
         </div>
         <div class="next-wrap" id="next-wrap"></div>
@@ -4160,7 +4160,7 @@ const LIVE_SRV = "Pulpit Live", LIVE_HOST = "https://live.pettijohn.me";
 /* hashes: the fingerprints the relay was last given, one per slide. need: slide numbers whose picture it still lacks.
    hold: a slide whose own picture could not be sent, and when to try it again. shown: the slide the relay says is on screen. */
 var lv = { on: false, busy: false, gen: 0, err: "", fix: false, shown: -1, showing: false, timer: 0, deckTimer: 0, deckDue: 0, editTimer: 0, deckAt: 0, running: false, again: false,
-  code: "", hashes: [], need: new Set(), hold: new Map(), byHash: false, fails: 0, showFails: 0, force: false, redo: new Set() };
+  code: "", hashes: [], need: new Set(), hold: new Map(), byHash: false, fails: 0, showFails: 0, resending: false };
 /* How long things are given, in milliseconds. beat: with everything in place, how often the relay is looked in on, so anything
    lost on the way (a dropped call, a relay that was closed from somewhere else) is put right without anyone noticing. */
 const LIVE_T = { beat: 40000, call: 25000, slide: 60000, draw: 60000, edit: 1500, show: 150, back: 1500, backMax: 20000, hold: 2000, holdMax: 60000, kick: 3000, kickFix: 10000 };
@@ -4333,7 +4333,6 @@ async function liveDeckRun(gen) {
   lv.code = code; lv.hashes = hashes; lv.byHash = r.by === "hash"; lv.fix = false;
   lv.need = new Set((Array.isArray(r.needs) ? r.needs : []).filter(i => Number.isInteger(i) && i >= 0 && i < hashes.length));
   for (const [i, h] of lv.hold) if (h.hash !== hashes[i] || !lv.need.has(i)) lv.hold.delete(i);
-  for (const i of lv.redo) if (i < hashes.length) lv.need.add(i); lv.redo.clear();   // Resend slide: that picture is drawn and sent afresh, whatever the relay holds
   lv.shown = Number.isInteger(r.cur) ? r.cur : -1;   // an older relay does not say where the screen is, so it is told again
   const late = i => `Slide ${i + 1} has not reached the screen yet. Trying again.`;
   const park = i => { const n = ((lv.hold.get(i) || {}).n || 0) + 1; lv.hold.set(i, { n, hash: hashes[i], until: Date.now() + Math.min(LIVE_T.holdMax, LIVE_T.hold * 2 ** (n - 1)) }); };   // left for a moment, a little longer each time
@@ -4396,10 +4395,10 @@ function liveDeckSoon() { if (!lv || !lv.on) return; clearTimeout(lv.editTimer);
 function liveShowSoon(ms) { if (!lv || !lv.on) return; clearTimeout(lv.timer); lv.timer = setTimeout(liveShowNow, ms == null ? LIVE_T.show : ms); }
 async function liveShowNow() {
   if (!lv.on || lv.showing) return;   // the call on its way looks again when it comes back
-  const i = liveAt(); if (i < 0 || (i === lv.shown && !lv.force)) return;
+  const i = liveAt(); if (i < 0 || i === lv.shown) return;
   if (!liveReady(i)) { if (!lv.running) liveKick(); else if (lv.hashes.length && lv.hashes[i] !== liveSig(i)) lv.again = true; }   // its picture goes up ahead of the rest
-  lv.showing = true; const gen = lv.gen, again = lv.force; let retry = 0;
-  try { await liveCall("live_show", { index: i }); if (gen === lv.gen) { lv.shown = i; lv.showFails = 0; if (again) { lv.force = false; toast(`Slide ${i + 1} sent to the live view again`); } if (!lv.hold.size && !lv.fix) lv.err = ""; } }
+  lv.showing = true; const gen = lv.gen; let retry = 0;
+  try { await liveCall("live_show", { index: i }); if (gen === lv.gen) { lv.shown = i; lv.showFails = 0; if (!lv.hold.size && !lv.fix) lv.err = ""; } }
   catch (e) {
     if (gen === lv.gen && lv.on) {
       lv.err = (e && e.message) || "Live view stopped";
@@ -4409,17 +4408,27 @@ async function liveShowNow() {
     }
   }
   lv.showing = false; liveRender();
-  if (lv.on && retry >= 0 && (liveAt() !== lv.shown || lv.force)) liveShowSoon(retry);
+  if (lv.on && retry >= 0 && liveAt() !== lv.shown) liveShowSoon(retry);
 }
-/* Resend slide: for when the screen is showing something other than the slide he is on. Everything about this slide is done
-   over: anything holding its picture back is let go, the picture is drawn and sent afresh, and the relay is told to show it
-   even if it believes it already is, which makes the relay tell every screen to draw it again from nothing. */
-function liveResend() {
-  if (!lv || !lv.on) return;
+/* Resend slide: for when the screen is showing something other than the slide he is on. It is kept light, two small calls and
+   no drawing, so pressing it can never hold up the slides that follow. The relay is asked where it is (the deck it already
+   holds is offered back to it, which changes nothing there), anything that was holding this slide back is let go, and if the
+   relay is on another slide it is told this one. Pressed again before it has finished, it does nothing more. */
+async function liveResend() {
+  if (!lv || !lv.on || lv.resending) return;
   const i = liveAt(); if (i < 0) { toast("There is no slide here to send to the live view."); return; }
-  lv.hold.delete(i); lv.fails = lv.showFails = 0; lv.fix = false; lv.err = ""; lv.redo.add(i); lv.force = true; liveRender();
-  if (lv.running) lv.again = true; else { clearTimeout(lv.deckTimer); lv.deckTimer = 0; liveDeck(); }
-  liveShowSoon(0);
+  try { $("#btn-resend").blur(); } catch {}   // so Space and Enter go on meaning Next, not this button again
+  lv.resending = true; lv.hold.delete(i); lv.fails = lv.showFails = 0; lv.fix = false; lv.err = ""; liveRender();
+  const gen = lv.gen; let said = "";
+  try {
+    if (lv.running || !lv.hashes.length) lv.again = lv.running;   // a pass is under way (or about to be): it starts over, and asking the relay where it is is its first act
+    else { const r = await liveCall("live_open", { title: S.meta.title || "", hashes: lv.hashes }); if (gen === lv.gen && !lv.showing) lv.shown = Number.isInteger(r.cur) ? r.cur : -1; }
+  } catch (e) { if (gen === lv.gen) { lv.err = (e && e.message) || "Live view stopped"; if (e && e.fix) lv.fix = true; said = lv.err; } }
+  if (gen !== lv.gen || !lv.on) { lv.resending = false; return; }
+  liveKick(); liveShowSoon(0);   // a pass sends whatever picture is missing, and the relay is told this slide if it is on another
+  const t0 = Date.now(); while (lv.on && gen === lv.gen && !said && Date.now() - t0 < 10000 && (lv.showing || lv.shown !== liveAt())) await new Promise(r => setTimeout(r, 120));
+  lv.resending = false; liveRender();
+  if (lv.on && gen === lv.gen) toast(said || (lv.shown === liveAt() ? `The live view is on slide ${lv.shown + 1}` : "The live view has not answered yet. It keeps trying."));
 }
 async function liveStart() {
   if (!mcpNs) { lv.err = "Live view needs the Pulpit Live connector. Steps are below."; $("#lv-setup").hidden = false; liveRender(); return; }
@@ -4438,7 +4447,7 @@ async function liveStart() {
   if (gen !== lv.gen) return;
   lv.busy = false; liveRender(); liveDeck();
 }
-function liveOff() { clearTimeout(lv.timer); clearTimeout(lv.deckTimer); clearTimeout(lv.editTimer); lv.timer = lv.deckTimer = lv.editTimer = 0; lv.gen++; lv.on = false; lv.again = false; lv.fix = false; lv.force = false; lv.redo = new Set(); lv.need = new Set(); lv.hold = new Map(); lv.hashes = []; lv.shown = -1; }
+function liveOff() { clearTimeout(lv.timer); clearTimeout(lv.deckTimer); clearTimeout(lv.editTimer); lv.timer = lv.deckTimer = lv.editTimer = 0; lv.gen++; lv.on = false; lv.again = false; lv.fix = false; lv.resending = false; lv.need = new Set(); lv.hold = new Map(); lv.hashes = []; lv.shown = -1; }
 async function liveStop() {
   lv.busy = true; liveOff(); liveRender();
   try { await liveCall("live_close", {}); } catch {}

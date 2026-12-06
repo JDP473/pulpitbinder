@@ -328,9 +328,9 @@ function pic(url,n){
 }
 function show(v){
   if(!v||!Array.isArray(v.hashes))return;
-  // Sent again from the pulpit: whatever is drawn here is forgotten and the slide drawn afresh, at rest, and the stream opened anew.
+  // Sent again from the pulpit: whatever is drawn here is forgotten and the slide drawn afresh, at rest. (The stream is left as it is: it has just proved itself by bringing this.)
   const again=!!last&&v.kick!==last.kick;if(again){want="";now=null;lastP=null}
-  last=v;if(again)setTimeout(connect,0);
+  last=v;
   if(!v.live||!v.count){idle(v.live?"Waiting for the service to begin":"This link is not live");return}
   const cur=Math.max(0,Math.min(v.count-1,v.cur|0)),h=v.hashes[cur],dyn=v.dyn||[];
   for(const j of[cur+1,cur+2,cur-1])if(v.hashes[j]){if(dyn.indexOf(j)>=0)getDyn(j,v.hashes[j]);if(!seen.has(j+v.hashes[j])){seen.add(j+v.hashes[j]);new Image().src=B+"img/"+j+"?h="+v.hashes[j]}}
@@ -354,6 +354,7 @@ function connect(){
   if(es){try{es.close()}catch(e){}es=null}
   heard=Date.now();if(!window.EventSource){startPoll();return}
   const e=es=new EventSource(B+"events");
+  setTimeout(()=>{if(es===e&&Date.now()-heard>=3900)startPoll()},4000);   // a stream just opened that has said nothing in four seconds is not waited on
   e.onmessage=m=>{if(es!==e)return;heard=Date.now();stopPoll();try{show(JSON.parse(m.data))}catch(x){}};
   e.addEventListener("ping",m=>{if(es!==e)return;heard=Date.now();stopPoll();if(!last||String(last.ver)!==m.data)pull()});
   e.onerror=()=>{if(es!==e)return;startPoll();if(e.readyState===2)setTimeout(()=>{if(es===e)connect()},3000)};

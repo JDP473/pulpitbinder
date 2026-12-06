@@ -132,6 +132,23 @@ async def main():
           s = await see(); return s["slide"] == 2 and s["hash"] and s["hash"] != h0 and s["w"] >= 1920
         check(f"{tag} the slide on the screen is reworded: the new picture replaces it", await until(reworded, 20))
 
+        # Resend slide, pressed in Present when nothing is wrong: quick, and it disturbs nothing
+        await until(lambda: page.evaluate("!lv.running && !lv.showing"), 15)
+        s0 = state(); n0 = len(log); await page.evaluate("document.querySelector('#btn-resend').click()")
+        check(f"{tag} Resend slide when all is well: done within moments, and says where the live view is", await until(lambda: page.evaluate("!lv.resending && /The live view is on slide 3/.test(document.querySelector('#toast').textContent)"), 8))
+        s1 = state(); sent = [t for t, _ in log[n0:]]
+        check(f"{tag} it drew nothing and sent the screens nothing {sent}", "live_slide" not in sent and s1["ver"] == s0["ver"] and s1.get("kick", 0) == s0.get("kick", 0) and await on(2))
+        # the relay is moved to another slide behind the app's back: Resend puts it right
+        await asyncio.to_thread(post, "live_show", {"code": code, "secret": link["secret"], "index": 0})
+        check(f"{tag} the relay is moved behind the app's back: the screen is on the wrong slide", await until(lambda: on(0), 10))
+        await page.evaluate("document.querySelector('#btn-resend').click()")
+        check(f"{tag} Resend slide puts the screen back on the slide he is on", await until(lambda: on(2), 10))
+        for i in (3, 4, 1):
+          await page.evaluate(GO, i); followed = await until(lambda: on(i), 10)
+          check(f"{tag} after a resend the screen goes on following: slide {i + 1}", followed)
+        for _ in range(3): await page.evaluate("document.querySelector('#btn-resend').click()"); await page.wait_for_timeout(120)   # pressed over and over, as a worried man would
+        await page.evaluate(GO, 2)
+        check(f"{tag} pressed three times running and then Next: the screen follows without delay", await until(lambda: on(2), 6) and await until(lambda: page.evaluate("!lv.running && !lv.showing && !lv.resending"), 15))
         if w > 1000:
           # the screen's connection goes dead without an error
           get("/__mute?on=1"); t0 = time.time(); await page.evaluate(GO, 4)
