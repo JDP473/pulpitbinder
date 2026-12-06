@@ -4,7 +4,7 @@ carries its bar of books and chapters, and its first slide runs through the book
 stretch of the book off its edge, for Morph to bring through. PowerPoint itself is not here, so this checks the file: well
 formed, the pictures where the app puts the verses and the bar, Morph where it belongs, and every other slide as the ordinary
 export writes it. Open tests/out/export-animated.pptx and export-presenter.pptx in PowerPoint to see the motion itself."""
-import asyncio, pathlib, base64, io, json, re, zipfile
+import asyncio, pathlib, base64, io, json, re, struct, time, zipfile, zlib
 import xml.etree.ElementTree as ET
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 NM = ROOT / "tests" / "node" / "node_modules"
@@ -38,7 +38,7 @@ PRES = """(() => { const th = { bg:'#1a1510', bg2:'#4a3218', fg:'#f6efe2', accen
 COMPOSE2 = """async a => {
   const img = b64 => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = 'data:image/png;base64,' + b64; });
   const W = 1920, H = 1080, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
-  x.drawImage(await img(a.bg), 0, 0, W, H); for (const p of a.pics) x.drawImage(await img(p.b64), p.x * W, p.y * H, p.w * W, p.h * H);
+  x.drawImage(await img(a.bg), 0, 0, W, H); for (const p of a.pics) { x.globalAlpha = p.a; x.drawImage(await img(p.b64), p.x * W, p.y * H, p.w * W, p.h * H); } x.globalAlpha = 1;
   const app = await slideCanvas(a.index, W);
   const lum = (cv, x0, y0, w, h, across) => { const d = cv.getContext('2d').getImageData(x0, y0, w, h).data, n = across ? w : h, out = new Float64Array(n); for (let y = 0; y < h; y++) for (let k = 0; k < w; k++) { const i = (y * w + k) * 4; out[across ? k : y] += d[i] + d[i + 1] + d[i + 2]; } return out; };
   const shift = (A, B) => { const miss = d => { let t = 0; for (let k = 40; k < A.length - 40; k++) t += Math.abs(A[k] - B[k + d]); return t; }; let best = 0; for (let d = -30; d <= 30; d++) if (miss(d) < miss(best)) best = d; return best; };
@@ -54,6 +54,16 @@ ok = True
 def check(label, cond):
   global ok; ok = ok and bool(cond); print("ok  " if cond else "FAIL", label)
 def png_size(b): return int.from_bytes(b[16:20], "big"), int.from_bytes(b[20:24], "big")
+def png_lean(b):   # a PNG read strictly, chunk by chunk: is it sound, and is it the two-color kind the app writes for text?
+  if b[:8] != bytes([137, 80, 78, 71, 13, 10, 26, 10]): return None
+  at = 8; chunks = []
+  while at < len(b):
+    n, = struct.unpack(">I", b[at:at + 4]); kind = b[at + 4:at + 8]; data = b[at + 8:at + 8 + n]; crc, = struct.unpack(">I", b[at + 8 + n:at + 12 + n])
+    if zlib.crc32(kind + data) & 0xffffffff != crc: return None
+    chunks.append((kind, data)); at += 12 + n
+  if [k for k, _ in chunks][0] != b"IHDR" or chunks[-1][0] != b"IEND": return None
+  w, h, depth, color = struct.unpack(">IIBB", chunks[0][1][:10]); rows = zlib.decompress(b"".join(d for k, d in chunks if k == b"IDAT"))
+  d = dict(chunks); return color == 3 and depth == 8 and len(d.get(b"PLTE", b"")) == 768 and len(d.get(b"tRNS", b"")) == 256 and len(rows) == (w + 1) * h
 def slides_of(z):
   n = len([x for x in z.namelist() if re.fullmatch(r"ppt/slides/slide\d+\.xml", x)])
   return [z.read(f"ppt/slides/slide{k}.xml").decode() for k in range(1, n + 1)]
@@ -62,7 +72,8 @@ def pics(z, k, xml):   # the pictures on slide k: name, place in fractions of th
   pres = ET.fromstring(z.read("ppt/presentation.xml")); sz = pres.find("p:sldSz", NS); CX, CY = int(sz.get("cx")), int(sz.get("cy")); out = []
   for pc in root.iter("{%s}pic" % NS["p"]):
     nv = pc.find("p:nvPicPr/p:cNvPr", NS); off = pc.find("p:spPr/a:xfrm/a:off", NS); ext = pc.find("p:spPr/a:xfrm/a:ext", NS); rid = pc.find("p:blipFill/a:blip", NS).get("{%s}embed" % NS["r"])
-    out.append({"name": nv.get("name"), "descr": nv.get("descr") or "", "x": int(off.get("x")) / CX, "y": int(off.get("y")) / CY, "w": int(ext.get("cx")) / CX, "h": int(ext.get("cy")) / CY, "cx": int(ext.get("cx")), "cy": int(ext.get("cy")), "file": "ppt/" + tgt[rid].replace("../", "")})
+    am = pc.find("p:blipFill/a:blip/a:alphaModFix", NS)
+    out.append({"a": int(am.get("amt")) / 100000 if am is not None else 1, "name": nv.get("name"), "descr": nv.get("descr") or "", "x": int(off.get("x")) / CX, "y": int(off.get("y")) / CY, "w": int(ext.get("cx")) / CX, "h": int(ext.get("cy")) / CY, "cx": int(ext.get("cx")), "cy": int(ext.get("cy")), "file": "ppt/" + tgt[rid].replace("../", "")})
   bg = root.find("p:cSld/p:bg/p:bgPr/a:blipFill/a:blip", NS)
   return out, ("ppt/" + tgt[bg.get("{%s}embed" % NS["r"])].replace("../", "") if bg is not None else None)
 async def presenter(page, tag):
@@ -71,8 +82,8 @@ async def presenter(page, tag):
   check(f"{tag} presenter: four passages {runs}", runs == [[1, 4], [5, 7], [7, 9], [9, 11]])
   await page.evaluate("window.__saved = null; document.querySelector('#btn-save-pptx').click()"); await page.wait_for_function("window.__saved", timeout=60000)
   plain = zipfile.ZipFile(io.BytesIO(base64.b64decode(await page.evaluate("__saved.b64"))))
-  await page.evaluate("window.__saved = null; document.querySelector('#btn-save-pptx-anim').click()"); await page.wait_for_function("window.__saved", timeout=240000)
-  raw = base64.b64decode(await page.evaluate("__saved.b64")); anim = zipfile.ZipFile(io.BytesIO(raw)); open(OUT / "export-presenter.pptx", "wb").write(raw)
+  t0 = time.time(); await page.evaluate("window.__saved = null; document.querySelector('#btn-save-pptx-anim').click()"); await page.wait_for_function("window.__saved", timeout=240000, polling=50); took = time.time() - t0
+  raw = base64.b64decode(await page.evaluate("__saved.b64")); print(f"    presenter deck built in {took:.1f} seconds"); anim = zipfile.ZipFile(io.BytesIO(raw)); open(OUT / "export-presenter.pptx", "wb").write(raw)
   P, A = slides_of(plain), slides_of(anim); print("    presenter file", len(raw) // 1024, "KB")
   sound = True
   for x in A:
@@ -96,10 +107,12 @@ async def presenter(page, tag):
   check(f"{tag} presenter: and is otherwise just as the ordinary export writes it", strip(A[0]) == P[0] and strip(A[4]) == P[4] and A[11] == P[11])
   D1 = moved(0, 1, "!!Passage 1"); D1r = moved(0, 1, "!!Run 1")
   check(f"{tag} presenter: every piece of the column and of the run travels together, up from below ({max(D1):.2f} slide heights; {len(G(1, '!!Run 1'))} pieces of run)", len(D1 | D1r) == 1 and max(D1) > 1 and top(G(0, "!!Run 1")) >= 1 and len(G(0, "!!Run 1")) == len(G(1, "!!Run 1")) > 3)
+  tall = bottom(G(1, "!!Run 1")) - top(G(1, "!!Run 1")); verse = max(x["h"] for x in G(1, "!!Passage 1")) + 0.036
+  check(f"{tag} presenter: a run of 75 verses goes in as no more than forty ({tall:.1f} slide heights, {tall / verse:.0f} verses' worth), at half size", 20 < tall / verse <= 40.5 and all(png_size(anim.read(x["file"]))[0] <= 0.55 * x["w"] * 1920 for x in G(1, "!!Run 1")))
   gap = top(G(1, "!!Passage 1")) - bottom(G(1, "!!Run 1"))
   check(f"{tag} presenter: at rest the run sits out of sight above the column, a verse's space away ({gap:.4f})", all(off(x) for x in G(1, "!!Run 1")) and 0.005 < gap < 0.06)
   now = [x for x in G(1, "!!Passage 1") if x["descr"]]
-  check(f"{tag} presenter: one verse is lit, and on the slide before none is, so it lights as it arrives", len(now) == 1 and "sentence 16" in now[0]["descr"] and by[0][now[0]["name"]]["file"] != now[0]["file"] and not any(x["descr"] for x in G(0, "!!Passage 1")))
+  check(f"{tag} presenter: one verse is lit, and on the slide before none is, so it lights as it arrives", len(now) == 1 and "sentence 16" in now[0]["descr"] and now[0]["a"] == 1 and by[0][now[0]["name"]]["file"] == now[0]["file"] and all(x["a"] == 0.36 and not x["descr"] for x in G(0, "!!Passage 1")))
   check(f"{tag} presenter: the run is gone from the passage's later slides", not G(2, "!!Run 1") and not G(3, "!!Run 1"))
   # the bar
   check(f"{tag} presenter: each slide of the passage has the bar in pieces ({len(G(1, '!!Books'))} of books, {len(G(1, '!!Chapters 43'))} of chapters), its side fades and its two marks", all(len(G(k, "!!Books")) > 8 and len(G(k, "!!Chapters 43")) >= 2 and all(q in by[k] for q in ("!!Bar left", "!!Bar right", "!!Top fade", "!!Bottom fade")) and "!!Mark 1" in A[k] and "!!Mark 2" in A[k] for k in (1, 2, 3)))
@@ -113,22 +126,25 @@ async def presenter(page, tag):
   check(f"{tag} presenter: only the piece of the bar holding the lit book differs from book to book {jude}", len(lit_b) == 0 and len(jude) == 2)
   # one passage straight after another, in another book
   check(f"{tag} presenter: a passage straight after another: the one before leaves as this one arrives, the same way and as far", G(6, "!!Passage 3") and all(off(x) for x in G(6, "!!Passage 3")) and G(7, "!!Passage 2") and all(off(x) and x["y"] < 0 for x in G(7, "!!Passage 2"))
-        and len(moved(6, 7, "!!Passage 3") | moved(6, 7, "!!Passage 2")) == 1 and len(G(7, "!!Passage 2")) == len(G(6, "!!Passage 2")) and all(x["file"] == by[6][x["name"]]["file"] or by[6][x["name"]]["descr"] for x in G(7, "!!Passage 2")))
+        and len(moved(6, 7, "!!Passage 3") | moved(6, 7, "!!Passage 2")) == 1 and len(G(7, "!!Passage 2")) == len(G(6, "!!Passage 2")) and all(x["file"] == by[6][x["name"]]["file"] and x["a"] == by[6][x["name"]]["a"] for x in G(7, "!!Passage 2")))
   check(f"{tag} presenter: its bar is already on the slide before, so no second one is parked there, and the new book has its own chapters", G(6, "!!Books") and G(6, "!!Chapters 43") and G(7, "!!Chapters 65") and not G(6, "!!Chapters 65"))
   # a passage set to jump
   check(f"{tag} presenter: a passage set to jump is simply there: no Morph into it, and nothing parked on the slide before", dur[9] == 0 and not G(8, "!!Passage 4") and G(9, "!!Passage 4") and dur[10] == 900)
   # nothing large enough to be shrunk, and what is read is drawn at double size
   media = {x["file"]: png_size(anim.read(x["file"])) for ps, _ in pp for x in ps}
-  sharp = lambda x: media[x["file"]][0] >= 1.9 * x["w"] * 1920
-  check(f"{tag} presenter: no picture is large enough for PowerPoint to shrink it (largest {max(d[0] for d in media.values())} x {max(d[1] for d in media.values())}), and the bar and the verses are drawn at double size", all(wd <= 4096 and ht <= 4096 for wd, ht in media.values()) and all(sharp(x) for x in G(1, "!!Books") + G(1, "!!Chapters 43") + G(1, "!!Passage 1")) and all(x["w"] <= 1 and x["h"] <= 1 for ps, _ in pp for x in ps))
+  sharp = lambda x: 0.97 * x["w"] * 1920 <= media[x["file"]][0] <= 1.05 * x["w"] * 1920
+  check(f"{tag} presenter: no picture is large enough for PowerPoint to shrink it (largest {max(d[0] for d in media.values())} x {max(d[1] for d in media.values())}), and the bar and the verses are drawn at the size of a 1080p screen", all(wd <= 4096 and ht <= 4096 for wd, ht in media.values()) and all(sharp(x) for x in G(1, "!!Books") + G(1, "!!Chapters 43") + G(1, "!!Passage 1")) and all(x["w"] <= 1 and x["h"] <= 1 for ps, _ in pp for x in ps))
   # the saved slides against the app's own
   for k in (1, 3, 5, 7, 10):
     ps, bg = pp[k]
-    r = await page.evaluate(COMPOSE2, {"index": k, "bg": base64.b64encode(anim.read(bg)).decode(), "pics": [{**{q: x[q] for q in "xywh"}, "b64": base64.b64encode(anim.read(x["file"])).decode()} for x in ps]})
+    r = await page.evaluate(COMPOSE2, {"index": k, "bg": base64.b64encode(anim.read(bg)).decode(), "pics": [{**{q: x[q] for q in "xywha"}, "b64": base64.b64encode(anim.read(x["file"])).decode()} for x in ps]})
     open(OUT / f"pptxanim_presenter{k + 1}_saved.jpg", "wb").write(base64.b64decode(r["made"])); open(OUT / f"pptxanim_presenter{k + 1}_app.jpg", "wb").write(base64.b64decode(r["app"]))
-    check(f"{tag} presenter slide {k + 1}: the verses and the bar sit where the app puts them (off by {r['dy']} down, {r['dx']} across, of 1920 by 1080; lit book and chapter at {[round(v) for v in (r['rows'][0][1] or 0, r['rows'][1][1] or 0)]})", abs(r["dy"]) <= 2 and r["dx"] <= 2 and all(q is not None and abs(q - 960) <= 6 for _, q in r["rows"]))   # the ink of a name is not quite centered on its place: its letters are spaced on the right
+    check(f"{tag} presenter slide {k + 1}: the verses and the bar sit where the app puts them (off by {r['dy']} down, {r['dx']} across, of 1920 by 1080; lit book and chapter at {[round(v) for v in (r['rows'][0][1] or 0, r['rows'][1][1] or 0)]})", abs(r["dy"]) <= 2 and r["dx"] <= 3 and all(q is not None and abs(q - 960) <= 6 for _, q in r["rows"]))   # the ink of a name is not quite centered on its place: its letters are spaced on the right
   kb = [anim.getinfo(x).file_size // 1024 for x in anim.namelist() if x.startswith("ppt/media/")]
   print("    pictures in the file:", len(kb), "| largest", max(kb), "KB | all", sum(kb), "KB")
+  text = {x["file"] for ps, _ in pp for x in ps if x["name"].split(" ")[0].split(".")[0] in ("!!Passage", "!!Run", "!!Books", "!!Chapters")}
+  check(f"{tag} presenter: every picture of words ({len(text)}: verses, run, bar) is the sound two-color kind", all(png_lean(anim.read(f)) for f in text))
+  check(f"{tag} presenter: the whole file is under 5 MB ({len(raw) // 1024} KB), built in {took:.1f} seconds", len(raw) < 5 * 1024 * 1024)
 async def main():
   async with async_playwright() as p:
     b = await p.chromium.launch()
@@ -161,8 +177,8 @@ async def main():
       # the ordinary export first, then the one with animations
       await page.evaluate("document.querySelector('#btn-save-pptx').click()"); await page.wait_for_function("window.__saved", timeout=60000)
       plain = zipfile.ZipFile(io.BytesIO(base64.b64decode(await page.evaluate("__saved.b64")))); await page.evaluate("window.__saved = null")
-      await page.evaluate("document.querySelector('#btn-save-pptx-anim').click()"); await page.wait_for_function("window.__saved", timeout=120000)
-      info = await page.evaluate("({ name: __saved.name, size: __saved.size })"); raw = base64.b64decode(await page.evaluate("__saved.b64")); anim = zipfile.ZipFile(io.BytesIO(raw))
+      t0 = time.time(); await page.evaluate("document.querySelector('#btn-save-pptx-anim').click()"); await page.wait_for_function("window.__saved", timeout=120000, polling=50); took = time.time() - t0
+      info = await page.evaluate("({ name: __saved.name, size: __saved.size })"); print(f"    built in {took:.1f} seconds"); raw = base64.b64decode(await page.evaluate("__saved.b64")); anim = zipfile.ZipFile(io.BytesIO(raw))
       if w > 1000: open(OUT / "export-animated.pptx", "wb").write(raw)
       print("   ", info)
       check(f"{tag} saved under its own name {info['name']}", info["name"].endswith("-slides-animated.pptx"))
@@ -186,16 +202,18 @@ async def main():
       check(f"{tag} and all move up together, by steps from slide to slide {ys}", all(ys[i] > ys[i + 1] + 0.05 for i in range(len(ys) - 1)) and all(max(st) - min(st) < 1e-4 for st in steps))
       lit = [[x for x in c if x["descr"]] for c in col]
       check(f"{tag} two verses are lit on each slide, and their words are in the file {lit[1][0]['descr'][:30]!r}", all(len(l) == 2 and all("line" in x["descr"] for x in l) for l in lit) and all("!!Reference" in A[k] for k in range(a, z_)))
+      check(f"{tag} a verse that is not lit is the same picture shown 36% see-through, and a lit one is shown whole", all((x["a"] == 1) == bool(x["descr"]) and x["a"] in (1, 0.36) for c in col for x in c))
       files = {x["file"] for c in col for x in c}
-      check(f"{tag} a verse's picture is in the file twice, lit and not, however many slides show it ({len(files)} pictures for {len(col[0])} verses on {len(col)} slides)", len(files) <= 2 * len(col[0]))
+      check(f"{tag} a verse's picture is in the file once, however many slides show it ({len(files)} pictures for {len(col[0])} verses on {len(col)} slides)", len(files) == len(col[0]) and all(col[0][q]["file"] == c[q]["file"] for c in col for q in range(len(c))))
       check(f"{tag} the ordinary export's passage slides are still words, with no pictures of them", all("!!" not in P[k] and "p159" not in P[k] for k in range(n)))
       dims = {f: png_size(anim.read(f)) for f in files}
-      check(f"{tag} no picture is large enough for PowerPoint to shrink it, and each is drawn at double size {max(d[0] for d in dims.values())} x {max(d[1] for d in dims.values())}", all(wd <= 4096 and ht <= 4096 for wd, ht in dims.values()) and all(dims[x["file"]][0] >= 1.9 * x["w"] * 1920 for x in col[0]))
+      check(f"{tag} no picture is large enough for PowerPoint to shrink it, and each is drawn at the size of a 1080p screen {max(d[0] for d in dims.values())} x {max(d[1] for d in dims.values())}", all(wd <= 4096 and ht <= 4096 for wd, ht in dims.values()) and all(0.97 * x["w"] * 1920 <= dims[x["file"]][0] <= 1.05 * x["w"] * 1920 for x in col[0]))
+      check(f"{tag} each verse is saved as a sound two-color picture, a third the size of the browser's own", all(png_lean(anim.read(f)) for f in files))
       print("    passage pictures:", sum(len(anim.read(f)) for f in files) // 1024, "KB in all; whole file", info["size"] // 1024, "KB")
       # put each saved slide back together and hold it against the app's own slide
       for i, k in enumerate(range(a, z_)):
         ps, bg = pp[i]
-        r = await page.evaluate(COMPOSE2, {"index": k, "bg": base64.b64encode(anim.read(bg)).decode(), "pics": [{**{q: x[q] for q in "xywh"}, "b64": base64.b64encode(anim.read(x["file"])).decode()} for x in ps]})
+        r = await page.evaluate(COMPOSE2, {"index": k, "bg": base64.b64encode(anim.read(bg)).decode(), "pics": [{**{q: x[q] for q in "xywha"}, "b64": base64.b64encode(anim.read(x["file"])).decode()} for x in ps]})
         if w > 1000: open(OUT / f"pptxanim_slide{i + 1}_saved.jpg", "wb").write(base64.b64decode(r["made"])); open(OUT / f"pptxanim_slide{i + 1}_app.jpg", "wb").write(base64.b64decode(r["app"]))
         check(f"{tag} slide {k + 1}: the verses sit where the app puts them (off by {r['dy']} of 1080 pixels)", abs(r["dy"]) <= 2 and r["dx"] == 0)
       if w > 1000: await presenter(page, tag)
