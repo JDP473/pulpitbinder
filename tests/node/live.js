@@ -70,7 +70,7 @@ function viewer(R, code) {
 /* ---------- Pulpit Binder, with the connector wired to the relay ---------- */
 let HTML = fs.readFileSync(process.env.LIVE_PAGE || path.join(ROOT, "pulpit-binder.html"), "utf8");   // LIVE_WORKER and LIVE_PAGE: try this page against an older relay, or the other way about
 if (HTML.split("setSideTab(sideTab);\n})();").length !== 2) throw new Error("the page's last lines have changed; update this test");
-HTML = HTML.replace("setSideTab(sideTab);\n})();", "setSideTab(sideTab); Object.assign(window, { lv, LIVE_T, liveStart, liveStop, liveSig, liveUrl, liveLink, go, deckEdited, setView, openRec, blank, store, saveSettings, openLive }); for (const k of ['S', 'cur', 'steps', 'settings']) Object.defineProperty(window, k, { get: () => eval(k) });\n})();");
+HTML = HTML.replace("setSideTab(sideTab);\n})();", "setSideTab(sideTab); Object.assign(window, { lv, LIVE_T, liveStart, liveStop, liveResend, liveSig, liveUrl, liveLink, go, deckEdited, setView, openRec, blank, store, saveSettings, openLive }); for (const k of ['S', 'cur', 'steps', 'settings']) Object.defineProperty(window, k, { get: () => eval(k) });\n})();");
 function app(R) {
   const net = { rule: null, log: [] }, errs = [];
   const mcp = { callTool: async (server, tool, input, opts) => {
@@ -123,6 +123,10 @@ const picText = async (R, code, i) => { const s = await R.state(code); if (!s.ha
     check("a picture for a slide no longer in the deck is refused", r.isError && r.out.error === "stale_slide");
     r = await R.call("live_slide", { code: c, secret: sec, index: 0, hash: "new", image: "" });
     check("an empty picture is refused", r.isError && r.out.error === "bad_image");
+    const k0 = await R.state(c); r = await R.call("live_show", { code: c, secret: sec, index: 2 }); const k1 = await R.state(c);
+    check("asked to show the slide it is already on, the relay counts that as sent again and tells the screens", r.out.cur === 2 && k1.cur === 2 && k1.kick === (k0.kick || 0) + 1 && k1.ver === k0.ver + 1);
+    r = await R.call("live_show", { code: c, secret: sec, index: 1 }); const k2 = await R.state(c); await R.call("live_show", { code: c, secret: sec, index: 2 });
+    check("moving to another slide is not a resend", k2.cur === 1 && k2.kick === k1.kick && (await R.state(c)).kick === k1.kick);
     const v0 = (await R.state(c)).ver; await open(["new", "a", "b", "c"], { index: 2 });
     check("looking in on a link that is as it should be tells the viewers nothing", (await R.state(c)).ver === v0);
     r = await R.call("live_open", { code: c, secret: "ffffffffffffffffffffffffffffffff", hashes: ["z"] });
@@ -179,6 +183,13 @@ const picText = async (R, code, i) => { const s = await R.state(code); if (!s.ha
     check("the network is down: the screen holds what it has", V.see().pic === `/v/${c}/img/4?h=h4` && !V.see().text);
     V.net.down = false; await V.advance(8000);
     check("and when it comes back the viewer is on the right slide again", V.see().pic === `/v/${c}/img/0?h=h0`);
+    // sent again from the pulpit
+    const loads0 = V.net.loads.length, es0 = V.net.es.length; await show(0); await V.settle(); await V.advance(50);
+    check("the same slide is sent again: the screen fetches its picture afresh and opens its stream anew", V.see().pic === `/v/${c}/img/0?h=h0` && !V.see().text && V.net.loads.slice(loads0).includes(`/v/${c}/img/0?h=h0`) && V.net.es.length > es0);
+    // a slide the screen draws itself, whose drawing fails
+    await open(["h0", "h1", "h2", "h3b", "bad"]); await R.call("live_slide", { code: c, secret: sec, index: 4, hash: "bad", image: PIC("bad"), data: JSON.stringify({ kind: "ctx", f: [{ k: "1:1", h: "A line" }], nav: { rows: [null, null] } }) });
+    await show(4); await V.settle(); await V.advance(100);
+    check("a slide the screen draws itself fails to draw: its picture is shown, not the slide before left standing " + JSON.stringify(V.see()), V.see().pic === `/v/${c}/img/4?h=bad` && !V.see().drawn && !V.see().text);
     await R.call("live_close", { code: c, secret: sec }); await V.settle(); await V.advance(4000);
     check("stopped: the picture comes down " + JSON.stringify(V.see().text), V.see().text === "This link is not live" && !V.see().pic);
     await open(["k0", "k1"]); await V.advance(3000); await slide("k0"); await V.advance(3000);
@@ -211,11 +222,11 @@ const picText = async (R, code, i) => { const s = await R.state(code); if (!s.ha
     A.net.log.length = 0; let slow = true; A.net.rule = () => { return null; };
     const realCall = R.call; R.call = async (tool, args) => { if (slow && tool === "live_slide") await sleep(40); return realCall(tool, args); };
     await w.liveStart(); await until(() => calls("live_slide") >= 1); goSlide(6);
-    let early = false; const watch = realSI(async () => { const s = await R.state(code); if (!s.hashes[s.cur] && s.cur !== 0) early = true; }, 5);
+    let ahead = false, words = false, had = false; const watch = realSI(async () => { const s = await R.state(code); if (s.cur === 6 && !s.hashes[6]) ahead = true; if (V.see().pic) had = true; else if (had && V.see().text) words = true; }, 5);
     check("he jumps to slide 7 while the deck is still going up: it reaches the screen", await until(async () => (await onScreen()) === 6));
     const order = A.net.log.filter(x => x.tool === "live_slide").map(x => x.index);
     check("because its picture went ahead of the others: sent " + order.join(","), order.indexOf(6) >= 0 && order.indexOf(6) <= 2);
-    check("and the screen was never pointed at a slide with no picture", !early);
+    check(`the relay was told where he is at once, before that picture had arrived (${ahead}), and the screen showed no words meanwhile (${!words})`, ahead && !words);
     check("the rest still arrive", await until(allUp)); clearInterval(watch); slow = false; R.call = realCall;
 
     // 3. a call that is never answered
@@ -260,10 +271,28 @@ const picText = async (R, code, i) => { const s = await R.state(code); if (!s.ha
     A.net.rule = null; goSlide(1);
     check("once it is connected again, the next thing he does carries on", await until(async () => (await onScreen()) === 1 && (await picText(R, code, 1)).includes("One more change")));
 
+    // 8b. Resend slide
+    await until(() => !w.lv.running && !w.lv.showing); goSlide(3); await until(async () => (await onScreen()) === 3);
+    await R.call("live_show", { code, secret: w.liveLink().secret, index: 0 });   // something moves the relay behind the app's back
+    check("the relay is moved to another slide behind the app's back: the screen is wrong, and the app does not know", await until(async () => (await onScreen()) === 0) && w.lv.shown === 3);
+    check("the Resend button is there while the live view is on", !w.document.querySelector("#btn-resend").hidden);
+    w.document.querySelector("#btn-resend").click();
+    check("Resend slide puts the screen back on the slide he is on", await until(async () => (await onScreen()) === 3) && await until(() => !w.lv.force));
+    const kick0 = (await R.state(code)).kick, es1 = V.net.es.length, n0 = calls("live_slide"); await until(() => !w.lv.running); A.net.log.length = 0;
+    w.liveResend();
+    check("pressed when nothing is wrong, it still sends the picture afresh and has every screen draw the slide again", await until(async () => (await R.state(code)).kick === kick0 + 1 && A.net.log.some(x => x.tool === "live_slide" && x.index === 3)) && await until(async () => { await V.advance(50); return V.net.es.length > es1 && (await onScreen()) === 3; }));
+    check("and says so " + JSON.stringify(w.document.querySelector("#toast").textContent), /Slide 4 sent to the live view again/.test(w.document.querySelector("#toast").textContent));
+    // 8c. a slide whose picture cannot be sent does not keep the relay on the slide before
+    await until(() => !w.lv.running); w.__badDraw = t => /unsendable/.test(t); w.eval("S.slides[5].text = 'An unsendable slide'; deckEdited()"); await sleep(150); goSlide(5);
+    check("a slide whose picture cannot be made: the relay is on it all the same, and the screen keeps the last good slide", await until(async () => (await R.state(code)).cur === 5 && !(await R.state(code)).hashes[5]) && (await onScreen()) === 3 && !V.see().text);
+    w.__badDraw = () => false; w.liveResend();
+    check("once it can be made, Resend brings it straight to the screen", await until(async () => (await onScreen()) === 5));
+    await until(() => !w.lv.running && w.document.querySelector("#btn-live").textContent === "Live view on");
+
     // 9. another sermon is opened while live, on a link made for the first
     const first = w.S; const other = w.blank(); other.meta.title = "Another"; w.store.put(other); w.openRec(other); await sleep(100);
     check("another sermon is opened: the live view stops here rather than send its slides to the wrong link", !w.lv.on && w.document.querySelector("#btn-live").textContent === "Share live view");
-    check("and the first sermon's link is left as it was", (await R.state(code)).live && (await onScreen()) === 1);
+    check("and the first sermon's link is left as it was", (await R.state(code)).live && (await onScreen()) === 5);
 
     // 10. a link of his own carries on with whichever sermon is open
     w.openRec(first); await sleep(50);
@@ -295,6 +324,8 @@ const picText = async (R, code, i) => { const s = await R.state(code); if (!s.ha
     // 13. a link name someone else is using
     await R.call("live_open", { code: "bridge-creek", secret: "99999999999999999999999999999999", hashes: ["x"] });
     await w.liveStart(); await sleep(100);
+    A.net.log.length = 0; w.liveResend(); await sleep(60);
+    check("with the live view off, Resend is hidden and does nothing", w.document.querySelector("#btn-resend").hidden && A.net.log.length === 0);
     check("a link name already in use: the live view does not start, and says why", !w.lv.on && /already in use/.test(w.document.querySelector("#lv-state").textContent) && w.document.querySelector("#btn-live").textContent === "Share live view");
 
     check("no errors in the app " + JSON.stringify(A.errs.slice(0, 3)), !A.errs.length);

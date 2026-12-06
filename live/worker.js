@@ -126,7 +126,7 @@ export class Room {
     const hashes = this.get("hashes", []); const rows = this.sql.exec("SELECT hash, data IS NOT NULL AS d FROM pics").toArray();
     const have = new Set(rows.map(r => r.hash)), drawn = new Set(rows.filter(r => r.d).map(r => r.hash)), dyn = [];
     hashes.forEach((h, i) => { if (drawn.has(h)) dyn.push(i); });
-    return { live: !!this.get("secret"), title: this.get("title", ""), cur: Math.max(0, Math.min(this.get("cur", 0) | 0, hashes.length - 1)), count: hashes.length, hashes: hashes.map(h => have.has(h) ? h : ""), dyn, ver: this.get("ver", 0) };
+    return { live: !!this.get("secret"), title: this.get("title", ""), cur: Math.max(0, Math.min(this.get("cur", 0) | 0, hashes.length - 1)), count: hashes.length, hashes: hashes.map(h => have.has(h) ? h : ""), dyn, ver: this.get("ver", 0), kick: this.get("kick", 0) };
   }
   drop(w) { this.clients.delete(w); try { w.close().catch(() => {}); } catch {} }
   send(text) { const b = new TextEncoder().encode(text); for (const w of [...this.clients]) { try { w.write(b).catch(() => this.drop(w)); } catch { this.drop(w); } } }
@@ -182,9 +182,11 @@ export class Room {
       this.push(); return J({ ok: true });
     }
     if (m.op === "show") {
+      // Every screen is told, each time. Asked for the slide it is already on, the relay takes that as "send it again": the
+      // number it counts up tells each screen to forget what it has drawn and draw the slide afresh.
       const cur = Math.max(0, Math.min(m.index | 0, this.get("hashes", []).length - 1));
-      if (cur !== this.get("cur", 0)) { this.set("cur", cur); this.push(); }
-      return J({ ok: true, cur });
+      if (cur === this.get("cur", 0)) this.set("kick", this.get("kick", 0) + 1); else this.set("cur", cur);
+      this.push(); return J({ ok: true, cur });
     }
     if (m.op === "close") {
       const ver = this.get("ver", 0); this.sql.exec("DELETE FROM pics"); this.sql.exec("DELETE FROM meta"); this.set("ver", ver); this.push();   // the count goes on, so a viewer can tell this state from an older one
@@ -283,12 +285,12 @@ function navGo(o){
 }
 function place(o){navPlace(o);if(o.anim)return;const y=yOf(o,o.keys);if(y)o.col.style.transform=y}
 function lit(o,keys){for(const e of o.col.children)e.classList.toggle("on",keys.indexOf(e.dataset.k)>=0)}
-function showDyn(key,d){
+function showDyn(key,d,still){
   if(now&&now.key===key)return;
   // the last Scripture shown counts as where the screen is, even with picture slides since
   const o=build(d),was=now||(o.bk?lastP:null),dr=was?drift(was):0;o.key=key;now=o;if(o.bk)lastP=o;dy.replaceChildren(o.box);dy.hidden=false;im.hidden=true;st.hidden=true;want="";shown=true;place(o);
   try{const ro=new ResizeObserver(()=>place(o));ro.observe(o.box);ro.observe(o.col)}catch(e){}
-  if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  if(still||matchMedia("(prefers-reduced-motion: reduce)").matches)return;
   if(o.nav&&o.nav.jump&&(!was||was.g!==o.g))return;   // a passage set to jump is simply there
   // the bar travels from where it is, and another passage of the same book is reached by scrolling from the verses on screen, forward or back
   if(was&&was.nav&&o.nav){const A=was.nav.rows,N=o.nav.rows;N[0].from=A[0].at;N[1].from=A[0].at===N[0].at?A[1].at:0;o.nav.first=was.g!==o.g}
@@ -326,7 +328,9 @@ function pic(url,n){
 }
 function show(v){
   if(!v||!Array.isArray(v.hashes))return;
-  last=v;
+  // Sent again from the pulpit: whatever is drawn here is forgotten and the slide drawn afresh, at rest, and the stream opened anew.
+  const again=!!last&&v.kick!==last.kick;if(again){want="";now=null;lastP=null}
+  last=v;if(again)setTimeout(connect,0);
   if(!v.live||!v.count){idle(v.live?"Waiting for the service to begin":"This link is not live");return}
   const cur=Math.max(0,Math.min(v.count-1,v.cur|0)),h=v.hashes[cur],dyn=v.dyn||[];
   for(const j of[cur+1,cur+2,cur-1])if(v.hashes[j]){if(dyn.indexOf(j)>=0)getDyn(j,v.hashes[j]);if(!seen.has(j+v.hashes[j])){seen.add(j+v.hashes[j]);new Image().src=B+"img/"+j+"?h="+v.hashes[j]}}
@@ -334,7 +338,8 @@ function show(v){
   if(!h){if(!shown){st.textContent="Getting the slides ready";st.hidden=false}return}
   if(dyn.indexOf(cur)>=0){
     const key=cur+":"+h,d=dcache.get(key);
-    if(d){showDyn(key,d);return}
+    // a slide this page draws itself; should drawing it fail, its picture is shown, never the slide before left standing
+    if(d){try{showDyn(key,d,again);return}catch(e){dcache.set(key,null);now=null;want="";dy.hidden=true;dy.replaceChildren()}}
     if(!dcache.has(key))getDyn(cur,h).then(()=>{if(last!==v)return;if(dcache.get(key))show(v);else if(!dcache.has(key))setTimeout(()=>{if(last===v)show(v)},2000)});
   }
   pic(B+"img/"+cur+"?h="+h);
