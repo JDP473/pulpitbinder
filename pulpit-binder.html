@@ -976,6 +976,10 @@ body.sl-dragging,body.sl-dragging *{cursor:grabbing!important}
 .next-wrap .nt{font-size:13.5px;color:var(--muted);margin-top:2px}
 .controls{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .controls .follow-tg{order:9;flex-basis:100%}
+/* Previous and Next are pressed all sermon long, often without looking: large, on a row of their own, Next the wider */
+#view-present .controls #btn-prev,#view-present .controls #btn-next{min-height:56px;font-size:17px;font-weight:600;flex:1 1 calc(40% - 6px)}
+#view-present .controls #btn-next{flex:1.5 1 calc(55% - 6px)}
+@media (min-width:900px) and (pointer:coarse),(min-width:1500px){#view-present .controls #btn-prev,#view-present .controls #btn-next{min-height:64px;font-size:18px}}
 .kbd{font-family:var(--f-mono);font-size:11px;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;color:var(--muted)}
 .notes{background:var(--sunk);border-radius:8px;padding:10px 12px;font-size:13.5px;color:var(--muted);max-height:9em;overflow:auto}
 .notes b{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.08em;margin-bottom:3px}
@@ -1162,6 +1166,10 @@ body[data-view="present"] .stage{overflow:auto;overscroll-behavior:contain}
   .stage-meta{grid-area:meta;gap:6px;flex-wrap:nowrap}
   #cur-slide{grid-area:slide;cursor:zoom-in}
   .controls{grid-area:controls;gap:6px;flex-wrap:nowrap}
+  /* Previous and Next get the first row to themselves, tall enough for a thumb; text size and the live view sit under them, nothing cut off */
+  #view-present .controls{flex-wrap:wrap}
+  #view-present .controls #btn-prev,#view-present .controls #btn-next{flex:1 1 calc(50% - 4px);min-height:52px;font-size:16px}
+  #view-present .controls #btn-live,#view-present .controls #btn-resend{flex:1 1 auto}
   .prog{grid-area:prog}
   #clock-target,#btn-timer-reset,#btn-full,.follow-tg{display:none}
   .stage-meta .btn{padding:6px 10px;font-size:13px}
@@ -1453,7 +1461,7 @@ body[data-view="edit"] .subtabs{position:sticky;top:calc(env(safe-area-inset-top
 .lv-state{display:flex;align-items:center;gap:8px;font-size:14px}.lv-state i{width:10px;height:10px;border-radius:50%;background:var(--muted);flex:none}
 .lv-state.on i{background:#2e9e5b;box-shadow:0 0 0 3px rgba(46,158,91,.25)}.lv-state.err i{background:#c2452d}
 .lv-setup{border:1px solid var(--line);border-radius:8px;padding:12px;font-size:13.5px;line-height:1.5}.lv-setup code{word-break:break-all}
-#btn-live.on{border-color:#2e9e5b;color:#2e9e5b}
+#btn-live.on{border-color:#2e9e5b;color:#2e9e5b}#btn-live.on.err{border-color:#c2452d;color:#c2452d}
 .es-orig{font:14px/1.55 var(--f-read);color:var(--muted);border-left:3px solid var(--accent);padding:4px 12px;max-height:9.5em;overflow:auto;white-space:pre-wrap}
 .es-orig-full{max-height:min(46vh,420px);color:var(--ink)}
 .es-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
@@ -1584,10 +1592,6 @@ select:disabled,input:disabled,textarea:disabled{opacity:.6;cursor:default}
   .top-row .brand{min-width:0;flex:0 1 auto;overflow:hidden}
   /* on a phone the jump links wrap in place instead of riding along the top */
   .jump{position:static;flex-wrap:wrap;overflow:visible;margin-block:0;padding:0;background:none;backdrop-filter:none;-webkit-backdrop-filter:none}
-  /* Present: Previous and Next get the first row to themselves; text size and the live view sit under them, nothing cut off */
-  #view-present .controls{flex-wrap:wrap}
-  #view-present .controls #btn-prev,#view-present .controls #btn-next{flex:1 1 40%}
-  #view-present .controls #btn-live{flex:1 1 auto}
 }
 /* saved or not, at a glance: an icon for each state, with the words beside it where there is room */
 .sync-pill{cursor:pointer}
@@ -1712,7 +1716,7 @@ body[data-view="dash"] #btn-del{display:flex}
           </div>
           <input type="file" id="file-pptx" accept=".pptx,.pdf" multiple hidden>
           <div class="hint" id="deck-progress" aria-live="polite"></div>
-          <div class="mat-act"><button type="button" class="btn" id="btn-save-pptx" hidden>Save slides as PowerPoint (.pptx)</button><button type="button" class="btn" id="btn-save-spdf" hidden title="The manuscript on letter pages, with each slide small in the margin beside the words that bring it up">Save sermon PDF with slides beside</button></div>
+          <div class="mat-act"><button type="button" class="btn" id="btn-save-pptx" hidden>Save slides as PowerPoint (.pptx)</button><button type="button" class="btn" id="btn-save-pptx-anim" hidden title="Passage slides scroll from one to the next, and Scripture Presenter passages run through the book with their bar of books and chapters, as they do in Present. The verses go in as pictures, and the motion needs PowerPoint 2019 or Microsoft 365.">Save PowerPoint with animations (.pptx)</button><button type="button" class="btn" id="btn-save-spdf" hidden title="The manuscript on letter pages, with each slide small in the margin beside the words that bring it up">Save sermon PDF with slides beside</button></div>
           <div id="deck-status" class="deck-status"></div>
           <div class="tip" id="deck-tip" hidden><b>For a pixel-exact match,</b> also drop the PDF export of this deck. In PowerPoint choose File, then Export (or Save As), then PDF. The .pptx still supplies speaker notes and text matching.</div>
         </div>
@@ -1937,11 +1941,12 @@ body[data-view="dash"] #btn-del{display:flex}
           <button class="icon-btn" id="btn-font-dn" aria-label="Smaller text">A-</button>
           <button class="icon-btn" id="btn-font-up" aria-label="Larger text">A+</button>
           <button class="btn" id="btn-live" title="A link that shows these slides full screen on a projector or in OBS">Share live view</button>
+          <button class="btn" id="btn-resend" hidden title="Check that the live view is on the slide you are on, and put it right if it is not (R)">Resend slide</button>
           <button class="btn" id="btn-full">Full screen</button>
         </div>
         <div class="next-wrap" id="next-wrap"></div>
         <div class="notes" id="slide-notes" hidden></div>
-        <div class="hint kbd-hint"><span class="kbd">→</span> <span class="kbd">Space</span> next, <span class="kbd">←</span> back, double-click a paragraph to jump to it, <span class="kbd">T</span> timer, <span class="kbd">F</span> full screen</div>
+        <div class="hint kbd-hint"><span class="kbd">→</span> <span class="kbd">Space</span> next, <span class="kbd">←</span> back, double-click a paragraph to jump to it, <span class="kbd">T</span> timer, <span class="kbd">F</span> full screen, <span class="kbd">R</span> resend the slide to the live view</div>
       </div>
     </div>
   </section>
@@ -3985,7 +3990,7 @@ function openRec(r) {
   cur = 0; loadForm(); loadEditor(); S.transcript = plainFromHtml(S.html); rebuild(); renderEditStats(); renderMediaPanel(); renderBindings(); renderTags(); renderAnalysis(); if (view === "present") renderPresent(); if (view === "materials") renderMaterials(); if (view === "build" && buildSub === "slides") renderSlidesTab(); listenReset();
   if (mdOn) $("#md-src").value = mdDocument();
   sd = null; stXrOpen = null; if (view === "study" || (view === "edit" && sideTab === "st")) renderStudy();
-  watchCurrent();
+  watchCurrent(); liveSermon();
 }
 
 /* ---------------- present view ---------------- */
@@ -4240,7 +4245,13 @@ $("#btn-full").onclick = full;
    This page cannot serve the public, so slides are drawn to pictures here and handed to a small relay
    (Cloudflare, reached through the "Pulpit Live" connector); the relay serves the viewer. See live/worker.js. */
 const LIVE_SRV = "Pulpit Live", LIVE_HOST = "https://live.pettijohn.me";
-var lv = { on: false, busy: false, gen: 0, sent: 0, total: 0, err: "", shown: -1, showing: false, want: -1, timer: 0, deckTimer: 0, hashes: [], running: false, again: false };
+/* hashes: the fingerprints the relay was last given, one per slide. need: slide numbers whose picture it still lacks.
+   hold: a slide whose own picture could not be sent, and when to try it again. shown: the slide the relay says is on screen. */
+var lv = { on: false, busy: false, gen: 0, err: "", fix: false, shown: -1, showing: false, timer: 0, deckTimer: 0, deckDue: 0, editTimer: 0, deckAt: 0, running: false, again: false,
+  code: "", hashes: [], need: new Set(), hold: new Map(), byHash: false, fails: 0, showFails: 0, resending: false };
+/* How long things are given, in milliseconds. beat: with everything in place, how often the relay is looked in on, so anything
+   lost on the way (a dropped call, a relay that was closed from somewhere else) is put right without anyone noticing. */
+const LIVE_T = { beat: 40000, call: 25000, slide: 60000, draw: 60000, edit: 1500, show: 150, back: 1500, backMax: 20000, hold: 2000, holdMax: 60000, kick: 3000, kickFix: 10000 };
 let h2cP = null;
 const loadH2c = () => h2cP || (h2cP = new Promise((res, rej) => {
   if (window.html2canvas) return res(window.html2canvas);
@@ -4261,13 +4272,40 @@ function liveLink(make) {
 }
 const liveUrl = () => { const l = liveOwn() || S.meta.live; return l && l.code ? `${LIVE_HOST}/v/${l.code}` : ""; };
 const livePayload = res => { const t = res && Array.isArray(res.content) ? res.content.find(c => c && c.type === "text") : null; try { const o = JSON.parse(t ? t.text : ""); if (o && typeof o === "object") return o; } catch {} const p = canvaPayload(res); return p && typeof p === "object" ? p : {}; };
-async function liveCall(tool, args) {
-  if (!mcpNs) throw new Error("Live view needs the Pulpit Live connector");
-  const l = liveLink();
-  const res = await mcpNs.callTool(LIVE_SRV, tool, { code: l.code, secret: l.secret, ...args });
-  const out = livePayload(res);
-  if (out.error) throw new Error(out.error === "link_taken" ? (liveOwn() ? "That link name is already in use. Choose another in Settings, New sermons." : "That link belongs to another sermon. Choose New link.") : "The live service refused that (" + out.error + ")");
-  return out;
+/* Every call to the relay is given a time limit: one that is never answered (the wifi dropped, the laptop slept) is an
+   error to try again, not something to wait on forever. Calls that move the screen go one at a time, in the order asked. */
+const LIVE_FIX = { needs_reauth: 1, server_not_connected: 1, selection_required: 1, server_not_found: 1, not_in_manifest: 1, blocked_by_policy: 1, approval_required: 1, not_granted: 1, capability_disabled: 1, capability_removed: 1, consent_required: 1, user_changed: 1 };   // only he can put these right, in Claude
+const liveWhy = e => {
+  const c = e && e.code;
+  if (c === "needs_reauth") return "Pulpit Live needs to be connected again: in Claude, open Settings, Connectors.";
+  if (c === "server_not_connected" || c === "server_not_found" || c === "selection_required") return "The Pulpit Live connector is not set up yet. Steps are below.";
+  if (LIVE_FIX[c]) return "Claude has not allowed Pulpit Live for this page. Allow it when Claude asks, then start the live view again.";
+  if (c === "timeout" || c === "server_unavailable" || c === "upstream_error" || c === "rate_limited" || c === "cancelled") return "The live service could not be reached. Trying again.";
+  return (e && e.message) || "Live view stopped";
+};
+const liveRefused = code => Object.assign(new Error(code === "link_taken" ? (liveOwn() ? "That link name is already in use. Choose another in Settings, New sermons." : "That link belongs to another sermon. Choose New link.") : "The live service refused that (" + code + ")"), { refused: code });
+let liveQ = Promise.resolve();
+const liveTurn = fn => { const p = liveQ.then(fn, fn); liveQ = p.catch(() => {}); return p; };
+function liveCall(tool, args, ms) {
+  const run = async () => {
+    if (!mcpNs) throw Object.assign(new Error("Live view needs the Pulpit Live connector"), { fix: true, code: "server_not_connected" });
+    const l = liveLink(); let t = 0, ac = null, res; try { ac = new AbortController(); } catch {}
+    try {
+      res = await Promise.race([
+        mcpNs.callTool(LIVE_SRV, tool, { code: l.code, secret: l.secret, ...args }, ac ? { signal: ac.signal } : undefined),
+        new Promise((_, rej) => { t = setTimeout(() => { rej({ code: "timeout", message: "The live service did not answer" }); try { ac && ac.abort(); } catch {} }, ms || LIVE_T.call); })]);
+    } catch (e) {
+      let out = e && e.code === "tool_error" ? livePayload(e.result) : {};   // the relay answered, and said no
+      if (!out.error && e && e.code === "tool_error") { try { const m = JSON.parse(e.message); if (m && typeof m === "object") out = m; } catch {} }
+      if (out.error) throw liveRefused(out.error);
+      throw Object.assign(new Error(liveWhy(e)), { code: (e && e.code) || "upstream_error", fix: !!(e && LIVE_FIX[e.code]), after: +(e && e.retryAfterMs) || 0, raw: (e && e.message) || "" });
+    } finally { clearTimeout(t); }
+    const out = livePayload(res);
+    if (out.error) throw liveRefused(out.error);
+    if (res && res.isError) throw liveRefused("error");
+    return out;
+  };
+  return tool === "live_slide" ? run() : liveTurn(run);
 }
 const liveSig = i => {
   const sl = S.slides[i]; if (!sl) return "";
@@ -4324,88 +4362,203 @@ function copyable(box, i) {
   box.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); copySlidePic(i); } });
   return box;
 }
-const LIVE_WIDTHS = [3840, 2560, 1920];
+const LIVE_WIDTHS = [3840, 2560, 1920, 1280];
 async function liveShot(i) {
   // Drawn 3840 wide, so the picture is sharp on a 4K screen. Each call to the relay carries at most 1 MiB, so a slide
-  // too heavy at that size (a busy photograph) steps down in quality a little, then in size.
+  // too heavy at that size (a busy photograph) steps down in quality a little, then in size, until it does fit.
   const cut = d => d.slice(d.indexOf(",") + 1); let d = "";
   for (const w of LIVE_WIDTHS) {
-    const c = await slideCanvas(i, w), last = w === LIVE_WIDTHS[LIVE_WIDTHS.length - 1]; let q = 0.9; d = c.toDataURL("image/jpeg", q);
-    while (d.length > 800000 && q > (last ? 0.35 : 0.72)) { q -= 0.06; d = c.toDataURL("image/jpeg", q); }
+    const c = await slideCanvas(i, w), low = w <= 1920; let q = 0.9; d = c.toDataURL("image/jpeg", q);
+    while (d.length > 800000 && q > (low ? 0.35 : 0.72)) { q -= 0.06; d = c.toDataURL("image/jpeg", q); }
     if (d.length <= 800000) break;
   }
   return cut(d);
 }
 function liveRender() {
-  const st = $("#lv-state"), on = lv.on;
+  const st = $("#lv-state"), on = lv.on, n = S.slides.length, left = lv.need.size;
   st.className = "lv-state" + (lv.err ? " err" : on ? " on" : "");
   let msg;
   if (lv.err) msg = lv.err;
   else if (!on) msg = "Not live";
-  else if (lv.total && lv.sent < lv.total) msg = `Live. Preparing slides, ${lv.sent} of ${lv.total} ready`;
-  else msg = `Live. All ${S.slides.length} slides ready` + (lv.shown >= 0 ? `, showing slide ${lv.shown + 1}` : "");
+  else if (left) msg = `Live. Preparing slides, ${Math.max(0, n - left)} of ${n} ready`;
+  else msg = `Live. All ${n} slides ready` + (lv.shown >= 0 && lv.shown < n ? `, showing slide ${lv.shown + 1}` : "");
   st.replaceChildren(el("i"), el("span", { text: msg }));
   $("#lv-toggle").textContent = on ? "Stop live view" : "Start live view"; $("#lv-toggle").disabled = lv.busy;
-  $("#btn-live").classList.toggle("on", on); $("#btn-live").textContent = on ? "Live view on" : "Share live view";
+  // the button in Present tells him at a glance whether the screen is keeping up
+  const b = $("#btn-live"); b.classList.toggle("on", on); b.classList.toggle("err", on && !!lv.err);
+  b.textContent = !on ? "Share live view" : lv.err ? "Live view trouble" : left ? `Live view, ${left} to go` : "Live view on";
+  b.title = on ? msg : "A link that shows these slides full screen on a projector or in OBS";
+  $("#btn-resend").hidden = !on;
   const url = liveUrl(); $("#lv-url").value = url;
   $("#lv-embed").value = url ? `<iframe src="${url}" style="border:0;width:100%;aspect-ratio:16/9" allow="fullscreen" allowfullscreen></iframe>` : "";
   const o = $("#lv-open"); if (url) o.href = url; else o.removeAttribute("href");
   $("#lv-f-url").hidden = $("#lv-f-embed").hidden = !url;
 }
+/* Keeping the relay's pictures in step with the deck. Each pass tells the relay the deck as it is now, hears which pictures it
+   lacks, and sends them, the slide on the screen first. A pass never gives up on the deck: a picture that cannot be sent is
+   left for a moment and the others go on, a call that fails is made again after a pause, and when everything is in place the
+   relay is still looked in on now and then. So a slide can be late to the screen, but it is never left waiting for good. */
+const liveAt = () => { const st = steps[cur], i = st && st.slide != null ? st.slide : -1; return S.slides[i] ? i : -1; };
+const liveReady = i => !!lv.hashes[i] && !lv.need.has(i) && lv.hashes[i] === liveSig(i);
+const liveWithin = (p, ms, why) => { let t = 0; return Promise.race([p, new Promise((_, rej) => { t = setTimeout(() => rej(new Error(why)), ms); })]).finally(() => clearTimeout(t)); };
+function liveNext() {   // the slide on the screen, then the ones about to come, then the rest
+  const at = liveAt(), c = at >= 0 ? at : Math.max(0, lv.shown), now = Date.now(); let best = -1, score = Infinity;
+  for (const i of lv.need) { const h = lv.hold.get(i); if (h && h.until > now) continue; const d = i - c, sc = d >= 0 ? d : 0.5 - 2 * d; if (sc < score) { score = sc; best = i; } }
+  return best;
+}
+function liveDeckIn(ms) {   // a pass is due no later than this
+  if (!lv.on || lv.running) return; const due = Date.now() + ms;
+  if (lv.deckTimer && lv.deckDue <= due) return;
+  clearTimeout(lv.deckTimer); lv.deckDue = due; lv.deckTimer = setTimeout(() => { lv.deckTimer = 0; liveDeck(); }, ms);
+}
+const liveKick = () => liveDeckIn(Math.max(0, lv.deckAt + (lv.fix ? LIVE_T.kickFix : LIVE_T.kick) - Date.now()));   // he did something that needs a pass: soon, but not one after another
+async function liveDeckRun(gen) {
+  const live = () => lv.on && gen === lv.gen;
+  lv.deckAt = Date.now();
+  const hashes = S.slides.map((_, i) => liveSig(i)), at = liveAt(), code = liveLink().code;
+  const r = await liveCall("live_open", at >= 0 ? { title: S.meta.title || "", hashes, index: at } : { title: S.meta.title || "", hashes });
+  if (!live()) return LIVE_T.beat;
+  lv.code = code; lv.hashes = hashes; lv.byHash = r.by === "hash"; lv.fix = false;
+  lv.need = new Set((Array.isArray(r.needs) ? r.needs : []).filter(i => Number.isInteger(i) && i >= 0 && i < hashes.length));
+  for (const [i, h] of lv.hold) if (h.hash !== hashes[i] || !lv.need.has(i)) lv.hold.delete(i);
+  lv.shown = Number.isInteger(r.cur) ? r.cur : -1;   // an older relay does not say where the screen is, so it is told again
+  const late = i => `Slide ${i + 1} has not reached the screen yet. Trying again.`;
+  const park = i => { const n = ((lv.hold.get(i) || {}).n || 0) + 1; lv.hold.set(i, { n, hash: hashes[i], until: Date.now() + Math.min(LIVE_T.holdMax, LIVE_T.hold * 2 ** (n - 1)) }); };   // left for a moment, a little longer each time
+  lv.err = lv.hold.size ? late([...lv.hold.keys()][0]) : ""; liveRender(); liveShowSoon(0);
+  while (live() && !lv.again) {
+    const i = liveNext(); if (i < 0) break;
+    const hash = hashes[i];
+    try {
+      const image = await liveWithin(liveShot(i), LIVE_T.draw, "Drawing the slide took too long");
+      if (!live()) break;
+      if (liveSig(i) !== hash) { lv.again = true; break; }   // it changed while it was being drawn: this picture belongs to the next pass
+      const dyn = liveDyn(i), data = dyn ? JSON.stringify(dyn) : "";
+      await liveCall("live_slide", data && data.length < 90000 ? { index: i, hash, image, data } : { index: i, hash, image }, LIVE_T.slide);
+      if (!live()) break;
+      lv.need.delete(i); lv.hold.delete(i); lv.fails = 0;
+      if (lv.byHash) hashes.forEach((h, j) => { if (h === hash) lv.need.delete(j); });   // one picture serves every slide that looks the same
+      if (!lv.hold.size) lv.err = "";
+      liveRender(); liveShowSoon(0);
+    } catch (e) {
+      if (!live()) break;
+      const ref = e && e.refused;
+      if ((e && e.fix) || ref === "link_taken" || ref === "bad_code_or_secret") throw e;
+      if (ref === "stale_slide" || ref === "not_open_or_wrong_secret") throw Object.assign(e, { again: true });   // the relay holds a different deck now, or was closed: it is told again
+      park(i);   // whatever went wrong, another slide goes first next time, so one heavy picture cannot keep the rest waiting
+      if (e && e.code) throw e;   // the call itself did not get through: stop here, and come back after a pause
+      lv.err = late(i); liveRender();   // this one slide could not be drawn, or its picture was not accepted: the others go on
+    }
+  }
+  if (!live() || lv.again) return 0;
+  liveShowSoon(0);
+  if (!lv.need.size) return LIVE_T.beat;
+  let soon = Infinity; for (const i of lv.need) soon = Math.min(soon, (lv.hold.get(i) || { until: 0 }).until);
+  return Math.max(500, soon - Date.now());
+}
 async function liveDeck() {
   if (!lv.on) return;
   if (lv.running) { lv.again = true; return; }
-  lv.running = true; lv.again = false;
-  try {
-    const hashes = S.slides.map((_, i) => liveSig(i)), gen = ++lv.gen;
-    const r = await liveCall("live_open", { title: S.meta.title || "", hashes });
-    const order = (r.needs || []).slice().sort((a, b) => { const c = steps[cur] ? steps[cur].slide : 0; return Math.abs(a - c) - Math.abs(b - c); });
-    lv.total = order.length; lv.sent = 0; lv.err = ""; liveRender();
-    for (const i of order) {
-      if (!lv.on || gen !== lv.gen || lv.again) break;
-      const image = await liveShot(i);
-      const dyn = liveDyn(i), data = dyn ? JSON.stringify(dyn) : "";
-      await liveCall("live_slide", data && data.length < 90000 ? { index: i, hash: hashes[i], image, data } : { index: i, hash: hashes[i], image });
-      lv.sent++; liveRender();
-      if (lv.sent === 1 || i === (steps[cur] ? steps[cur].slide : 0)) { lv.shown = -1; liveShowSoon(); }
+  lv.running = true; lv.again = false; clearTimeout(lv.deckTimer); clearTimeout(lv.editTimer); lv.deckTimer = lv.editTimer = 0;
+  const gen = lv.gen; let wait = LIVE_T.beat;
+  try { wait = await liveDeckRun(gen); if (lv.on && gen === lv.gen && !lv.need.size && !lv.again) lv.fails = 0; }
+  catch (e) {
+    if (lv.on && gen === lv.gen) {
+      const ref = e && e.refused;
+      lv.err = (e && e.message) || "Live view stopped";
+      if (ref === "link_taken" || ref === "bad_code_or_secret") liveOff();   // this link is someone else's: there is nothing to keep trying
+      else if (e && e.fix) { lv.fix = true; wait = -1; }   // he has to see to the connector; the next thing he does here tries again
+      else { if (e && e.again) lv.err = "The live service is catching up. Trying again."; wait = Math.max((e && e.after) || 0, Math.min(LIVE_T.backMax, LIVE_T.back * 2 ** lv.fails++)); }
     }
-    lv.shown = -1; liveShowSoon();
-  } catch (e) { lv.err = (e && e.message) || "Live view stopped"; }
+  }
   lv.running = false; liveRender();
-  if (lv.again && lv.on) liveDeck();
+  if (!lv.on) return;
+  if (lv.again) { lv.again = false; wait = 0; }
+  if (wait >= 0) liveDeckIn(wait);
 }
-function liveDeckSoon() { if (!lv || !lv.on) return; clearTimeout(lv.deckTimer); lv.deckTimer = setTimeout(liveDeck, 1500); }
-function liveShowSoon() {
-  if (!lv || !lv.on) return; clearTimeout(lv.timer);
-  lv.timer = setTimeout(async () => {
-    const st = steps[cur]; const i = st && st.slide != null ? st.slide : -1;
-    if (i < 0 || i === lv.shown || lv.showing) { if (lv.showing && i !== lv.shown) liveShowSoon(); return; }
-    lv.showing = true;
-    try { await liveCall("live_show", { index: i }); lv.shown = i; lv.err = ""; } catch (e) { lv.err = (e && e.message) || "Live view stopped"; }
-    lv.showing = false; liveRender();
-    const nx = steps[cur]; if (nx && nx.slide != null && nx.slide !== lv.shown && !lv.err) liveShowSoon();
-  }, 150);
+function liveDeckSoon() { if (!lv || !lv.on) return; clearTimeout(lv.editTimer); lv.editTimer = setTimeout(() => { lv.editTimer = 0; liveDeck(); }, LIVE_T.edit); }
+/* Moving the screen. The relay is told where he is at once. If that slide's picture is not on the relay yet it is the next
+   one sent, and until it lands the screen keeps the slide it has (the relay and the screen see to that themselves, so the
+   app does not wait: a picture that never came used to leave the relay, and the screen, on an earlier slide for good).
+   A call that fails is made again. */
+function liveShowSoon(ms) { if (!lv || !lv.on) return; clearTimeout(lv.timer); lv.timer = setTimeout(liveShowNow, ms == null ? LIVE_T.show : ms); }
+async function liveShowNow() {
+  if (!lv.on || lv.showing) return;   // the call on its way looks again when it comes back
+  const i = liveAt(); if (i < 0 || i === lv.shown) return;
+  if (!liveReady(i)) { if (!lv.running) liveKick(); else if (lv.hashes.length && lv.hashes[i] !== liveSig(i)) lv.again = true; }   // its picture goes up ahead of the rest
+  lv.showing = true; const gen = lv.gen; let retry = 0;
+  try { await liveCall("live_show", { index: i }); if (gen === lv.gen) { lv.shown = i; lv.showFails = 0; if (!lv.hold.size && !lv.fix) lv.err = ""; } }
+  catch (e) {
+    if (gen === lv.gen && lv.on) {
+      lv.err = (e && e.message) || "Live view stopped";
+      if (e && e.fix) { lv.fix = true; retry = -1; }
+      else if (e && e.refused) { lv.err = "The live service is catching up. Trying again."; retry = -1; liveKick(); }   // the relay was closed or holds another deck: a pass puts it right and comes back here
+      else retry = Math.max(e.after || 0, Math.min(8000, 500 * 2 ** lv.showFails++));
+    }
+  }
+  lv.showing = false; liveRender();
+  if (lv.on && retry >= 0 && liveAt() !== lv.shown) liveShowSoon(retry);
+}
+/* Resend slide: for when the screen is showing something other than the slide he is on. It is kept light, two small calls and
+   no drawing, so pressing it can never hold up the slides that follow. The relay is asked where it is (the deck it already
+   holds is offered back to it, which changes nothing there), anything that was holding this slide back is let go, and if the
+   relay is on another slide it is told this one. Pressed again before it has finished, it does nothing more. */
+async function liveResend() {
+  if (!lv || !lv.on || lv.resending) return;
+  const i = liveAt(); if (i < 0) { toast("There is no slide here to send to the live view."); return; }
+  try { $("#btn-resend").blur(); } catch {}   // so Space and Enter go on meaning Next, not this button again
+  lv.resending = true; lv.hold.delete(i); lv.fails = lv.showFails = 0; lv.fix = false; lv.err = ""; liveRender();
+  const gen = lv.gen; let said = "";
+  try {
+    if (lv.running || !lv.hashes.length) lv.again = lv.running;   // a pass is under way (or about to be): it starts over, and asking the relay where it is is its first act
+    else { const r = await liveCall("live_open", { title: S.meta.title || "", hashes: lv.hashes }); if (gen === lv.gen && !lv.showing) lv.shown = Number.isInteger(r.cur) ? r.cur : -1; }
+  } catch (e) { if (gen === lv.gen) { lv.err = (e && e.message) || "Live view stopped"; if (e && e.fix) lv.fix = true; said = lv.err; } }
+  if (gen !== lv.gen || !lv.on) { lv.resending = false; return; }
+  liveKick(); liveShowSoon(0);   // a pass sends whatever picture is missing, and the relay is told this slide if it is on another
+  const t0 = Date.now(); while (lv.on && gen === lv.gen && !said && Date.now() - t0 < 10000 && (lv.showing || lv.shown !== liveAt())) await new Promise(r => setTimeout(r, 120));
+  lv.resending = false; liveRender();
+  if (lv.on && gen === lv.gen) toast(said || (lv.shown === liveAt() ? `The live view is on slide ${lv.shown + 1}` : "The live view has not answered yet. It keeps trying."));
 }
 async function liveStart() {
   if (!mcpNs) { lv.err = "Live view needs the Pulpit Live connector. Steps are below."; $("#lv-setup").hidden = false; liveRender(); return; }
-  lv.busy = true; lv.on = true; lv.err = ""; lv.shown = -1; lv.sent = 0; lv.total = S.slides.length; liveRender();
+  lv.gen++; lv.busy = true; lv.on = true; lv.err = ""; lv.fix = false; lv.shown = -1; lv.fails = lv.showFails = 0; lv.code = liveLink().code; lv.hashes = []; lv.hold = new Map();
+  lv.need = new Set(S.slides.map((_, i) => i)); liveRender(); const gen = lv.gen;
   try { await liveCall("live_open", { title: S.meta.title || "", hashes: S.slides.map((_, i) => liveSig(i)) }); }
-  catch (e) { lv.on = false; lv.busy = false; const m = (e && e.message) || ""; lv.err = /not_in_manifest|not found|unknown|connector|manifest/i.test(m + " " + (e && e.code)) ? "The Pulpit Live connector is not set up yet. Steps are below." : m || "Live view could not start"; $("#lv-setup").hidden = false; liveRender(); return; }
+  catch (e) {
+    if (gen !== lv.gen) return;
+    const m = (e && e.message) || "", missing = /not found|unknown tool|manifest/i.test((e && e.raw) || "");
+    if (e && (e.refused || e.fix || missing)) {   // not his link, or the connector is not there: starting again will not help until that is seen to
+      lv.on = false; lv.busy = false; lv.need = new Set();
+      lv.err = missing && !e.refused ? "The Pulpit Live connector is not set up yet. Steps are below." : m || "Live view could not start"; $("#lv-setup").hidden = !!e.refused; liveRender(); return;
+    }
+    lv.err = m;   // the relay could not be reached just now: the live view stays on and keeps trying
+  }
+  if (gen !== lv.gen) return;
   lv.busy = false; liveRender(); liveDeck();
 }
+function liveOff() { clearTimeout(lv.timer); clearTimeout(lv.deckTimer); clearTimeout(lv.editTimer); lv.timer = lv.deckTimer = lv.editTimer = 0; lv.gen++; lv.on = false; lv.again = false; lv.fix = false; lv.resending = false; lv.need = new Set(); lv.hold = new Map(); lv.hashes = []; lv.shown = -1; }
 async function liveStop() {
-  lv.busy = true; liveRender(); clearTimeout(lv.timer); clearTimeout(lv.deckTimer); lv.gen++;
+  lv.busy = true; liveOff(); liveRender();
   try { await liveCall("live_close", {}); } catch {}
-  lv.on = false; lv.busy = false; lv.err = ""; lv.sent = lv.total = 0; lv.shown = -1; liveRender();
+  lv.busy = false; lv.err = ""; liveRender();
 }
+/* Another sermon was opened while the live view is on. A link of your own carries on with the new sermon's slides. A link made
+   for the sermon that was open stays with that sermon, so the live view stops here rather than send this one's slides nowhere. */
+function liveSermon() {
+  if (!lv || !lv.on) return;
+  const l = liveOwn() || S.meta.live;
+  if (l && l.code === lv.code) { lv.shown = -1; lv.hashes = []; lv.hold = new Map(); clearTimeout(lv.editTimer); lv.editTimer = 0; if (lv.running) lv.again = true; else liveDeckIn(0); return; }
+  liveOff(); lv.err = ""; liveRender(); toast("Live view stopped: this sermon has its own link. Start it again from Share live view.");
+}
+addEventListener("online", () => { if (lv.on) { liveKick(); liveShowSoon(0); } });
 function openLive() {
   const sm = $("#lv-setup"); sm.replaceChildren(
     el("b", { text: "One-time setup" }),
     el("div", { text: "In Claude, open Settings, Connectors, add a custom connector named exactly " }, el("b", { text: LIVE_SRV }), el("span", { text: " and paste the connector address you were given. Then open this page again." })));
   $("#lv-setup").hidden = !!mcpNs && !lv.err; liveRender(); $("#lv-modal").hidden = false; $("#lv-toggle").focus();
+  if (lv.on && lv.fix) liveKick();   // back from seeing to the connector: try again
 }
 const closeLive = () => { $("#lv-modal").hidden = true; };
-$("#btn-live").onclick = openLive; $("#lv-close").onclick = closeLive;
+$("#btn-live").onclick = openLive; $("#lv-close").onclick = closeLive; $("#btn-resend").onclick = liveResend;
 $("#lv-modal").addEventListener("click", e => { if (e.target.id === "lv-modal") closeLive(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#lv-modal").hidden) closeLive(); });
 $("#lv-toggle").onclick = () => lv.on ? liveStop() : liveStart();
@@ -4437,6 +4590,7 @@ document.addEventListener("keydown", e => {
   else if (e.key === "ArrowLeft" || e.key === "ArrowUp" || e.key === "PageUp") { e.preventDefault(); go(cur - 1); }
   else if (e.key === "t" || e.key === "T") toggleTimer();
   else if (e.key === "f" || e.key === "F") full();
+  else if ((e.key === "r" || e.key === "R") && !e.ctrlKey && !e.metaKey && !e.altKey) liveResend();
 });
 
 /* ---------------- analysis ---------------- */
@@ -4475,7 +4629,7 @@ function renderAnalysis() {
 function list(items) { const ul = el("ul"); (items || []).forEach(x => ul.append(el("li", { text: typeof x === "string" ? x : (x.ref ? `${x.ref}: ${x.use || ""}` : JSON.stringify(x)) }))); return ul; }
 function renderAI() {
   const out = $("#ai-out"); const ai = S.ai;
-  $("#btn-export").hidden = !downloads; $("#btn-save-pptx").hidden = !downloads; $("#btn-save-spdf").hidden = !downloads;
+  $("#btn-export").hidden = !downloads; $("#btn-save-pptx").hidden = !downloads; $("#btn-save-pptx-anim").hidden = !downloads; $("#btn-save-spdf").hidden = !downloads;
   if (!ai) return;
   out.replaceChildren();
   if (ai.error) { out.append(el("div", { class: "refuse", text: ai.error })); return; }
@@ -4590,6 +4744,7 @@ ${preachedPlain().slice(0, 40000)}
 };
 
 $("#btn-save-pptx").onclick = () => savePptx($("#btn-save-pptx"));
+$("#btn-save-pptx-anim").onclick = () => savePptx($("#btn-save-pptx-anim"), { motion: true });
 $("#btn-save-spdf").onclick = () => saveSermonPdf($("#btn-save-spdf"));
 $("#btn-export").onclick = async () => {
   const m = S.meta, a = localAnalysis(), ai = S.ai && !S.ai.error ? S.ai : null;
@@ -11362,7 +11517,206 @@ function deckNotes() {
   }
   return out.map(a => a.join("\n\n"));
 }
-async function deckPptx(onStep) {
+/* PowerPoint with animations. In Present a passage shown in context scrolls from one slide's verses to the next. PowerPoint
+   can do the same with its Morph transition, given the same object on both slides in two places. So each slide of such a
+   passage carries the whole column of verses as one picture named "!!Passage n" (the name is what Morph matches on), the same
+   size on every slide and placed so that slide's verses sit in the middle. The picture is drawn by the app's own slide code,
+   so it looks as it does here; the price is that those verses cannot be edited in PowerPoint.
+
+   A Scripture Presenter passage does more in Present, and so here. Its bar of books and chapters goes in as two more pictures
+   ("!!Books", "!!Chapters n"), each placed with its book or chapter in the middle, so Morph carries them along as the passage
+   moves through chapters and books. And its first slide runs through the book to reach the verses: Morph can only move what
+   is on both slides, so the slide before carries the column, and the stretch of the book it runs through ("!!Run n"), parked
+   off the edge of the slide where nobody sees them, and Morph brings them through the screen to rest. A passage set to jump
+   is simply there, as in Present. */
+const pxCtx = s => !!(s && s.made === "scripture" && s.look === "context" && s.ctx && s.ctx.f && s.ctx.f.length);
+function pptxRuns() {   // runs of two or more slides of the same passage, as [first, one past the last]; a Scripture Presenter passage counts with one
+  const g = s => (s.sc ? s.sc.id : s.ref) + "|" + (s.ver || ""), out = [];
+  for (let i = 0; i < S.slides.length;) { if (!pxCtx(S.slides[i])) { i++; continue; } let j = i + 1; while (j < S.slides.length && pxCtx(S.slides[j]) && g(S.slides[j]) === g(S.slides[i])) j++; if (j - i >= 2 || S.slides[i].pr) out.push([i, j]); i = j; }
+  return out;
+}
+const pxMorph = ms => `<mc:AlternateContent xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"><mc:Choice xmlns:p159="http://schemas.microsoft.com/office/powerpoint/2015/09/main" Requires="p159"><p:transition spd="${ms >= 1500 ? "slow" : "med"}" xmlns:p14="http://schemas.microsoft.com/office/powerpoint/2010/main" p14:dur="${Math.round(ms)}"><p159:morph option="byObject"/></p:transition></mc:Choice><mc:Fallback><p:transition spd="${ms >= 1500 ? "slow" : "med"}"><p:fade/></p:transition></mc:Fallback></mc:AlternateContent>`;
+/* PowerPoint shrinks a very large picture when it shows it, which blurs it: a row of sixty-six book names, seven slides wide,
+   came out soft. So nothing goes in as one large picture. The column is cut between its verses, one picture to a verse. The
+   bar's rows and the run are cut the same way, each piece well under a slide across. Pieces of one thing share a name and a
+   number ("!!Passage 2.5"), and Morph moves them together.
+
+   The file is kept small, and quick to build, in four ways. A verse is drawn once, lit, however many slides and passages show
+   it: a verse that is not lit is the same picture, shown 36% see-through, as the slide itself shows it. Pictures are drawn at
+   the size of a 1080p screen. The run through the book is at most forty verses (the ten farthest and the thirty nearest), at
+   half size, since it goes by fast. And html2canvas, which draws them, is told to copy only what it is drawing, not the whole
+   app behind it.
+
+   What each slide of those passages needs, by slide number: tiles (the column's pictures: each with its place in fractions of
+   the slide, and its name), y and h (where the whole column lies), under (pictures that lie with the column: the run, and the
+   column of the passage before on its way out), nav (the bar), dur (the Morph into this slide, in milliseconds; 0 for none).
+   out.tail holds what the slide before a run-in carries. */
+/* A picture of text is one or two colors (the words, and the verse numbers or the lit name), more or less see-through at each
+   point. Saved that way, as a PNG with a palette of 128 strengths of each color, it is about a third the size of the full-color
+   PNG a browser writes. Anything else in the picture (a highlighted phrase has its own colors) and the answer is null, and the
+   caller keeps the browser's PNG. */
+const PNG_CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const pngChunk = (type, data) => { const out = new Uint8Array(12 + data.length), v = new DataView(out.buffer); v.setUint32(0, data.length); for (let i = 0; i < 4; i++) out[4 + i] = type.charCodeAt(i); out.set(data, 8);
+  let c = 0xffffffff; for (let i = 4; i < 8 + data.length; i++) c = PNG_CRC[(c ^ out[i]) & 255] ^ (c >>> 8); v.setUint32(8 + data.length, (c ^ 0xffffffff) >>> 0); return out; };
+const hexRgb = c => {   // a theme's color may be written any way CSS allows ("rgb(245,242,234)"): the browser says what it comes to
+  let t = String(c || "").trim(); if (!/^#[0-9a-f]{6}$/i.test(t)) { try { const x = document.createElement("canvas").getContext("2d"); x.fillStyle = "#000001"; x.fillStyle = t; t = x.fillStyle === "#000001" && !/^(#000001|rgb\(0, ?0, ?1\))$/i.test(t) ? "" : x.fillStyle; } catch { t = ""; } }
+  const m = /^#([0-9a-f]{6})$/i.exec(t); return m ? [0, 2, 4].map(k => parseInt(m[1].slice(k, k + 2), 16)) : null; };
+async function textPng(cv, x, y, w, h, colors) {
+  const c0 = hexRgb(colors && colors[0]), c1 = hexRgb(colors && colors[1]) || c0; if (!c0 || typeof CompressionStream === "undefined") return null;
+  x = Math.round(x); y = Math.round(y); w = Math.max(1, Math.round(w)); h = Math.max(1, Math.round(h));
+  let d; try { d = cv.getContext("2d").getImageData(x, y, w, h).data; } catch { return null; }
+  const rows = new Uint8Array((w + 1) * h); let odd = 0;   // each row begins with a 0: no filter
+  for (let r = 0, i = 0; r < h; r++) for (let k = 0, o = r * (w + 1) + 1; k < w; k++, i += 4, o++) {
+    const a = d[i + 3]; if (!a) continue;
+    const q0 = Math.abs(d[i] - c0[0]) + Math.abs(d[i + 1] - c0[1]) + Math.abs(d[i + 2] - c0[2]), q1 = Math.abs(d[i] - c1[0]) + Math.abs(d[i + 1] - c1[1]) + Math.abs(d[i + 2] - c1[2]);
+    if (a >= 64 && Math.min(q0, q1) > 60) odd++;   // a color that is neither of the two
+    rows[o] = (q1 < q0 ? 128 : 0) + Math.round(a * 127 / 255);
+  }
+  if (odd > Math.max(6, w * h * 0.0005)) return null;
+  const head = new Uint8Array(13), hv = new DataView(head.buffer); hv.setUint32(0, w); hv.setUint32(4, h); head[8] = 8; head[9] = 3;   // 8 bits, palette
+  const pal = new Uint8Array(768), see = new Uint8Array(256);
+  for (let i = 0; i < 256; i++) { pal.set(i < 128 ? c0 : c1, i * 3); see[i] = Math.round((i & 127) * 255 / 127); }
+  const packed = new Uint8Array(await new Response(new Blob([rows]).stream().pipeThrough(new CompressionStream("deflate"))).arrayBuffer());
+  return new Blob([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]), pngChunk("IHDR", head), pngChunk("PLTE", pal), pngChunk("tRNS", see), pngChunk("IDAT", packed), pngChunk("IEND", new Uint8Array(0))], { type: "image/png" });
+}
+async function passagePictures(onStep) {
+  const out = new Map(), tail = new Map(), runs = pptxRuns(), W = 1920, MOST = 15e6; out.tail = tail; if (!runs.length) return out;   // MOST: the largest canvas a phone or tablet allows, in pixels
+  const h2c = await loadH2c(), total = runs.reduce((n, [a, b]) => n + b - a, 0); let done = 0;
+  const host = el("div"); host.style.cssText = `position:fixed;left:-99999px;top:0;width:${W}px;pointer-events:none`; document.body.append(host);
+  const fonts = async () => { if (document.fonts && document.fonts.ready) await document.fonts.ready; };
+  const png = cv => new Promise(r => cv.toBlob(r, "image/png"));
+  const paint = (e, scale) => h2c(e, { backgroundColor: null, scale, logging: false, ignoreElements: x => x.parentElement === document.body && x !== host && x.tagName !== "STYLE" && x.tagName !== "LINK" });   // styles are needed; the rest of the app is not
+  const cut = async (cv, x, y, w, h, colors) => { const lean = await textPng(cv, x, y, w, h, colors); if (lean) return lean; const t = document.createElement("canvas"); t.width = Math.max(1, Math.round(w)); t.height = Math.max(1, Math.round(h)); t.getContext("2d").drawImage(cv, -Math.round(x), -Math.round(y)); return png(t); };
+  const ink = s => { const th = s.theme || {}; return [th.fg || "#f3f1ea", th.accent || "#e2b55e"]; };   // the words, and the verse numbers
+  const free = box => { box.style.width = W + "px"; box.style.maxWidth = "none"; box.style.borderRadius = "0"; box.style.overflow = "visible"; box.style.background = "transparent"; };
+  // some verses standing free of the slide as a column, laid out as the slide lays them out, so they can be measured and drawn
+  const stand = (s, units, lit) => {
+    const box = el("div", { class: "slide" }); renderMade(box, { ...s, ctx: { ...s.ctx, b: [], f: units, a: [] } }, null, null, null); box._ctxAnim = true;   // and left where it is put
+    free(box); box.style.aspectRatio = "auto";
+    const wrap = box.querySelector(".mk-ctx"), col = box.querySelector(".ctx-col"); if (!wrap || !col) return null;
+    wrap.style.overflow = "visible"; wrap.style.maskImage = wrap.style.webkitMaskImage = "none"; col.style.transform = "none";
+    box.querySelectorAll(".n,.hid,.mk-ref,.mk-sec,.pr-nav").forEach(x => x.remove());
+    const kids = [...col.children]; if (!lit) kids.forEach(e => e.classList.remove("on"));
+    host.replaceChildren(box); box.style.height = col.offsetHeight + "px"; return { col, kids };
+  };
+  const measure = async (s, units) => { const m = stand(s, units, true); if (!m) return null; await fonts(); return { tops: m.kids.map(e => e.offsetTop), hs: m.kids.map(e => e.offsetHeight), x: m.col.offsetLeft / W, w: m.col.offsetWidth / W, wide: m.col.offsetWidth, h: m.col.offsetHeight, gap: parseFloat(getComputedStyle(m.col).rowGap) || 0 }; };
+  // those verses as pictures, cut between verses: one to a verse, or as many together as fit in `group` pixels of height. Each has
+  // top and h, where it lies in the column. They are drawn a stretch at a time, so no canvas is larger than a phone allows.
+  const draw = async (s, units, geo, from, to, { lit = false, scale = 1, group = 0 } = {}) => {
+    const end = k => geo.tops[k] + geo.hs[k], groups = [], tiles = [], most = Math.min(MOST / (geo.wide * scale * scale), 8000 / scale);
+    for (let i = from; i <= to;) { let j = i; while (group && j < to && end(j + 1) - geo.tops[i] <= group) j++; groups.push([i, j]); i = j + 1; }
+    for (let g = 0; g < groups.length;) {
+      let e = g; while (e + 1 < groups.length && end(groups[e + 1][1]) - geo.tops[groups[g][0]] <= most) e++;
+      const a = groups[g][0], m = stand(s, units.slice(a, groups[e][1] + 1), lit); if (!m) return null; await fonts();
+      const cv = await paint(m.col, scale);
+      for (let q = g; q <= e; q++) { const [i, j] = groups[q], blob = await cut(cv, 0, (geo.tops[i] - geo.tops[a]) * scale, cv.width, (end(j) - geo.tops[i]) * scale, ink(s)); if (!blob) return null; tiles.push({ pict: { blob }, top: geo.tops[i], h: end(j) - geo.tops[i], i, j }); }
+      g = e + 1;
+    }
+    return tiles;
+  };
+  // those verses' pictures, lit, one each: a verse already drawn for another passage is not drawn again
+  const drawn = new Map();
+  const verses = async (s, units, geo) => {
+    const th = s.theme || {}, keys = units.map(u => [th.fg, th.accent, th.body, s.ctx.size || 4, slideAspect(s), u.k, u.t].join("|"));
+    for (let i = 0; i < units.length;) {
+      if (drawn.has(keys[i])) { i++; continue; }
+      let j = i; while (j + 1 < units.length && !drawn.has(keys[j + 1])) j++;
+      const got = await draw(s, units, geo, i, j, { lit: true }); if (!got) return null;
+      got.forEach(t => drawn.set(keys[t.i], t.pict)); i = j + 1;
+    }
+    return keys.map(k => drawn.get(k));
+  };
+  // The bar of a Scripture Presenter slide. Each row is cut between its names into pieces under half a slide across, drawn once for
+  // each theme; the piece holding the book or chapter a slide is on is drawn again with that one lit.
+  const strips = new Map();
+  const bar = async (s, nv) => {
+    const th = s.theme || { bg: "#1c2433", fg: "#f3f1ea", accent: "#e2b55e" }, asp = slideAspect(s), H = W / asp, look = `${th.fg}|${th.accent}|${asp}`, SC = 1;
+    const mk = () => { const box = el("div", { class: "slide made made-scripture" }); free(box); box.style.aspectRatio = String(asp); box.style.color = th.fg; const n = navEl(nv, th); box.append(n); host.replaceChildren(box); return { n, rows: [...n.querySelectorAll(".pr-row")], sts: navRows(box) }; };
+    let d = mk(); await fonts(); if (d.rows.length < 2 || d.sts.length < 2) return null;
+    // both rows are measured before either is drawn: drawing a row puts other things on the page in its place
+    const res = [], seen = [0, 1].map(q => { const st = d.sts[q], kids = [...st.children]; return { n: kids.length, left: kids.map(e => e.offsetLeft - st.offsetLeft), wd: kids.map(e => e.offsetWidth), text: kids.map(e => e.textContent), y: (d.n.offsetTop + d.rows[q].offsetTop) / H, h: d.rows[q].offsetHeight / H }; });
+    for (let q = 0; q < 2; q++) {
+      const { left, wd, text, y, h } = seen[q], kids = { length: seen[q].n }, on = q ? nv.ch - 1 : nv.bi, right = k => left[k] + wd[k], parts = [];
+      for (let i = 0; i < kids.length;) { let j = i; while (j + 1 < kids.length && right(j + 1) - left[i] <= W * 0.45) j++; parts.push([i, j]); i = j + 1; }
+      // names i to j of this row on their own, as a picture or as several cut from one
+      const shoot = async (i, j, lit) => { const f = mk(), row = f.rows[q], st2 = f.sts[q]; f.rows[1 - q].remove(); row.style.overflow = "visible"; row.style.maskImage = row.style.webkitMaskImage = "none"; st2.style.transform = "none";
+        [...st2.children].forEach((e, k) => { e.style.transition = "none"; if (k < i || k > j) e.remove(); else e.classList.toggle("on", k === lit); }); await fonts(); return paint(st2, SC); };
+      const key = k => `${q}|${look}|${text[parts[k][0]]}|${text[parts[k][1]]}`;
+      for (let g = 0; g < parts.length;) {   // the pieces not yet drawn, a stretch of the row at a time
+        if (strips.has(key(g))) { g++; continue; }
+        let e = g; while (e + 1 < parts.length && !strips.has(key(e + 1)) && (right(parts[e + 1][1]) - left[parts[g][0]]) * SC <= 7600) e++;
+        const a = parts[g][0], cv = await shoot(a, parts[e][1], -1);
+        for (let k = g; k <= e; k++) { const [i, j] = parts[k]; strips.set(key(k), { blob: await cut(cv, (left[i] - left[a]) * SC, 0, (right(j) - left[i]) * SC, cv.height, ink(s)) }); }
+        g = e + 1;
+      }
+      const at = parts.findIndex(([i, j]) => on >= i && on <= j), kon = key(at) + "|on|" + text[on];
+      if (at >= 0 && !strips.has(kon)) { const cv = await shoot(parts[at][0], parts[at][1], on); strips.set(kon, { blob: await cut(cv, 0, 0, cv.width, cv.height, ink(s)) }); }
+      const name = q ? "!!Chapters " + (nv.bi + 1) : "!!Books", mid = k => left[Math.max(0, Math.min(kids.length - 1, k))] + wd[Math.max(0, Math.min(kids.length - 1, k))] / 2;
+      // this row's pictures, placed so that name c is in the middle of the slide
+      res.push({ y, h, name, put: (c, lift = 0) => parts.map(([i, j], k) => ({ pict: strips.get(k === at ? kon : key(k)), r: { x: (W / 2 - mid(c) + left[i]) / W, y: y - lift, w: (right(j) - left[i]) / W, h }, name: name + "." + (k + 1) })) });
+    }
+    const mark = r => ({ x: 0.5 - 0.013, y: r.y + r.h - 0.0022 * asp, w: 0.026, h: 0.0022 * asp });
+    return { rows: res, here: [nv.bi, nv.ch - 1], bi: nv.bi, ch: nv.ch, fromBi: nv.fromBi, fromCh: nv.fromCh, secs: nv.secs, marks: [mark(res[0]), mark(res[1])], band: [Math.max(0, res[0].y - 0.006), res[1].y + res[1].h + 0.006], acc: th.accent || "#e2b55e" };
+  };
+  const tails = i => { if (!tail.has(i)) tail.set(i, []); return tail.get(i); };
+  try {
+    for (let rn = 0; rn < runs.length; rn++) {
+      const [a, z] = runs[rn], idx = []; for (let i = a; i < z; i++) idx.push(i);
+      const colOf = i => { const s = S.slides[i], pc = presenterColumn(s, i, null); return [...((pc && pc.b) || s.ctx.b || []), ...s.ctx.f, ...((pc && pc.a) || s.ctx.a || [])]; };
+      // one column for the whole run: the longest one that holds every slide's verses, each slide's together and in order
+      let base = null, span = null;
+      for (const cand of idx.map(colOf).sort((x, y) => y.length - x.length)) {
+        const at = new Map(cand.map((u, k) => [String(u.k), k]));
+        const sp = idx.map(i => { const f = S.slides[i].ctx.f, k0 = at.get(String(f[0].k)), k1 = at.get(String(f[f.length - 1].k)); return k0 != null && k1 != null && k1 - k0 === f.length - 1 ? [k0, k1] : null; });
+        if (sp.every(Boolean)) { base = cand; span = sp; break; }
+      }
+      done += idx.length; if (onStep) onStep(0, 0, `Drawing passage slides ${done - idx.length + 1} to ${done} of ${total}…`);
+      if (!base) continue;   // these slides go in as the ordinary export writes them
+      const lo = Math.min(...span.map(x => x[0])), hi = Math.max(...span.map(x => x[1])), s0 = S.slides[a], H = W / slideAspect(s0), name = "!!Passage " + (rn + 1);
+      // no more of the passage around the run than can come into view: a little over half a slide above and below
+      const all = await measure(s0, base); if (!all) continue;
+      const reach = H * 0.62; let i0 = lo, i1 = hi; while (i0 > 0 && all.tops[lo] - all.tops[i0] < reach) i0--; while (i1 < base.length - 1 && all.tops[i1] + all.hs[i1] - all.tops[hi] - all.hs[hi] < reach) i1++;
+      const units = base.slice(i0, i1 + 1), geo = await measure(s0, units); if (!geo) continue;
+      const lit = await verses(s0, units, geo); if (!lit) continue;
+      const place = (y, on0, on1) => units.map((u, q) => { const on = q >= on0 && q <= on1; return { pict: lit[q], alpha: on ? 0 : 36, r: { x: geo.x, y: y + geo.tops[q] / H, w: geo.w, h: geo.hs[q] / H }, name: name + "." + (q + 1), descr: on ? scPlainText(u.t || "") : "" }; });
+      for (let n = 0; n < idx.length; n++) {
+        const i = idx[n], s = S.slides[i], q0 = span[n][0] - i0, q1 = span[n][1] - i0, y = (H / 2 - (geo.tops[q0] + geo.tops[q1] + geo.hs[q1]) / 2) / H, nv = s.pr ? presenterNav(s, i) : null;
+        out.set(i, { tiles: place(y, q0, q1), y, h: geo.h / H, under: [], nav: nv ? await bar(s, nv) : null, dur: n > 0 ? 900 : 0 });
+      }
+      // The first slide of a Scripture Presenter passage: the run through the book, and the bar travelling to its book.
+      const first = out.get(a); let pv = a - 1; while (pv >= 0 && S.slides[pv].hidden) pv--;
+      if (!first || !s0.pr || prJump(s0.pr) || pv < 0) continue;
+      const pc = presenterColumn(s0, a, null), run = pc && pc.run, nav = first.nav, key = u => String(u.k), held = new Set(units.map(key));
+      if (!run && !(nav && (nav.fromBi !== nav.bi || nav.fromCh !== nav.ch))) continue;
+      const fwd = !run || !!(pc.b.length && key(pc.b[0]) === String(run.key));   // onward through the book (the words move up) or back (they move down)
+      const t = tails(pv), was = out.get(pv);
+      if (run) {
+        // the stretch of the book between where the sermon was and this passage's own pictures, joined to them. It goes by fast,
+        // so it is drawn at half size, and when it is long only its two ends go in: the ten verses farthest and the thirty nearest.
+        let more = [], strip = [], sy = 0, sh = 0;
+        if (fwd && !held.has(key(pc.b[0]))) { const k = pc.b.findIndex(u => key(u) === key(units[0])); more = k >= 0 ? pc.b.slice(0, k) : pc.b; if (more.length > 40) more = [...more.slice(0, 10), ...more.slice(-30)]; }
+        else if (!fwd && !held.has(key(pc.a[pc.a.length - 1]))) { const k = pc.a.findIndex(u => key(u) === key(units[units.length - 1])); more = k >= 0 ? pc.a.slice(k + 1) : pc.a; if (more.length > 40) more = [...more.slice(0, 30), ...more.slice(-10)]; }
+        const g2 = more.length ? await measure(s0, more) : null;
+        if (g2) {
+          strip = (await draw(s0, more, g2, 0, more.length - 1, { scale: 0.5, group: H * 0.9 })) || [];
+          sh = g2.h / H; sy = fwd ? first.y - sh - g2.gap / H : first.y + first.h + g2.gap / H;
+          strip = strip.map((p, k) => ({ pict: p.pict, r: { x: g2.x, y: sy + p.top / H, w: g2.w, h: p.h / H }, name: "!!Run " + (rn + 1) + "." + (k + 1) }));
+        }
+        // how far everything travels: from wholly off the bottom of the slide (or the top, going back) to rest
+        let D = fwd ? 1.02 - (strip.length ? sy : first.y) : -((strip.length ? sy + sh : first.y + first.h) + 0.02);
+        // the slide before is a passage too: its column leaves the same way, at the same pace, as one scroll
+        if (was) { D = fwd ? Math.max(D, was.y + was.h + 0.02) : Math.min(D, was.y - 1.02); first.under.push(...was.tiles.map(p => ({ pict: p.pict, alpha: p.alpha, r: { ...p.r, y: p.r.y - D }, name: p.name }))); }
+        // on the slide before, the passage's verses with none lit yet: they light as they come to rest
+        t.push(...place(first.y + D, 1, 0)); first.under.push(...strip); t.push(...strip.map(p => ({ pict: p.pict, r: { ...p.r, y: p.r.y + D }, name: p.name })));
+      }
+      // the bar: where the slide before has none, it waits just above the slide, on the book the sermon was last in and on chapter 1
+      if (nav && !(was && was.nav)) { const up = nav.band[1] + 0.02, from = [nav.fromBi, nav.fromBi === nav.bi ? nav.fromCh - 1 : 0]; nav.rows.forEach((r, q) => t.push(...r.put(from[q], up))); }
+      first.dur = Math.round((run ? run.secs : nav.secs) * 1000);
+    }
+  } finally { host.remove(); }
+  return out;
+}
+async function deckPptx(onStep, opt = {}) {
   const aspect = S.aspect || 16 / 9, CY = 6858000, CX = Math.abs(aspect - 16 / 9) < 0.002 ? 12192000 : Math.round(CY * aspect), PT = CX / 12700, E = Math.round;
   const BGW = 1920, BGH = Math.round(1920 / aspect);
   const media = [], mediaKey = new Map(), blobIds = new WeakMap(); let blobN = 0;
@@ -11373,23 +11727,48 @@ async function deckPptx(onStep) {
   const ctx = () => { const c = { id: 1, xml: [], rels: [], bg: "" }; c.rel = target => { let k = c.rels.indexOf(target); if (k < 0) { c.rels.push(target); k = c.rels.length - 1; } return "rId" + (k + 2); }; return c; };
   const xfrm = (r, flip = "") => `<a:xfrm${r.rot ? ` rot="${E(r.rot * 60000)}"` : ""}${flip}><a:off x="${E(r.x * CX)}" y="${E(r.y * CY)}"/><a:ext cx="${Math.max(0, E(r.w * CX))}" cy="${Math.max(0, E(r.h * CY))}"/></a:xfrm>`;
   const geomOk = g => /^[a-zA-Z0-9]+$/.test(g || "") ? g : "rect";
-  const sp = (c, r, { fill = "", line = "", body = "", geom = "rect", name = "Text", txBox = true } = {}) => { const id = ++c.id; c.xml.push(`<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${name} ${id}"/><p:cNvSpPr${txBox ? ' txBox="1"' : ""}/><p:nvPr/></p:nvSpPr><p:spPr>${xfrm(r)}<a:prstGeom prst="${geomOk(geom)}"><a:avLst/></a:prstGeom>${fill || "<a:noFill/>"}${line}</p:spPr>${body ? `<p:txBody>${body}</p:txBody>` : ""}</p:sp>`); };
-  const pic = (c, r, img, { crop = null, geom = "rect", name = "Picture" } = {}) => { const id = ++c.id; c.xml.push(`<p:pic><p:nvPicPr><p:cNvPr id="${id}" name="${name} ${id}"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="${c.rel("../media/" + img.name)}"/>${crop ? `<a:srcRect l="${E(crop[0] * 100000)}" t="${E(crop[1] * 100000)}" r="${E(crop[2] * 100000)}" b="${E(crop[3] * 100000)}"/>` : ""}<a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr>${xfrm(r)}<a:prstGeom prst="${geomOk(geom)}"><a:avLst/></a:prstGeom></p:spPr></p:pic>`); };
+  const sp = (c, r, { fill = "", line = "", body = "", geom = "rect", name = "Text", txBox = true, exact = false } = {}) => { const id = ++c.id; c.xml.push(`<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${exact ? name : name + " " + id}"/><p:cNvSpPr${txBox ? ' txBox="1"' : ""}/><p:nvPr/></p:nvSpPr><p:spPr>${xfrm(r)}<a:prstGeom prst="${geomOk(geom)}"><a:avLst/></a:prstGeom>${fill || "<a:noFill/>"}${line}</p:spPr>${body ? `<p:txBody>${body}</p:txBody>` : ""}</p:sp>`); };
+  const pic = (c, r, img, { crop = null, geom = "rect", name = "Picture", exact = false, descr = "", alpha = 0 } = {}) => { const id = ++c.id; c.xml.push(`<p:pic><p:nvPicPr><p:cNvPr id="${id}" name="${exact ? name : name + " " + id}"${descr ? ` descr="${xe(descr)}"` : ""}/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="${c.rel("../media/" + img.name)}"${alpha ? `><a:alphaModFix amt="${Math.round(alpha * 1000)}"/></a:blip>` : "/>"}${crop ? `<a:srcRect l="${E(crop[0] * 100000)}" t="${E(crop[1] * 100000)}" r="${E(crop[2] * 100000)}" b="${E(crop[3] * 100000)}"/>` : ""}<a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr>${xfrm(r)}<a:prstGeom prst="${geomOk(geom)}"><a:avLst/></a:prstGeom></p:spPr></p:pic>`); };
   const cover = (img, r) => { const ia = img.w / img.h, ba = (r.w * CX) / (r.h * CY); if (!isFinite(ia) || !isFinite(ba)) return null; if (ia > ba) { const k = (1 - ba / ia) / 2; return [k, 0, k, 0]; } const k = (1 - ia / ba) / 2; return [0, k, 0, k]; };
   const contain = (img, r) => { const ia = img.w / img.h, ba = (r.w * CX) / (r.h * CY); if (ia > ba) { const h = r.h * ba / ia; return { ...r, y: r.y + (r.h - h) / 2, h }; } const w = r.w * ia / ba; return { ...r, x: r.x + (r.w - w) / 2, w }; };
   const bgPicture = (c, img) => { c.bg = `<p:bg><p:bgPr><a:blipFill dpi="0" rotWithShape="1"><a:blip r:embed="${c.rel("../media/" + img.name)}"/><a:srcRect/><a:stretch><a:fillRect/></a:stretch></a:blipFill><a:effectLst/></p:bgPr></p:bg>`; };
   const bgColor = (c, color) => { const f = pxSolid(color); if (f) c.bg = `<p:bg><p:bgPr>${f}<a:effectLst/></p:bgPr></p:bg>`; };
   const FULL = { x: 0, y: 0, w: 1, h: 1 };
 
+  // The top and bottom of a passage column fade out, as on the slide. PowerPoint cannot fade a picture's edge, so two strips
+  // cut from the slide's own background, solid at the edge and clearing toward the middle, lie over the column there.
+  // (Under a Scripture Presenter's bar the top strip is taller, as the slide's own fade is; and the bar's rows fade at the left
+  // and right in the same way.)
+  const curtains = async (bkey, bgName, color, nav) => {
+    const out = [], blob = bgName ? (media.find(m => m[0] === bgName) || [])[1] : null; let bm = null;
+    const cuts = [nav ? ["tn", "!!Top fade", 0, 0, 1, 0.28, 0, [[0, 1], [0.5357, 1], [1, 0]]] : ["t", "!!Top fade", 0, 0, 1, 0.16, 0, [[0, 1], [0.125, 1], [1, 0]]], ["b", "!!Bottom fade", 0, 0.78, 1, 1, 0, [[0, 0], [0.5455, 1], [1, 1]]]];
+    if (nav) { const [y0, y1] = nav.band.map(v => Math.round(v * 1000) / 1000); cuts.push(["l" + y0 + "-" + y1, "!!Bar left", 0, y0, 0.22, y1, 1, [[0, 1], [1, 0]]], ["r" + y0 + "-" + y1, "!!Bar right", 0.78, y0, 1, y1, 1, [[0, 0], [1, 1]]]); }
+    for (const [tag, name, x0, y0, x1, y1, across, stops] of cuts) {
+      const key = `fade|${bkey}|${tag}`; let file = mediaKey.get(key);
+      if (!file) {
+        // at half size: each is a soft veil of the background over itself, and nothing in it is read
+        const K = 0.5, left = Math.round(x0 * BGW * K), top = Math.round(y0 * BGH * K), w = Math.max(1, Math.round(x1 * BGW * K) - left), h = Math.max(1, Math.round(y1 * BGH * K) - top), cv = document.createElement("canvas"); cv.width = w; cv.height = h; const x = cv.getContext("2d");
+        if (blob && !bm) { try { bm = await createImageBitmap(blob); } catch {} }
+        if (bm) { x.imageSmoothingQuality = "high"; x.drawImage(bm, -left, -top, BGW * K, BGH * K); } else { x.fillStyle = color; x.fillRect(0, 0, w, h); }
+        const g = across ? x.createLinearGradient(0, 0, w, 0) : x.createLinearGradient(0, 0, 0, h); stops.forEach(([at, al]) => g.addColorStop(at, `rgba(0,0,0,${al})`));
+        x.globalCompositeOperation = "destination-in"; x.fillStyle = g; x.fillRect(0, 0, w, h);
+        const png = await new Promise(r => cv.toBlob(r, "image/png")); if (!png) continue; file = addMedia(key, { blob: png, ext: "png" });
+      }
+      out.push({ name, bar: !!across, img: { name: file }, r: { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } });
+    }
+    return out;
+  };
+  const held = p => p.img || (p.img = { name: addMedia(p.key || "", { blob: p.blob, ext: "png" }) });   // a picture goes into the file once, however many slides show it
   // a slide made here: its theme's background as a picture, then its words as one editable text box
-  async function made(c, s, sec) {
+  async function made(c, s, sec, mo) {
     const th = s.theme || { bg: "#1c2433", fg: "#f3f1ea", accent: "#e2b55e" }, fg = th.fg || "#f3f1ea", acc = th.accent || "#e2b55e";
     const head = th.head || "Literata", body = th.body || "Literata";
     const hdr = s.made === "title" && !s.noImg ? (s.img || th.img || null) : null;
     const bgTheme = { ...th, bg: th.bg || "#1c2433", bg2: th.bg2 || stMix(fg, th.bg || "#1c2433", 0.14), img: hdr };
     const bkey = `bg|${bgTheme.bg}|${bgTheme.bg2}|${fg}|${th.tex || ""}|${BGW}x${BGH}|${refKey(hdr)}`;
     let bgImg = mediaKey.has(bkey) ? { name: mediaKey.get(bkey) } : null;
-    if (!bgImg) { try { const blob = await thBackground(bgTheme, hdr ? "title" : "content", BGW, BGH, hdr ? "image/jpeg" : "image/png"); bgImg = { name: addMedia(bkey, { blob, ext: hdr ? "jpeg" : "png" }) }; } catch { bgColor(c, bgTheme.bg); } }
+    const jpg = !!hdr || !!(opt.motion && th.tex && th.tex !== "plain");   // with animations the file is kept small: a patterned background is several times lighter as a JPEG
+    if (!bgImg) { try { const blob = await thBackground(bgTheme, hdr ? "title" : "content", BGW, BGH, jpg ? "image/jpeg" : "image/png"); bgImg = { name: addMedia(bkey, { blob, ext: jpg ? "jpeg" : "png" }) }; } catch { bgColor(c, bgTheme.bg); } }
     if (bgImg) bgPicture(c, bgImg);
     const pt = v => v / 100 * PT, wd = t => words(scPlainText(t || "")).length;
     const R = (text, o = {}) => ({ text, sz: pt(o.size), b: o.b, i: o.i, u: o.u, caps: o.caps, spc: o.spc ? pt(o.spc) : 0, sup: o.sup, hl: o.hl, color: o.hl ? "#1b1f27" : o.color || fg, font: o.font || body });
@@ -11404,7 +11783,19 @@ async function deckPptx(onStep) {
       blocks.push([P(runs, { algn, lh: o.lh })]); };
     const w = wd(s.text);
     let anchor = "ctr", box = { x: 0.08, y: 0.06 * CX / CY, w: 0.84, h: 1 - 0.12 * CX / CY };
-    switch (s.made) {
+    if (mo) {   // a passage in context, for Morph: the column as pictures, its edges faded, and the reference still as words
+      const u = CX / CY / 100;
+      for (const p of mo.under) pic(c, p.r, held(p.pict), { name: p.name, exact: true, alpha: p.alpha });
+      for (const p of mo.tiles) pic(c, p.r, held(p.pict), { name: p.name, exact: true, descr: p.descr, alpha: p.alpha });
+      const fades = await curtains(bkey, bgImg && bgImg.name, bgTheme.bg, mo.nav);
+      for (const f of fades) if (!f.bar) pic(c, f.r, f.img, { name: f.name, exact: true });
+      if (mo.nav) {   // the bar lies over the top fade: its two rows, their own fades at the sides, and the mark under the middle of each
+        mo.nav.rows.forEach((r, q) => r.put(mo.nav.here[q]).forEach(p => pic(c, p.r, held(p.pict), { name: p.name, exact: true })));
+        for (const f of fades) if (f.bar) pic(c, f.r, f.img, { name: f.name, exact: true });
+        mo.nav.marks.forEach((r, q) => sp(c, r, { name: "!!Mark " + (q + 1), exact: true, txBox: false, fill: pxSolid(rgba(mo.nav.acc, 0.9)) }));
+      }
+      if (s.ref) sp(c, { x: 0.32, y: 1 - 8.4 * u, w: 0.6, h: 3.6 * u }, { name: "!!Reference", exact: true, body: pxBody([P(R(s.ver ? `${s.ref} · ${s.ver}` : s.ref, { size: 2.3, b: true, caps: true, spc: 0.23, color: acc }), { algn: "r" })], { anchor: "b" }) });
+    } else switch (s.made) {
       case "statement": rich(s.text, { size: fitSize(w, true), b: true, font: head, lh: 1.15 / 1.2 }, "ctr"); ref("ctr"); break;
       case "title":
         if (s.kicker) kicker(s.kicker, 2);
@@ -11528,14 +11919,15 @@ async function deckPptx(onStep) {
     if (paras.length) sp(c, { x: 0.07, y: 0.06 * CX / CY, w: 0.86, h: 1 - 0.12 * CX / CY }, { body: pxBody(paras, { anchor: img ? "b" : "ctr", fit: true }) });
   }
 
-  const notes = deckNotes(), slides = [];
+  const notes = deckNotes(), slides = [], motion = opt.motion ? await passagePictures(onStep) : new Map();
   for (let i = 0; i < S.slides.length; i++) {
-    const s = S.slides[i], c = ctx(); if (onStep) onStep(i + 1, S.slides.length);
-    if (s.made) await made(c, s, secTagFor(i));
+    const s = S.slides[i], c = ctx(), mo = motion.get(i) || null; if (onStep) onStep(i + 1, S.slides.length);
+    if (s.made) await made(c, s, secTagFor(i), mo);
     else if (s.exact) { bgColor(c, "#ffffff"); const img = await getImg(s.exact); if (img) pic(c, contain(img, FULL), img, { name: "Slide picture" }); }
     else if (s.model) await model(c, s.model);
     else await plain(c, s);
-    slides.push({ c, hidden: !!s.hidden, notes: notes[i] || "" });
+    for (const p of (motion.tail && motion.tail.get(i)) || []) pic(c, p.r, held(p.pict), { name: p.name, exact: true, alpha: p.alpha });   // what the next slide's run-in starts from, off the edge of this one
+    slides.push({ c, hidden: !!s.hidden, notes: notes[i] || "", morph: mo ? mo.dur : 0 });
   }
 
   // the package around the slides: one blank layout, a plain theme, and a notes page
@@ -11566,9 +11958,9 @@ async function deckPptx(onStep) {
   const imgH = Math.min(3429000, E(6096000 / aspect)), imgW = E(imgH * aspect);
   z.file("ppt/notesMasters/notesMaster1.xml", `${PX_HEAD}<p:notesMaster ${PX_NS}><p:cSld><p:bg><p:bgRef idx="1001"><a:schemeClr val="bg1"/></p:bgRef></p:bg><p:spTree>${PX_GRP}<p:sp><p:nvSpPr><p:cNvPr id="2" name="Slide Image Placeholder 1"/><p:cNvSpPr><a:spLocks noGrp="1" noRot="1" noChangeAspect="1"/></p:cNvSpPr><p:nvPr><p:ph type="sldImg" idx="2"/></p:nvPr></p:nvSpPr><p:spPr><a:xfrm><a:off x="${E((6858000 - imgW) / 2)}" y="685800"/><a:ext cx="${imgW}" cy="${imgH}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/><a:ln w="12700"><a:solidFill><a:prstClr val="black"/></a:solidFill></a:ln></p:spPr></p:sp><p:sp><p:nvSpPr><p:cNvPr id="3" name="Notes Placeholder 2"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph type="body" sz="quarter" idx="3"/></p:nvPr></p:nvSpPr><p:spPr><a:xfrm><a:off x="685800" y="${685800 + imgH + 228600}"/><a:ext cx="5486400" cy="${9144000 - 685800 - imgH - 228600 - 685800}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr><p:txBody><a:bodyPr vert="horz" lIns="91440" tIns="45720" rIns="91440" bIns="45720" rtlCol="0"/><a:lstStyle/><a:p><a:endParaRPr lang="en-US"/></a:p></p:txBody></p:sp></p:spTree></p:cSld><p:clrMap ${clrMap}/><p:notesStyle>${lvl(1200, "+mn-lt")}</p:notesStyle></p:notesMaster>`);
   z.file("ppt/notesMasters/_rels/notesMaster1.xml.rels", pxRels([["rId1", "theme", "../theme/theme2.xml"]]));
-  slides.forEach(({ c, hidden, notes: nt }, i) => {
+  slides.forEach(({ c, hidden, notes: nt, morph }, i) => {
     const k = i + 1;
-    z.file(`ppt/slides/slide${k}.xml`, `${PX_HEAD}<p:sld ${PX_NS}${hidden ? ' show="0"' : ""}><p:cSld>${c.bg}<p:spTree>${PX_GRP}${c.xml.join("")}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>`);
+    z.file(`ppt/slides/slide${k}.xml`, `${PX_HEAD}<p:sld ${PX_NS}${hidden ? ' show="0"' : ""}><p:cSld>${c.bg}<p:spTree>${PX_GRP}${c.xml.join("")}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>${morph ? pxMorph(morph) : ""}</p:sld>`);
     z.file(`ppt/slides/_rels/slide${k}.xml.rels`, pxRels([["rId1", "slideLayout", "../slideLayouts/slideLayout1.xml"], ...c.rels.map((t, j) => [`rId${j + 2}`, "image", t]), [`rId${c.rels.length + 2}`, "notesSlide", `../notesSlides/notesSlide${k}.xml`]]));
     const paras = nt ? nt.split(/\n+/).map(t => t.trim()).filter(Boolean).map(t => `<a:p><a:r><a:rPr lang="en-US" dirty="0"/><a:t>${xe(t)}</a:t></a:r></a:p>`).join("") : '<a:p><a:endParaRPr lang="en-US"/></a:p>';
     z.file(`ppt/notesSlides/notesSlide${k}.xml`, `${PX_HEAD}<p:notes ${PX_NS}><p:cSld><p:spTree>${PX_GRP}<p:sp><p:nvSpPr><p:cNvPr id="2" name="Slide Image Placeholder 1"/><p:cNvSpPr><a:spLocks noGrp="1" noRot="1" noChangeAspect="1"/></p:cNvSpPr><p:nvPr><p:ph type="sldImg" idx="2"/></p:nvPr></p:nvSpPr><p:spPr/></p:sp><p:sp><p:nvSpPr><p:cNvPr id="3" name="Notes Placeholder 2"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph type="body" idx="3"/></p:nvPr></p:nvSpPr><p:spPr/><p:txBody><a:bodyPr/><a:lstStyle/>${paras}</p:txBody></p:sp></p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:notes>`);
@@ -11689,16 +12081,17 @@ async function saveSermonPdf(btn) {
   spdfBusy = false;
 }
 let pptxBusy = false;
-async function savePptx(btn) {
+async function savePptx(btn, opt = {}) {
   if (pptxBusy) return;
   if (!S.slides.length) { toast("There are no slides to save yet. Make some from the manuscript, or drop a .pptx in Details."); return; }
+  if (opt.motion && !pptxRuns().length) { toast("No passage here is shown in context over two or more slides, and there is no Scripture Presenter passage, so there is nothing to animate. Use Save slides as PowerPoint."); return; }
   if (!window.JSZip) { toast("The PowerPoint writer did not load. Check your connection and reload."); return; }
   if (!downloads) { toast("Saving files is not available in this view."); return; }
   pptxBusy = true; const label = btn ? btn.textContent : ""; if (btn) btn.disabled = true;
   try {
-    const blob = await deckPptx((i, n) => { if (btn) btn.textContent = `Building slide ${i} of ${n}…`; });
+    const blob = await deckPptx((i, n, what) => { if (btn) btn.textContent = what || `Building slide ${i} of ${n}…`; }, opt);
     if (btn) btn.textContent = label;
-    try { await downloads.save({ filename: `${matSlug()}-slides.pptx`, data: blob }); toast("PowerPoint saved"); }
+    try { await downloads.save({ filename: `${matSlug()}-slides${opt.motion ? "-animated" : ""}.pptx`, data: blob }); toast(opt.motion ? "PowerPoint saved. The passage slides scroll in PowerPoint 2019 or Microsoft 365." : "PowerPoint saved"); }
     catch (e) { if (e && e.code !== "declined") toast(e && e.code === "extension_not_enabled" ? "Saving PowerPoint files is turned off in this view." : "The PowerPoint could not be saved here."); }
   } catch (e) { console.error(e); toast("Couldn't build the PowerPoint: " + ((e && e.message) || e)); }
   if (btn) { btn.textContent = label; btn.disabled = false; }
@@ -11832,7 +12225,7 @@ $("#skip-link").addEventListener("click", e => { e.preventDefault(); $("#main").
 if (window.claude && window.claude.use) {
   claude.use("sample").then(s => { sample = s; if (!s) { $("#btn-ai").hidden = true; $("#btn-suggest").hidden = true; $("#btn-ao").hidden = true; } renderSuggestions(); matSaveState(); }).catch(() => { $("#btn-ai").hidden = true; $("#btn-suggest").hidden = true; });
   claude.use("mcp").then(m => { mcpNs = m; }).catch(() => {});
-  claude.use("downloads").then(d => { downloads = d; $("#btn-export").hidden = !d; $("#btn-save-pptx").hidden = !d; $("#btn-save-spdf").hidden = !d; matSaveState(); }).catch(() => {});
+  claude.use("downloads").then(d => { downloads = d; $("#btn-export").hidden = !d; $("#btn-save-pptx").hidden = !d; $("#btn-save-pptx-anim").hidden = !d; $("#btn-save-spdf").hidden = !d; matSaveState(); }).catch(() => {});
 } else { $("#btn-ai").hidden = true; $("#btn-suggest").hidden = true; $("#btn-ao").hidden = true; }
 const setCollapsed = c => { document.body.classList.toggle("sb-collapsed", c); const b = $("#btn-collapse"); b.setAttribute("aria-expanded", String(!c)); b.title = b.ariaLabel = c ? "Show sermon details" : "Hide sermon details"; b.setAttribute("aria-label", b.title); try { localStorage.setItem("pb-hdr", c ? "1" : "0"); } catch {} setTimeout(() => { measureHeader(); queueGutter(); }, 0); };
 $("#btn-collapse").onclick = () => setCollapsed(!document.body.classList.contains("sb-collapsed"));

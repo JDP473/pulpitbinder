@@ -28,20 +28,24 @@ Today it runs inside Claude as a published page on Jarred Pettijohn's account, w
 | `docs/ROADMAP.md` | The path from the Claude-hosted version to a standalone product. |
 | `tests/browser/` | Playwright scripts that load the page with mocked Claude, Canva, and Firecrawl. |
 | `tests/usability/` | A step-at-a-time browser for usability walk-throughs by smaller Claude models. |
-| `tests/node/` | jsdom checks for boot and sync. |
+| `tests/node/` | jsdom checks for boot and sync, and the live view end to end (`live.js`). |
 | `tests/fixtures/` | A generic 12-slide deck and placeholder images for tests. |
 
 ## Running the tests
 
 ```bash
 cd tests/node && npm install && cd ../..
+node tests/node/live.js       # live view: the relay, the viewer page, and the app together (no browser needed)
+python3 tests/browser/livestuck.py   # the same in a real browser, with the relay run on this machine (after: pip install playwright, below)
 pip install playwright        # uses an installed Chromium
 python3 tests/browser/dash.py # dashboard with 26 seeded sermons
 python3 tests/browser/pk.py   # slide picker, Canva mock, Scripture slides
 python3 tests/browser/shell.py   # sidebar, Settings page, AI and images
 python3 tests/browser/reading.py   # Scripture reading page on Materials
 python3 tests/browser/scfmt.py   # formatting Scripture and slides following it
+python3 tests/browser/presentbtns.py   # Present: Previous and Next large on every screen, Resend slide only while live
 python3 tests/browser/pptxout.py   # saves the deck as .pptx (open tests/out/export.pptx to check it)
+python3 tests/browser/pptxanim.py   # Save PowerPoint with animations: passage slides as pictures with Morph between them, and the Scripture Presenter's bar and run through the book (open tests/out/export-animated.pptx and export-presenter.pptx in PowerPoint to see the motion)
 python3 tests/browser/canvahd.py   # full-size Canva pictures through the export flow
 python3 tests/browser/scauto.py   # passage slides made when a Scripture section is added
 python3 tests/browser/slideedit.py   # editing slides and changing their kind

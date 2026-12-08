@@ -36,3 +36,5 @@ python3 -c "s=open('pulpit-binder.html').read(); i=s.rfind('<script>'); open('/t
 ## Testing
 
 Browser tests mock `window.claude` with an init script and serve the page from a fake origin; see `tests/browser/pk.py` for the pattern. Look at the screenshots in `tests/out/`, not only the printed checks, and check light, dark, and a 390px-wide phone.
+
+The live view is tested without a browser: `node tests/node/live.js` runs the relay (`live/worker.js` on SQLite), the viewer page it serves, and the app in one process. Run it after any change to the live view or the relay, and `tests/browser/livestuck.py` for the same in a real browser (it starts the relay on this machine with `tests/node/relay.js`). `LIVE_WORKER=<file>` runs the app against an older copy of the relay, which matters because the page is published before the relay is deployed. The rule it guards: the screen is never left waiting on a slide, so every call to the relay has a time limit and is tried again, and the viewer keeps the slide it has until the next one has arrived.
