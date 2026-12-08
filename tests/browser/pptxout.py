@@ -36,7 +36,7 @@ async def main():
          {made:'title',title:'Enough Light',kicker:'A sermon on',ref:'Psalm 119:105-112'},{made:'point',num:'II.',text:'Light for one step'},
          {made:'question',text:'What is the next faithful step?'},{made:'scripture',text:'{{105}}Your word is a lamp to my feet\\nand a light to my path.',ref:'Psalm 119:105'}]
          .forEach(o => S.slides.push({ ...base, ...o })); S.slides[S.slides.length-1].hidden = true; })()""")
-      await page.click("#btn-save-pptx"); await page.wait_for_function("window.__saved", timeout=60000)
+      await page.evaluate("document.querySelector('#btn-save-pptx').click()"); await page.wait_for_function("window.__saved", timeout=60000)
       info = await page.evaluate("({name: __saved.name, size: __saved.size})"); print(w, "saved", info, "from", n0, "->", await page.evaluate("S.slides.length"))
       if w == 1400:
         open(OUT / "export.pptx", "wb").write(base64.b64decode(await page.evaluate("__saved.b64")))

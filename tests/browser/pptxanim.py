@@ -170,7 +170,7 @@ async def main():
       runs = await page.evaluate("pptxRuns()"); n = await page.evaluate("S.slides.length")
       check(f"{tag} the passage is one run of slides {runs} of {n}", len(runs) == 1 and runs[0][1] - runs[0][0] == 4)
       a, z_ = runs[0]
-      await page.evaluate("document.querySelector('#sub-details') && document.querySelector('#sub-details').click()"); await page.wait_for_timeout(300)
+      await page.click("#tab-materials"); await page.wait_for_timeout(500)   # the PowerPoint downloads are on Materials
       await page.evaluate("document.querySelector('#btn-save-pptx-anim').scrollIntoView({ block: 'center' })"); await page.wait_for_timeout(200)
       await page.screenshot(path=str(OUT / f"pptxanim_button_{tag}.png"))
       check(f"{tag} the new button sits beside the ordinary one, and nothing scrolls sideways", await page.evaluate("!document.querySelector('#btn-save-pptx-anim').hidden && document.querySelector('#btn-save-pptx-anim').offsetWidth > 0 && document.documentElement.scrollWidth <= innerWidth"))

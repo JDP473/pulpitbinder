@@ -1716,7 +1716,7 @@ body[data-view="dash"] #btn-del{display:flex}
           </div>
           <input type="file" id="file-pptx" accept=".pptx,.pdf" multiple hidden>
           <div class="hint" id="deck-progress" aria-live="polite"></div>
-          <div class="mat-act"><button type="button" class="btn" id="btn-save-pptx" hidden>Save slides as PowerPoint (.pptx)</button><button type="button" class="btn" id="btn-save-pptx-anim" hidden title="Passage slides scroll from one to the next, and Scripture Presenter passages run through the book with their bar of books and chapters, as they do in Present. The verses go in as pictures, and the motion needs PowerPoint 2019 or Microsoft 365.">Save PowerPoint with animations (.pptx)</button><button type="button" class="btn" id="btn-save-spdf" hidden title="The manuscript on letter pages, with each slide small in the margin beside the words that bring it up">Save sermon PDF with slides beside</button></div>
+          <div class="mat-act"><span class="hint">Saving the deck as PowerPoint is on the Materials tab.</span><button type="button" class="link-btn" id="btn-pptx-go" style="margin-left:0">Go there</button><button type="button" class="btn" id="btn-save-spdf" hidden title="The manuscript on letter pages, with each slide small in the margin beside the words that bring it up">Save sermon PDF with slides beside</button></div>
           <div id="deck-status" class="deck-status"></div>
           <div class="tip" id="deck-tip" hidden><b>For a pixel-exact match,</b> also drop the PDF export of this deck. In PowerPoint choose File, then Export (or Save As), then PDF. The .pptx still supplies speaker notes and text matching.</div>
         </div>
@@ -1973,6 +1973,12 @@ body[data-view="dash"] #btn-del{display:flex}
             <div class="hint">New slides you make from the manuscript (quotes, points, Scripture, title and section slides) take this theme. Backgrounds save as 1920 × 1080 pictures for ProPresenter, PowerPoint, or Keynote.</div>
           </div>
         </div>
+      </div>
+
+      <div class="panel" id="mat-pptx">
+        <div class="bind-head"><h2>Slides as PowerPoint</h2><div class="spacer"></div><span class="hint">The deck as a file for the projector or another computer</span></div>
+        <div class="mat-act"><button type="button" class="btn primary" id="btn-save-pptx" hidden>Save slides as PowerPoint (.pptx)</button><button type="button" class="btn" id="btn-save-pptx-anim" hidden title="Passage slides scroll from one to the next, and Scripture Presenter passages run through the book with their bar of books and chapters, as they do in Present. The verses go in as pictures, and the motion needs PowerPoint 2019 or Microsoft 365.">Save PowerPoint with animations (.pptx)</button></div>
+        <div class="hint" id="mat-pptx-hint"></div>
       </div>
 
       <div class="panel" id="mat-bulletin">
@@ -4745,6 +4751,12 @@ ${preachedPlain().slice(0, 40000)}
 
 $("#btn-save-pptx").onclick = () => savePptx($("#btn-save-pptx"));
 $("#btn-save-pptx-anim").onclick = () => savePptx($("#btn-save-pptx-anim"), { motion: true });
+$("#btn-pptx-go").onclick = () => { setView("materials"); setTimeout(() => $("#mat-pptx").scrollIntoView({ block: "center" }), 80); };
+/* Under the PowerPoint buttons on Materials: how many slides would be saved, or where to make some. */
+function matPptxHint() {
+  const n = S ? S.slides.filter(x => !x.hidden).length : 0, all = S ? S.slides.length : 0;
+  $("#mat-pptx-hint").textContent = !all ? "No slides yet. Make some from the manuscript, or add a deck in Build, Details." : !downloads ? "Saving files is not available in this view." : `${all} slide${all === 1 ? "" : "s"} in this sermon${all - n ? `, ${all - n} hidden` : ""}.`;
+}
 $("#btn-save-spdf").onclick = () => saveSermonPdf($("#btn-save-spdf"));
 $("#btn-export").onclick = async () => {
   const m = S.meta, a = localAnalysis(), ai = S.ai && !S.ai.error ? S.ai : null;
@@ -11146,7 +11158,7 @@ function renderMaterials() {
   const m = matM();
   if (m.outline == null) { m.outline = matLocalOutline(); if (!m.bigIdea && S.ai && S.ai.bigIdea) m.bigIdea = S.ai.bigIdea; }
   if (!m.quotes.length && !m.quotesDone) { m.quotes = matLocalQuotes(); m.quotes.slice(0, 3).forEach(q => { q.on = true; }); m.quotesDone = true; m.qSel = m.quotes[0] && m.quotes[0].id; }
-  matBrandStrip(); matFill(); matBind(); thBindOnce(); renderThemePanel();
+  matBrandStrip(); matFill(); matBind(); thBindOnce(); renderThemePanel(); matPptxHint();
   matSaveState(); matDraw();
   requestAnimationFrame(() => jumpNav($("#mat-jump"), [...document.querySelectorAll("#view-materials .mat > .panel[id]")]));
 }
@@ -12083,7 +12095,7 @@ async function saveSermonPdf(btn) {
 let pptxBusy = false;
 async function savePptx(btn, opt = {}) {
   if (pptxBusy) return;
-  if (!S.slides.length) { toast("There are no slides to save yet. Make some from the manuscript, or drop a .pptx in Details."); return; }
+  if (!S.slides.length) { toast("There are no slides to save yet. Make some from the manuscript, or add a deck in Build, Details."); return; }
   if (opt.motion && !pptxRuns().length) { toast("No passage here is shown in context over two or more slides, and there is no Scripture Presenter passage, so there is nothing to animate. Use Save slides as PowerPoint."); return; }
   if (!window.JSZip) { toast("The PowerPoint writer did not load. Check your connection and reload."); return; }
   if (!downloads) { toast("Saving files is not available in this view."); return; }
