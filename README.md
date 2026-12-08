@@ -49,6 +49,8 @@ python3 tests/browser/hosted.py   # sermon.freely.church: sign up, sync, Claude,
 python3 tests/browser/hosted_pictures.py   # sermon.freely.church: picture keys in Account, painting a slide with them
 python3 tests/browser/libmenu.py   # the open-sermon card and More menu at every width
 python3 tests/browser/usability.py   # what the usability walk-throughs turned up, kept fixed
+python3 tests/browser/syncsafe.py   # nothing is lost between the editor and the account
+python3 tests/browser/versions.py   # versions, and two machines that never make a second sermon
 ```
 
 `pk.py` and `sc.py` also need `tests/fixtures/samples.json` (Bible Gateway print-view markdown for ESV, LSB, and NKJV). It is not committed because the Bible text is copyrighted; capture it locally if you need those tests.

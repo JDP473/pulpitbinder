@@ -4,7 +4,8 @@ uploads refused (localStorage __upfail). Covers:
   1. switching sermons right after typing keeps the last words of the sermon being left, here and in the account
   2. a failed save is tried again on its own, without another edit, and the status says so meanwhile
   3. closing the page right after typing keeps the words for next time, and they then go up
-  4. the same sermon changed in two tabs while one was cut off: both versions are kept
+  4. the same sermon changed in two tabs while one was cut off: the sermon stays one sermon, and the other wording is
+     kept as a version of it
   5. a tab with nothing unsent picks up a change made in another tab on the same device
   7. a connection that drops just as a save checks the account never writes over another tab's newer version
   6. a slide picture that won't upload never holds back the text, and goes up once there is room"""
@@ -29,7 +30,8 @@ const doc = path => ({
   async set(v) { await wait(30); fail('set'); put(path, JSON.stringify(v)); notify(); },
   async delete() { await wait(30); fail('delete'); put(path); notify(); },
   onSnapshot(cb) { let last = null; const f = () => { const v = all()[path] || null; if (v !== last) { last = v; cb(snap(path)); } }; subs.add(f); setTimeout(f, 0); return () => subs.delete(f); } });
-const collection = path => ({ doc: id => doc(path + '/' + id), orderBy() { return this; }, limit() { return this; }, async get() { return { docs: [] }; },
+const collection = path => ({ doc: id => doc(path + '/' + id), orderBy() { return this; }, limit() { return this; },
+  async get() { await wait(30); fail('get'); const n = path.split('/').length + 1, d = all(); return { docs: Object.keys(d).filter(k => k.startsWith(path + '/') && k.split('/').length === n).map(snap).sort((a, b) => (b.data().at || 0) - (a.data().at || 0)) }; },
   onSnapshot(cb) { let sent = new Map(); const f = () => { const n = path.split('/').length + 1, d = all();
     const now = Object.keys(d).filter(k => k.startsWith(path + '/') && k.split('/').length === n);
     const ch = now.filter(k => sent.get(k) !== d[k]).map(k => ({ type: sent.has(k) ? 'modified' : 'added', doc: snap(k) })).concat([...sent.keys()].filter(k => !(k in d)).map(k => ({ type: 'removed', doc: snap(k) })));
@@ -48,6 +50,12 @@ def check(name, got, want):
 ACCOUNT_HTML = """id => { const d = JSON.parse(localStorage.getItem('__db') || '{}'), m = d['data/users/u1/' + id]; if (!m) return null;
   const n = JSON.parse(m).chunks.html || 0; let s = ''; for (let k = 0; k < n; k++) s += JSON.parse(d[`data/users/u1/${id}/parts/html.${k}`] || '{"s":""}').s; return s; }"""
 ACCOUNT_TITLES = """() => Object.entries(JSON.parse(localStorage.getItem('__db') || '{}')).filter(([k]) => k.split('/').length === 4).map(([, v]) => JSON.parse(v).title).sort()"""
+VERSIONS = """async id => { const d = JSON.parse(localStorage.getItem('__db') || '{}'), out = [];
+  for (const [k, v] of Object.entries(d)) { if (!k.startsWith('data/users/u1/' + id + '/versions/') || k.split('/').length !== 6) continue;
+    const m = JSON.parse(v); let s = m.z; for (let i = 1; i < (m.n || 1); i++) s += JSON.parse(d[k + '/parts/' + i]).s;
+    const text = m.enc === 'gz' ? await new Response(new Blob([Uint8Array.from(atob(s), c => c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).text() : s;
+    out.push({ id: m.id, at: m.at, kind: m.kind, label: m.label, deviceName: m.deviceName, words: m.words, hasDeck: m.hasDeck, deckFrom: m.deckFrom, html: JSON.parse(text).html, deck: JSON.parse(text).deck, title: JSON.parse(text).meta.title }); }
+  return out.sort((a, b) => a.at - b.at); }"""
 LOCAL_HTML = """id => new Promise(res => { const q = indexedDB.open('pulpit-binder'); q.onsuccess = () => { const g = q.result.transaction('sermons').objectStore('sermons').get(id); g.onsuccess = () => { res(g.result ? g.result.html : null); q.result.close(); }; }; })"""
 SEED = """async recs => { await new Promise(res => { const q = indexedDB.open('pulpit-binder', 2); q.onupgradeneeded = () => { q.result.createObjectStore('sermons', { keyPath: 'id' }); q.result.createObjectStore('kv', { keyPath: 'k' }); };
   q.onsuccess = () => { const tx = q.result.transaction('sermons', 'readwrite'); recs.forEach((r, i) => tx.objectStore('sermons').put({ updatedAt: Date.now() - i * 1000, deckVer: 0, slides: [], manual: {}, ai: null, ...r })); tx.oncomplete = () => { q.result.close(); res(); }; }; }); }"""
@@ -142,15 +150,12 @@ async def main():
         await other.evaluate("window.__fail = false; dispatchEvent(new Event('online'))")
         await until(other, lambda: is_state(other, 'synced'), 30)
         await other.wait_for_timeout(800)
-        titles = await other.evaluate(ACCOUNT_TITLES)
-        copy = [t for t in titles if t.startswith("Second generic sermon (other device")]
-        check("4. the other version is kept as its own sermon", len(copy), 1)
+        check("4. no second sermon is made", await other.evaluate(ACCOUNT_TITLES), ["First generic sermon", "Second generic sermon"])
         main_html = await other.evaluate(ACCOUNT_HTML, "two") or ""
-        check("4. the sermon keeps the version from the tab that was cut off", "Only in the second tab." in main_html, True)
-        ids = await other.evaluate("() => Object.keys(JSON.parse(localStorage.getItem('__db'))).filter(k => k.split('/').length === 4).map(k => k.split('/')[3])")
-        cid = [i for i in ids if i not in ("one", "two")]
-        copy_html = (await other.evaluate(ACCOUNT_HTML, cid[0]) or "") if cid else ""
-        check("4. the copy holds the first tab's words", "Only in the first tab." in copy_html and "Only in the second tab." not in copy_html, True)
+        check("4. the sermon keeps the wording from the tab that was cut off", "Only in the second tab." in main_html, True)
+        kept = [v for v in await other.evaluate(VERSIONS, "two") if v["kind"] == "conflict"]
+        check("4. the other wording is kept as one version of the sermon", len(kept), 1)
+        check("4. the version holds the first tab's words", bool(kept) and "Only in the first tab." in kept[0]["html"] and "Only in the second tab." not in kept[0]["html"], True)
         await other.screenshot(path=str(ROOT / "tests/out/syncsafe-both.png"))
 
         # 7. the second tab can write but not read the account's copy; the first tab's newer words must survive
@@ -166,8 +171,9 @@ async def main():
         check("7. while it can't check, the second tab writes nothing over them", await _has(other, "two", "First tab, steady line.", 1), True)
         await other.evaluate("window.__failget = false; dispatchEvent(new Event('online'))")
         await until(other, lambda: is_state(other, 'synced'), 30); await other.wait_for_timeout(800)
-        titles = await other.evaluate(ACCOUNT_TITLES)
-        check("7. then both versions are kept", len([t for t in titles if t.startswith("Second generic sermon (other device")]), 2)
+        check("7. then there are still only the two sermons", await other.evaluate(ACCOUNT_TITLES), ["First generic sermon", "Second generic sermon"])
+        kept = [v for v in await other.evaluate(VERSIONS, "two") if v["kind"] == "conflict"]
+        check("7. and the first tab's steady line is kept as a version", len(kept) == 2 and "First tab, steady line." in kept[-1]["html"], True)
         check("7. the sermon has the second tab's words", await _has(other, "two", "Second tab, shaky line.", 1), True)
         await other.close()
 

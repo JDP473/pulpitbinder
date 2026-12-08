@@ -25,10 +25,19 @@ Everything lives in `pulpit-binder.html`: CSS tokens and styles at the top, the 
   manual: { sec: slideIndex },   // pinned bindings
   ai,                   // Claude substance analysis
   suggestions, dismissed,
-  media: { link, file, preached } }
+  media: { link, file, preached },
+  syncedAt, syncedSig,  // the account's updatedAt this copy last matched, and its signature then
+  base }                // the details, study and materials as they were then, for merging
 ```
 
 Kept in IndexedDB (`pulpit-binder` / `sermons`) and synced to the account.
+
+## What counts as a change
+
+`sigOf(rec)` hashes a sermon in six units that belong together: `body` (manuscript, deck, pinned bindings), `meta`, `study`, `mat`, `media` and `ai`. Empty values and key order are ignored (`tidy`), so a default filled in on open is not a change.
+
+- `commitSave` compares the signature with the one from the last save (`lastSig`). If it is the same, the record is written on the device but `updatedAt` stays and nothing is pushed. This is what keeps a sermon from changing when it is only opened, on this device or another.
+- Showing a saved study passage again (`stStart(ref, true)`) and reading a recording's length do not save at all.
 
 ## Sync layout (Claude db capability)
 
@@ -42,13 +51,35 @@ Kept in IndexedDB (`pulpit-binder` / `sermons`) and synced to the account.
   - `flushPending()` writes every waiting timer (editor text, Markdown source, recording text, theme, the save itself, the push) before another sermon opens (`openRec`) and on `pagehide` or when the page is hidden.
   - Sermons waiting to go up sit in `outbox`. A push that fails moves to `failing` and is retried with backoff (2 s doubling to 60 s; 10 min for a full store), and at once on `online` or when the page is shown again. A full store or a revoked grant gets its own status text. The pill reads "Synced" only when nothing is queued, sending, or failing.
   - Each record carries `syncedAt`, the account's `updatedAt` it last matched; `unsent(r)` is true when it changed since. A copy with unsent changes is never replaced by a pull (on start, on opening from the library, or from `watchCurrent`).
-  - Before writing, `pushRecord` reads the account's record fresh; if that read fails, nothing is written and the push is retried. If another tab or device changed it since `syncedAt` (`tab` identifies the open page), `keepTheirs` saves that version as a separate sermon marked "other device" and this one keeps its place. Older copies without `syncedAt` are matched by time on the first snapshot.
+  - Before writing, `pushRecord` reads the account's record fresh; if that read fails, nothing is written and the push is retried. If another tab or device changed it since `syncedAt` (`tab` identifies the open page), `settle` compares the two copies unit by unit against the copy they both started from (`syncedSig`, and `base` for a key by key merge of the details, study and materials):
+    - the same on both, or changed only in the account: this device takes the account's copy and sends nothing;
+    - changed only here: it goes up as usual;
+    - changed in different units: each unit comes from the side that changed it;
+    - the same unit changed on both: this device's wording stays and the other copy is kept as a `conflict` version of the same sermon.
+    No second sermon is ever made. A sermon being typed in is left alone and the push is tried again. Older copies without `syncedAt` are matched by time on the first snapshot; one without `syncedSig` that differs from the account keeps its wording and the account's copy becomes a version.
   - Leftover chunks are deleted only after the sermon's own document points past them. A picture that won't upload leaves the text to go up anyway; `picsPending` on the record and its account document sends the slides again on the next push.
   - Each write is retried once after a short pause on `unavailable` or `resource_exhausted`. Listeners that end are opened again.
   - `store.put` waits for IndexedDB to confirm and says so (`localTrouble`) when the browser refuses.
+- `data/users/<userId>/<sermonId>/versions/<id>`: one version of the sermon (see below), with any overflow in `versions/<id>/parts/<k>`.
 - `data/users/<userId>/_prefs`: settings (default translation, favorites).
 - `data/users/<userId>/_dash`: the latest Claude read across all sermons.
 - Ids starting with `_` are not sermons and are skipped in the library.
+
+## Versions
+
+A version is the sermon as it stood at one moment: details, manuscript, bindings, study, materials, the preached transcript, and the deck by the ids of pictures already uploaded. It is one document, the JSON gzipped and base64 encoded in `z` (a manuscript fits well inside one 60,000 character chunk), with `at`, `kind`, `label`, `device`, `deviceName`, `words`, `vsig`, and `hasDeck` or `deckFrom`. The deck is stored once and later versions borrow it (`deckFrom`) until it changes.
+
+- The id is the time in base 36 plus a hash of the content (`vsig`: body, details without the live code, preached text, study notes). Two devices recording the same moment write the same document.
+- A version is only made when what the sermon says has changed. Opening a sermon writes nothing (`tests/browser/versions.py`, case 1).
+- Kinds:
+  - `auto`: `verBefore`, called by `pushRecord` before it replaces the account's copy, keeps that copy when it is not already a version and either the last version is ten minutes behind it, or a new sitting began (another tab or device, or a ten minute pause) at least a minute after the last version. The sermon document remembers its newest version in `ver`, so this needs no extra read in the usual case.
+  - `before`: the sermon just before an older version is restored.
+  - `conflict`: the other device's copy, from `settle`.
+  - `named`: "Save a version now", or a name given to any version.
+- `verThin` keeps everything from the last day, one a day for thirty days, one a week after that, thirty unnamed at most. Named versions stay, a conflict stays thirty days, and a version another borrows its deck from stays.
+- Without an account, the same rule runs in `commitSave` (`verLocalTick`) and versions are kept in `kv` as `ver-<sermon>-<id>`, text only. `verSendLocal` sends them up once the account is reachable.
+- Deleting a sermon deletes its versions (`verDeleteAll`).
+- The panel is `#ver-modal`, opened from the sermon menu: read, compare with now (`verDiffNodes`, paragraphs then words), name, restore, open as a new sermon, delete. The device's name for the list is kept in localStorage (`pb-device-name`).
 
 ## Manuscript building blocks
 

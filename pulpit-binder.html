@@ -529,6 +529,45 @@ li .st-more{display:inline;margin:0}
 .th-fig .slide{border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.18)}
 /* deleting sermons */
 .del-card{width:min(620px,100%)}
+.ver-card{width:min(980px,100%);gap:12px}
+.ver-head{display:flex;gap:6px 12px;align-items:baseline;flex-wrap:wrap}
+.ver-head .btn{align-self:center}
+.ver-body{display:grid;grid-template-columns:minmax(220px,300px) minmax(0,1fr);gap:12px;min-height:0}
+.ver-list{display:flex;flex-direction:column;gap:2px;height:min(56vh,520px);overflow:auto;border:1px solid var(--line);border-radius:8px;padding:4px}
+.ver-day{font-size:11.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);padding:10px 8px 4px}
+.ver-row{display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px;align-items:start;text-align:left;padding:8px;border:0;border-radius:6px;background:transparent;color:var(--ink);font:inherit;cursor:pointer}
+.ver-row:hover{background:var(--sunk)}
+.ver-row.on{background:var(--accent-soft)}
+.ver-row.named .ver-what b{color:var(--accent)}
+.ver-when{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums;padding-top:1px}
+.ver-what{display:flex;flex-direction:column;gap:1px;min-width:0}
+.ver-what b{font-weight:600;font-size:14px;overflow-wrap:anywhere}
+.ver-empty{margin:8px}
+.ver-view{display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0}
+.ver-bar{display:flex;gap:6px 12px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+.ver-bar-t{display:flex;flex-direction:column;gap:1px;min-width:0}
+.ver-doc{height:min(50vh,460px);overflow:auto;border:1px solid var(--line);border-radius:8px;padding:14px 18px;background:var(--bg);font-family:var(--f-read);font-size:16px;line-height:1.6;overflow-wrap:anywhere}
+.ver-doc p{margin:0 0 .8em}
+.ver-doc img{max-width:100%;height:auto}
+.ver-doc ins{background:color-mix(in srgb,#2e9d57 24%,transparent);text-decoration:none;border-radius:3px}
+.ver-doc del{background:color-mix(in srgb,var(--danger) 20%,transparent);color:var(--muted);border-radius:3px}
+.ver-doc .ver-chg{border-left:3px solid var(--accent);padding-left:10px}
+.ver-doc .ver-key{font-family:var(--f-ui)}
+.ver-acts .hint{flex:1 1 160px}
+#ver-name-row input,.ver-foot input{flex:1 1 180px;min-width:0;height:var(--ctl);padding:0 10px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--surface);color:var(--ink);font-size:15px}
+.ver-foot input{flex:0 1 220px}
+.ver-foot{border-top:1px solid var(--line);padding-top:10px}
+@media (max-width:720px){
+  .ver-body{grid-template-columns:minmax(0,1fr);flex:none}
+  .ver-list{height:auto;max-height:26vh}
+  .ver-doc{height:34vh}
+  .ver-acts .spacer{display:none}
+  .ver-acts .hint{flex:1 1 100%}
+  .ver-acts .hint:empty{display:none}
+  .ver-acts .btn{flex:1 1 40%;padding:0 8px}
+  .ver-foot .spacer{display:none}
+  .ver-foot input{flex:1 1 140px}
+}
 .del-tools{display:flex;gap:6px 12px;align-items:center;flex-wrap:wrap}
 .del-tools input[type=search]{flex:1 1 220px;min-width:0;height:var(--ctl);padding:0 10px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--surface);color:var(--ink);font-size:15px}
 .del-list{display:flex;flex-direction:column;gap:2px;max-height:min(52vh,460px);overflow:auto;border:1px solid var(--line);border-radius:8px;padding:4px}
@@ -1591,6 +1630,7 @@ body[data-view="dash"] #btn-del{display:flex}
           <div class="menu" id="sermon-menu" role="menu" aria-label="Sermon actions" hidden>
             <button class="menu-item" role="menuitem" id="btn-new" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6M9 14h6"/></svg><span>New blank sermon</span></button>
             <button class="menu-item" role="menuitem" id="btn-import" type="button" title="Bring in sermons from a folder or files"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 10v6M9 13l3 3 3-3"/></svg><span>Import sermons</span></button>
+            <button class="menu-item" role="menuitem" id="btn-versions" type="button" title="Earlier versions of this sermon: read, compare, and restore"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/></svg><span>Versions…</span></button>
             <button class="menu-item" role="menuitem" id="btn-blog" type="button" title="Post this sermon to your Ghost blog, tagged Sermon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg><span>Post to the blog</span></button>
             <div class="menu-sep" role="separator"></div>
             <button class="menu-item danger" role="menuitem" id="btn-del" type="button" title="Delete the sermon that is open now"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg><span>Delete this sermon</span></button>
@@ -2257,6 +2297,21 @@ body[data-view="dash"] #btn-del{display:flex}
     <div class="sc-pop-row"><span class="hint" id="del-msg" role="status" aria-live="polite"></span><div class="spacer"></div><button type="button" class="btn ghost" id="del-cancel">Cancel</button><button type="button" class="btn danger" id="del-go" disabled>Delete</button></div>
   </div>
 </div>
+<div class="modal" id="ver-modal" hidden role="dialog" aria-modal="true" aria-labelledby="ver-title">
+  <div class="modal-card ver-card">
+    <div class="ver-head"><h2 id="ver-title">Versions</h2><span class="hint" id="ver-sub"></span><div class="spacer"></div><button type="button" class="btn ghost" id="ver-close">Close</button></div>
+    <div class="ver-body">
+      <div class="ver-list" id="ver-list" role="listbox" aria-label="Versions of this sermon"></div>
+      <div class="ver-view">
+        <div class="ver-bar"><div class="ver-bar-t"><b id="ver-name"></b><span class="hint" id="ver-meta"></span></div><label class="fav" for="ver-diff" id="ver-diff-l"><input type="checkbox" id="ver-diff"> <span>Show what changed since</span></label></div>
+        <div class="ver-doc" id="ver-doc" tabindex="0" aria-label="The version's manuscript"></div>
+      </div>
+    </div>
+    <form class="sc-pop-row" id="ver-name-row" hidden><label class="hint" for="ver-name-in">Name</label><input type="text" id="ver-name-in" maxlength="80" autocomplete="off"><button type="submit" class="btn primary" id="ver-name-save">Save</button><button type="button" class="btn ghost" id="ver-name-cancel">Cancel</button></form>
+    <div class="sc-pop-row ver-acts"><button type="button" class="btn" id="ver-keep">Save a version now</button><span class="hint" id="ver-msg" role="status" aria-live="polite"></span><div class="spacer"></div><button type="button" class="btn ghost" id="ver-del">Delete</button><button type="button" class="btn ghost" id="ver-rename">Name it</button><button type="button" class="btn ghost" id="ver-copy">Open as a new sermon</button><button type="button" class="btn primary" id="ver-restore">Restore this version</button></div>
+    <div class="sc-pop-row ver-foot"><span class="hint" id="ver-where"></span><div class="spacer"></div><label class="hint" for="ver-device">This device is called</label><input type="text" id="ver-device" maxlength="40" autocomplete="off"></div>
+  </div>
+</div>
 <div class="modal set-page" id="settings" hidden role="region" aria-labelledby="set-title">
   <form class="modal-card set-card" id="settings-form">
     <div class="set-head"><h2 id="set-title">Settings</h2><span class="hint">Shared by every sermon. Changes take effect when you press Save.</span></div>
@@ -2500,7 +2555,38 @@ let S = null;          // current record
 let sections = [];     // derived [{text, forced, cue, slide, how}]
 let library = [];
 let saveT = null;
-function commitSave() { saveT = null; S.updatedAt = Date.now(); store.put(S); touchLibrary(); queueCloud(); }
+/* What counts as a change. A sermon is compared in units that belong together: the manuscript with its slides, the
+   details, the study, the materials, the recording, and Claude's analysis. Empty values and key order never count, so
+   filling in a default, or opening the sermon on another device, is not a change. */
+const tidy = v => {
+  if (v == null || v === "" || v === false) return undefined;
+  if (typeof Blob !== "undefined" && v instanceof Blob) return "file";
+  if (Array.isArray(v)) { const a = v.map(x => { const t = tidy(x); return t === undefined ? null : t; }); return a.length ? a : undefined; }
+  if (typeof v === "object") { const o = {}; for (const k of Object.keys(v).sort()) { const t = tidy(v[k]); if (t !== undefined) o[k] = t; } return Object.keys(o).length ? o : undefined; }
+  return v;
+};
+const stableStr = v => { const t = tidy(v); return t === undefined ? "" : JSON.stringify(t); };
+const UNITS = ["body", "meta", "study", "mat", "media", "ai"];
+function sigOf(r) {
+  const md = r.media || {}, h = v => partHash(stableStr(v));
+  return {
+    body: h([partHash(r.html || ""), r.deckVer || 0, (r.slides || []).length, r.pptxName, r.pdfName, r.pdfNote, r.pdfAspect, r.aspect, r.slidesFromPdf, r.manual, (r.pdfPages || []).length, !!r.example]),
+    meta: h(r.meta), study: h(r.study), mat: h(r.mat),
+    media: h([md.link, md.file && [md.file.name, md.file.type, md.file.added], partHash(md.preached || "")]),
+    ai: h([r.ai, r.suggestions, r.dismissed])
+  };
+}
+const sigStr = r => JSON.stringify(sigOf(r));
+const lastSig = new WeakMap();   // each open sermon as it was last saved
+/* A save that changed nothing is still written on this device, but it is not a new version of the sermon: its time
+   stays as it was and nothing is sent to the account. */
+function commitSave() {
+  saveT = null;
+  const g = sigStr(S), same = lastSig.get(S) === g; lastSig.set(S, g);
+  if (same) { store.put(S); touchLibrary(); if (S.syncedAt == null) queueCloud(); return; }
+  verLocalTick();
+  S.updatedAt = Date.now(); store.put(S); touchLibrary(); queueCloud();
+}
 const save = () => { lastEditAt = Date.now(); clearTimeout(saveT); saveT = setTimeout(commitSave, 500); };
 
 /* ---------------- text tools ---------------- */
@@ -3793,6 +3879,7 @@ document.addEventListener("keydown", e => {
    Files it uploaded (slide pictures, recordings) stay in the page's file storage, since another copy of a sermon may use them. */
 async function removeSermon(id) {
   await store.del(id); dashCache.delete(id);
+  try { await verDeleteAll(id); } catch (e) { console.warn("versions", e); }   // its versions go with it
   const m = cloudMetas.get(id);
   if (!cdb || !userId || !m) return true;
   const base = sermonPath(id), q = Object.entries(m.chunks || {}).flatMap(([name, n]) => Array.from({ length: n }, (_, k) => `${base}/parts/${name}.${k}`));
@@ -3893,6 +3980,7 @@ $("#del-go").onclick = async () => {
 function openRec(r) {
   if (S && S !== r) flushPending();   // the sermon being left keeps its last few seconds of changes
   S = r; S.manual = S.manual || {}; S.meta = { ...blank().meta, ...S.meta }; S.meta.more = cleanMore(S.meta.more);
+  lastSig.set(S, sigStr(S)); verLocalOpen();
   undoStack = []; redoStack = []; clearTimeout(burstT); burstT = 0; burstKind = ""; updateHist();
   cur = 0; loadForm(); loadEditor(); S.transcript = plainFromHtml(S.html); rebuild(); renderEditStats(); renderMediaPanel(); renderBindings(); renderTags(); renderAnalysis(); if (view === "present") renderPresent(); if (view === "materials") renderMaterials(); if (view === "build" && buildSub === "slides") renderSlidesTab(); listenReset();
   if (mdOn) $("#md-src").value = mdDocument();
@@ -8466,7 +8554,7 @@ function renderMediaPanel() {
   if (md.file && md.file.blob) {
     const isV = /^video\//.test(md.file.type);
     const player = el(isV ? "video" : "audio", { controls: "", preload: "metadata", src: blobURL(md.file.blob), class: "rec-player" });
-    player.addEventListener("loadedmetadata", () => { if (isFinite(player.duration) && md.file.duration !== player.duration) { md.file.duration = player.duration; save(); if (view === "analysis") renderAnalysis(); } });
+    player.addEventListener("loadedmetadata", () => { if (isFinite(player.duration) && md.file.duration !== player.duration) { md.file.duration = player.duration; store.put(S); if (view === "analysis") renderAnalysis(); } });   // read from the file on this device; it goes up with the next real change
     fb.append(player, el("div", { class: "deck-row" }, el("div", { style: "min-width:0" }, el("div", { class: "deck-name", text: md.file.name }), el("div", { class: "hint", text: [md.file.blob instanceof Blob ? `${(md.file.blob.size / 1048576).toFixed(1)} MB` : "Synced", md.file.duration ? fmtClock(md.file.duration) : "", md.file.blob instanceof Blob && md.file.blob.size > 20 * 1048576 ? "stays on this device (over 20 MB)" : ""].filter(Boolean).join(" · ") })), el("button", { class: "btn ghost", text: "Remove", onclick: () => { md.file = null; save(); renderMediaPanel(); } })));
   }
   $("#rec-preached").value = md.preached || "";
@@ -8484,7 +8572,7 @@ $("#rec-drop").ondrop = e => { e.preventDefault(); $("#rec-drop").classList.remo
 $("#rec-input").onchange = e => { const f = e.target.files[0]; e.target.value = ""; if (f) attachRec(f); };
 function attachRec(f) {
   if (!/^(audio|video)\//.test(f.type)) { toast("Choose an audio or video file, such as .mp3, .m4a, or .mp4"); return; }
-  media().file = { name: f.name, type: f.type, blob: f, duration: null };
+  media().file = { name: f.name, type: f.type, blob: f, duration: null, added: Date.now() };   // added: a new file under the same name is still a change
   save(); renderMediaPanel(); toast(f.size > 20 * 1048576 ? "Attached. Files over 20 MB stay on this device; the link and transcript still sync." : "Recording attached");
 }
 function renderPreachedAnalysis() {
@@ -8584,14 +8672,17 @@ const partHash = str => keyOf(str) + ":" + str.length;
 const unsent = r => !!r && !r.example && (!!r.picsPending || r.syncedAt == null || (r.updatedAt || 0) > r.syncedAt);
 async function pushRecord(rec) {
   if (!cdb || !userId || rec.example || gone.has(rec.id)) return;
-  const base = sermonPath(rec.id), at = rec.updatedAt || Date.now();
+  const base = sermonPath(rec.id);
   // the account's copy is read fresh first, so a change made on another device is never written over; if it can't be
   // read, nothing is written and the push is tried again later
   const readLive = async () => { const ms = await dbWrite(() => cdb.doc(base).get()); return ms.exists ? ms.data() : null; };
-  let live = await readLive();
-  if (live && live.tab !== TAB && (rec.syncedAt != null ? live.updatedAt !== rec.syncedAt : live.updatedAt > at + 1000)) {
-    await keepTheirs(rec.id); live = await readLive();   // their version is now its own sermon; this one takes the place
+  const live = await readLive();
+  if (live && live.tab !== TAB && (rec.syncedAt != null ? live.updatedAt !== rec.syncedAt : live.updatedAt > (rec.updatedAt || 0) + 1000)) {
+    if (await settle(rec, live)) return;   // nothing of this device's was left to send
   }
+  const at = rec.updatedAt || Date.now(), sig = sigOf(rec), vsig = vsigOf(rec), kept = syncBase(rec);
+  // the copy about to be replaced is kept as a version first, when it is one worth keeping
+  const ver = await verBefore(rec, live, at, vsig);
   const prevMeta = live;
   // what the account holds now decides which parts need sending
   const chunks = { ...((prevMeta && prevMeta.chunks) || {}) };
@@ -8601,7 +8692,7 @@ async function pushRecord(rec) {
   const md = rec.media || {};
   let fileRef = null, fileLocal = false;
   if (md.file && md.file.blob) { fileRef = await up(md.file.blob); fileLocal = !fileRef; }
-  const core = JSON.stringify({ manual: rec.manual || {}, ai: rec.ai || null, suggestions: rec.suggestions || [], dismissed: rec.dismissed || [], study: rec.study || null, mat: rec.mat || null, media: { link: md.link || "", file: fileRef ? { name: md.file.name, type: md.file.type, duration: md.file.duration || null, blob: fileRef } : null } });
+  const core = JSON.stringify({ manual: rec.manual || {}, ai: rec.ai || null, suggestions: rec.suggestions || [], dismissed: rec.dismissed || [], study: rec.study || null, mat: rec.mat || null, media: { link: md.link || "", file: fileRef ? { name: md.file.name, type: md.file.type, duration: md.file.duration || null, added: md.file.added || null, blob: fileRef } : null } });
   const parts = [["core", core], ["html", rec.html || ""], ["preached", md.preached || ""]];
   const slideCount = (rec.slides || []).length, oldCount = prevMeta ? prevMeta.slideCount || 0 : 0, trims = [];
   if (!prevMeta || prevMeta.picsPending || (prevMeta.deckVer || 0) !== (rec.deckVer || 0) || oldCount !== slideCount) {
@@ -8620,42 +8711,416 @@ async function pushRecord(rec) {
     chunks[name] = n; hashes[name] = h;
   }
   await runPool(writes);
-  const meta = { id: rec.id, updatedAt: at, device: DEVICE, tab: TAB, title: rec.meta.title || "", when: rec.meta.when || "", meta: rec.meta, pptxName: rec.pptxName || "", pdfName: rec.pdfName || "", pdfNote: rec.pdfNote || "", pdfAspect: rec.pdfAspect || null, aspect: rec.aspect || null, slidesFromPdf: !!rec.slidesFromPdf, deckVer: rec.deckVer || 0, slideCount, chunks, hashes, fileLocal, picsPending: !!picsMissing, dash: (() => { try { return dashSummary(rec); } catch { return null; } })() };
+  const meta = { id: rec.id, updatedAt: at, device: DEVICE, tab: TAB, title: rec.meta.title || "", when: rec.meta.when || "", meta: rec.meta, pptxName: rec.pptxName || "", pdfName: rec.pdfName || "", pdfNote: rec.pdfNote || "", pdfAspect: rec.pdfAspect || null, aspect: rec.aspect || null, slidesFromPdf: !!rec.slidesFromPdf, deckVer: rec.deckVer || 0, slideCount, chunks, hashes, fileLocal, picsPending: !!picsMissing, deviceName: deviceName(), sig, vsig, ver: ver || null, dash: (() => { try { return dashSummary(rec); } catch { return null; } })() };
   await dbWrite(() => cdb.doc(base).set(meta));
   // leftover pieces go only after the sermon's own document points past them
   await runPool(trims.map(p => () => cdb.doc(p).delete().catch(() => {})));
   cloudMetas.set(rec.id, meta);
-  markSynced(rec, at, !!picsMissing);
+  markSynced(rec, at, !!picsMissing, sig, kept);
+  if (ver && ver.n > VER_MAX + 6) verThin(rec.id);
   if (picsMissing) { const e = new Error("pictures"); e.code = picsMissing.code === "quota_or_state" || picsMissing.code === "quota_exceeded" ? "quota_or_state" : "pictures"; throw e; }
 }
 /* What went up is recorded on each copy of that version, here and on this device; a newer version stays unsent. */
-function markSynced(rec, at, pics) {
-  const mark = r => { if ((r.updatedAt || 0) !== at) return false; r.syncedAt = at; r.picsPending = pics; };
+function markSynced(rec, at, pics, sig, kept) {
+  const mark = r => { if ((r.updatedAt || 0) !== at) return false; r.syncedAt = at; r.picsPending = pics; if (sig) { r.syncedSig = sig; r.base = kept; } };
   mark(rec); if (S && S !== rec && S.id === rec.id) mark(S);
   return store.patch(rec.id, mark);
 }
 /* One retry after a short pause for a passing hiccup, as the store asks. */
 const dbWrite = async fn => { try { return await fn(); } catch (e) { if (!e || !["unavailable", "resource_exhausted"].includes(e.code)) throw e; await new Promise(r => setTimeout(r, 800 + Math.random() * 1200)); return fn(); } };
-/* The same sermon changed here and on another device since they last matched: neither is lost. The other device's
-   version is saved as a separate sermon, and the one on this device keeps its place. */
-async function keepTheirs(id) {
-  const theirs = await pullRecord(id, true); if (!theirs) return;
-  const stamp = new Date(theirs.updatedAt || Date.now()).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-  const copy = { ...theirs, id: uid(), syncedAt: undefined, picsPending: false, meta: { ...theirs.meta, title: `${theirs.meta.title || "Untitled sermon"} (other device, ${stamp})` } };
-  await store.put(copy);
-  // kept on this device first; if it can't go up yet it waits with the other unsent sermons, and this one still goes ahead
-  try { await pushRecord(copy); } catch (e) { pushFailed(copy, e); }
-  toast(`"${theirs.meta.title || "Untitled sermon"}" was also changed on another device. Both versions are kept; the other one is in your library marked "other device".`);
-  refreshLibrary();
+/* The same sermon changed here and on another device since they last matched. The two are compared unit by unit against
+   the copy they both started from (syncedSig, and base for the details, study and materials):
+     - the same on both, or changed only in the account: this device takes the account's copy and sends nothing
+     - changed only here: it goes up as usual
+     - changed in different units: each unit comes from the side that changed it
+     - the same unit changed on both: this device's wording stays, and the other copy is kept as a version of this sermon
+   No second sermon is ever made. Returns true when nothing is left to send. */
+const DEEP = ["meta", "study", "mat"];
+const cloneJ = v => v == null ? null : JSON.parse(JSON.stringify(v));
+const syncBase = r => ({ meta: cloneJ(r.meta), study: cloneJ(r.study), mat: cloneJ(r.mat) });
+function merge3(b, m, t) {
+  const eq = (x, y) => stableStr(x) === stableStr(y), obj = x => !!x && typeof x === "object" && !Array.isArray(x);
+  if (eq(m, t) || eq(t, b)) return { v: m };
+  if (eq(m, b)) return { v: t };
+  if (obj(m) && obj(t)) {
+    const o = {}, bb = obj(b) ? b : {}; let clash = false;
+    for (const k of new Set([...Object.keys(m), ...Object.keys(t)])) { const r = merge3(bb[k], m[k], t[k]); if (r.v !== undefined) o[k] = r.v; clash = clash || !!r.clash; }
+    return { v: o, clash };
+  }
+  return { v: m, clash: true };
 }
-async function pullRecord(id, readOnly) {
+function takeUnit(rec, t, u) {
+  if (u === "body") for (const k of ["html", "transcript", "slides", "pdfPages", "deckVer", "pptxName", "pdfName", "pdfNote", "pdfAspect", "aspect", "slidesFromPdf", "manual"]) rec[k] = t[k];
+  else if (u === "media") rec.media = t.media;
+  else if (u === "ai") { rec.ai = t.ai; rec.suggestions = t.suggestions; rec.dismissed = t.dismissed; }
+  else rec[u] = t[u];
+}
+async function settle(rec, live) {
+  const theirs = await pullRecord(rec.id, true); if (!theirs) return false;
+  const at0 = rec.updatedAt || 0, onScreen = () => !!S && S.id === rec.id;
+  // a sermon being typed in is left alone; the push is tried again in a moment
+  const busy = () => onScreen() && (S !== rec || editsWaiting() || (rec.updatedAt || 0) !== at0);
+  const later = () => { const e = new Error("still being edited"); e.code = "unavailable"; return e; };
+  const show = r => { if (onScreen()) { const v = view, c = cur; openRec(r); cur = c; setView(v); } refreshLibrary(); };
+  const ms = sigOf(rec), ts = sigOf(theirs), bs = rec.syncedAt != null && rec.syncedSig ? rec.syncedSig : null;
+  if (!rec.picsPending && UNITS.every(u => ms[u] === ts[u])) {   // the same sermon on both; only the times differed
+    const kept = syncBase(theirs), m = r => { if ((r.updatedAt || 0) !== at0) return false; r.updatedAt = r.syncedAt = live.updatedAt; r.syncedSig = ts; r.base = kept; };
+    m(rec); if (onScreen() && S !== rec) m(S); await store.patch(rec.id, m); cloudMetas.set(rec.id, live); refreshLibrary(); return true;
+  }
+  const mine = bs ? UNITS.filter(u => ms[u] !== bs[u]) : UNITS.filter(u => ms[u] !== ts[u]);
+  const other = bs ? UNITS.filter(u => ts[u] !== bs[u]) : mine;
+  if (bs && !mine.length && !rec.picsPending) {   // nothing was really changed here: the account's copy is the sermon
+    if (busy()) throw later();
+    theirs.syncedSig = ts; theirs.base = syncBase(theirs); cloudMetas.set(rec.id, live);
+    await store.put(theirs); show(theirs); return true;
+  }
+  if (!other.length) return false;
+  let clash = !bs, took = false;
+  if (bs) {
+    if (busy()) throw later();
+    for (const u of other) {
+      if (!mine.includes(u)) { takeUnit(rec, theirs, u); took = true; }
+      else if (DEEP.includes(u) && rec.base) { const r = merge3(rec.base[u], rec[u], theirs[u]); rec[u] = r.v === undefined ? null : r.v; clash = clash || !!r.clash; took = true; }
+      else if (u !== "ai") clash = true;
+    }
+    if (took) { rec.updatedAt = Date.now(); store.put(rec); show(rec); }
+  }
+  if (clash) {
+    const who = live.deviceName || "another device", name = theirs.meta.title || "Untitled sermon";
+    try { await verWrite(rec.id, theirs, { kind: "conflict", at: theirs.updatedAt, device: live.device || "", deviceName: who, prev: live.ver }); toast(`"${name}" was also changed on ${who}. This device's wording is kept, and the other is saved under Versions in the sermon menu.`); }
+    catch (e) { console.warn("version", e); throw later(); }   // the other copy is never written over before it is kept
+  }
+  return false;
+}
+
+/* ---------------- versions ---------------- */
+/* A version is the sermon as it stood at one moment: details, manuscript, slide bindings, study, materials, the
+   preached transcript, and the deck (by the ids of pictures already uploaded, so no picture is stored twice). Each is
+   one document at data/users/<you>/<sermon>/versions/<id>, compressed, with any overflow in parts beneath it.
+   A version is only ever made from a change in what the sermon says:
+     auto      the account's copy, kept just before a save replaces it, at most every ten minutes of steady writing and
+               whenever a new sitting begins (another device or tab, or a pause)
+     before    the sermon as it was just before an older version was restored
+     conflict  the other device's copy, when the same part was changed on both
+     named     one the preacher asked for
+   The id comes from the time and the content, so two devices recording the same moment write the same document.
+   Opening a sermon writes nothing. Without an account, versions are kept on this device (kv "ver-…"), text only. */
+const VER_EVERY = 600000, VER_MAX = 30;
+const verPath = (sid, vid) => `${sermonPath(sid)}/versions/${vid}`;
+const deckSigOf = r => `${r.deckVer || 0}:${(r.slides || []).length}`;
+function vsigOf(r) {
+  const st = r.study || {}, m = { ...(r.meta || {}) }; delete m.live;
+  return partHash(stableStr([sigOf(r).body, m, partHash((r.media && r.media.preached) || ""), [st.ref, st.questions, st.notes, st.ioa]]));
+}
+function deviceName() {
+  try { const n = localStorage.getItem("pb-device-name"); if (n) return n; } catch {}
+  const ua = navigator.userAgent || "";
+  const os = /iPhone/.test(ua) ? "iPhone" : /iPad/.test(ua) ? "iPad" : /Android/.test(ua) ? "Android" : /Windows/.test(ua) ? "Windows" : /Mac OS X|Macintosh/.test(ua) ? "Mac" : /CrOS/.test(ua) ? "Chromebook" : /Linux/.test(ua) ? "Linux" : "";
+  const br = /Edg\//.test(ua) ? "Edge" : /Firefox\//.test(ua) ? "Firefox" : /Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : "";
+  return [os, br].filter(Boolean).join(", ") || "This device";
+}
+const b64 = u8 => { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+async function gz(str) {
+  try { const st = new Blob([str]).stream().pipeThrough(new CompressionStream("gzip")); return { enc: "gz", s: b64(new Uint8Array(await new Response(st).arrayBuffer())) }; }
+  catch { return { enc: "", s: str }; }
+}
+async function gunz(enc, s) {
+  if (enc !== "gz") return s;
+  const u8 = Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  return new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
+}
+const verPack = r => ({ meta: r.meta || {}, html: r.html || "", manual: r.manual || {}, study: r.study || null, mat: r.mat || null, preached: (r.media && r.media.preached) || "", link: (r.media && r.media.link) || "" });
+async function deckPack(r) {
+  return { slides: await deepUp(r.slides || []), pdfPages: await deepUp(r.pdfPages || null), deckVer: r.deckVer || 0, pptxName: r.pptxName || "", pdfName: r.pdfName || "", pdfNote: r.pdfNote || "", pdfAspect: r.pdfAspect || null, aspect: r.aspect || null, slidesFromPdf: !!r.slidesFromPdf };
+}
+const verCount = new Map(), verThinAt = new Map();
+async function verPutAccount(sid, doc, payload) {
+  const { enc, s } = await gz(payload), n = Math.max(1, Math.ceil(s.length / CHUNK)), p = verPath(sid, doc.id);
+  for (let k = 1; k < n; k++) await dbWrite(() => cdb.doc(`${p}/parts/${k}`).set({ s: s.slice(k * CHUNK, (k + 1) * CHUNK) }));
+  await dbWrite(() => cdb.doc(p).set({ ...doc, enc, n, z: s.slice(0, CHUNK) }));
+}
+/* Writes one version and returns what the sermon's own document remembers about its newest one. A version that is
+   already there is left as it is, except that naming it names it. */
+async function verWrite(sid, rec, o) {
+  const vsig = vsigOf(rec), at = o.at || rec.updatedAt || Date.now(), vid = at.toString(36) + "-" + Math.abs(parseInt(keyOf(vsig), 10) || 0).toString(36);
+  const prev = o.prev || null, dsig = o.dsig || deckSigOf(rec), acct = !!(cdb && userId) && !o.local;
+  const count = verCount.has(sid) ? verCount.get(sid) : (prev && prev.n) || 0; verCount.delete(sid);
+  if (acct) {
+    const had = await dbWrite(() => cdb.doc(verPath(sid, vid)).get());
+    if (had.exists) {
+      const d = had.data();
+      if (o.kind === "named") await dbWrite(() => cdb.doc(verPath(sid, vid)).set({ ...d, kind: "named", label: o.label || d.label || "" }));
+      return { id: vid, at, vsig, dsig, deck: d.hasDeck ? vid : d.deckFrom || null, n: count };
+    }
+  }
+  let deck = null, deckFrom = null;
+  if (acct) {
+    if (prev && prev.dsig === dsig && prev.deck) deckFrom = prev.deck;
+    else { const from = o.deckRec || (o.noDeck ? null : rec); if (from && ((from.slides || []).length || from.pdfPages)) deck = await deckPack(from).catch(() => null); }
+  }
+  const doc = { v: 1, id: vid, at, kind: o.kind, label: o.label || "", device: o.device != null ? o.device : DEVICE, deviceName: o.deviceName != null ? o.deviceName : deviceName(), title: (rec.meta && rec.meta.title) || "", words: words(plainFromHtml(rec.html || "")).length, vsig, dsig, deckFrom, hasDeck: !!deck, made: Date.now() };
+  const payload = JSON.stringify({ ...verPack(rec), deck });
+  if (acct) await verPutAccount(sid, doc, payload); else await kv.put({ k: `ver-${sid}-${vid}`, sid, doc, payload });
+  return { id: vid, at, vsig, dsig, deck: deck ? vid : deckFrom, n: count + 1 };
+}
+/* Called by a save, before it replaces the account's copy. Never holds a save back. */
+async function verBefore(rec, live, at, vsig) {
+  const ver = (live && live.ver) || null;
+  if (!live) return ver;
+  if (live.vsig && (live.vsig === vsig || (ver && ver.vsig === live.vsig))) return ver;
+  const gap = live.updatedAt - (ver ? ver.at : 0);
+  const due = gap >= VER_EVERY || ((live.tab !== TAB || at - live.updatedAt >= VER_EVERY) && gap >= 60000);
+  if (!due) return ver;
+  try {
+    // the slides are read from the account only when they differ from the ones on this device and from the last version's
+    const dsig = `${live.deckVer || 0}:${live.slideCount || 0}`, mine = deckSigOf(rec) === dsig, noDeck = mine || !!(ver && ver.dsig === dsig && ver.deck);
+    const head = await pullRecord(rec.id, true, noDeck); if (!head) return ver;
+    const hv = vsigOf(head); if (hv === vsig || (ver && ver.vsig === hv)) return ver;
+    return await verWrite(rec.id, head, { kind: "auto", at: live.updatedAt, device: live.device || "", deviceName: live.deviceName || "", prev: ver, dsig, noDeck, deckRec: mine ? rec : null });
+  } catch (e) { console.warn("version", e); return ver; }
+}
+async function verList(sid) {
+  const out = new Map();
+  for (const r of await kv.all(`ver-${sid}-`)) out.set(r.doc.id, { ...r.doc, local: true, payload: r.payload });
+  if (cdb && userId) { const snap = await cdb.collection(`${sermonPath(sid)}/versions`).orderBy("at", "desc").limit(300).get(); for (const d of snap.docs) out.set(d.id, d.data()); }
+  return [...out.values()].sort((a, b) => b.at - a.at);
+}
+async function verLoad(sid, v, all) {
+  let text = v.payload;
+  if (text == null) {
+    let s = v.z || "";
+    for (let k = 1; k < (v.n || 1); k++) { const d = await cdb.doc(`${verPath(sid, v.id)}/parts/${k}`).get(); s += (d.exists && d.data().s) || ""; }
+    text = await gunz(v.enc, s);
+  }
+  const p = JSON.parse(text);
+  if (!p.deck && v.deckFrom && all) { const h = all.find(x => x.id === v.deckFrom); if (h && h !== v) p.deck = (await verLoad(sid, h)).deck || null; }
+  return p;
+}
+async function verDel(sid, v) {
+  if (v.local) { await kv.del(`ver-${sid}-${v.id}`); return; }
+  for (let k = 1; k < (v.n || 1); k++) await cdb.doc(`${verPath(sid, v.id)}/parts/${k}`).delete().catch(() => {});
+  await dbWrite(() => cdb.doc(verPath(sid, v.id)).delete());
+}
+/* Older versions thin out: everything from the last day, then one a day for a month, then one a week, thirty at most.
+   Named ones stay, a recent conflict stays, and so does any version another one borrows its deck from. */
+async function verThin(sid) {
+  if (Date.now() - (verThinAt.get(sid) || 0) < 3600000) return; verThinAt.set(sid, Date.now());
+  try {
+    const all = await verList(sid), now = Date.now(), DAY = 86400000, keep = new Set(), seen = new Set(); let loose = 0;
+    for (const v of all) {
+      const age = now - v.at;
+      if (v.kind === "named" || (v.kind === "conflict" && age < 30 * DAY)) { keep.add(v.id); continue; }
+      const slot = age < DAY ? "n" + v.id : age < 30 * DAY ? "d" + Math.floor(v.at / DAY) : "w" + Math.floor(v.at / (7 * DAY));
+      if (seen.has(slot) || loose >= VER_MAX) continue;
+      seen.add(slot); keep.add(v.id); loose++;
+    }
+    for (const v of all) if (keep.has(v.id) && v.deckFrom) keep.add(v.deckFrom);
+    for (const v of all) if (!keep.has(v.id)) await verDel(sid, v).catch(() => {});
+    verCount.set(sid, all.filter(v => keep.has(v.id)).length);
+  } catch (e) { console.warn("versions thin", e); }
+}
+async function verDeleteAll(sid) {
+  for (const r of await kv.all(`ver-${sid}-`)) await kv.del(r.k);
+  if (!cdb || !userId) return;
+  const snap = await cdb.collection(`${sermonPath(sid)}/versions`).orderBy("at", "desc").limit(1000).get();
+  for (const d of snap.docs) await verDel(sid, d.data());
+}
+/* Without an account the same rule runs on this device: the sermon as it stood before a change is kept when the last
+   kept version is ten minutes behind it, or when writing picks up again after a pause. */
+let verSnap = null; const verHead = new Map();
+const snapRec = r => ({ id: r.id, updatedAt: r.updatedAt || 0, meta: cloneJ(r.meta), html: r.html || "", manual: cloneJ(r.manual), study: cloneJ(r.study), mat: cloneJ(r.mat), media: { preached: (r.media && r.media.preached) || "", link: (r.media && r.media.link) || "" },
+  deckVer: r.deckVer || 0, slides: new Array((r.slides || []).length), pptxName: r.pptxName, pdfName: r.pdfName, pdfNote: r.pdfNote, pdfAspect: r.pdfAspect, aspect: r.aspect, slidesFromPdf: r.slidesFromPdf });
+function verLocalOpen() {
+  verSnap = cdb || !S || S.example ? null : snapRec(S);
+  const sid = S && S.id; if (!verSnap || verHead.has(sid)) return;
+  kv.all(`ver-${sid}-`).then(rs => { if (verHead.has(sid)) return; const n = rs.map(r => r.doc).sort((a, b) => b.at - a.at)[0]; verHead.set(sid, n ? { at: n.at, vsig: n.vsig } : { at: 0, vsig: "" }); });
+}
+function verLocalTick() {
+  if (cdb || !S || S.example) { verSnap = null; return; }
+  const prev = verSnap && verSnap.id === S.id ? verSnap : null, now = Date.now(), sid = S.id;
+  verSnap = snapRec(S); verSnap.updatedAt = now;
+  if (!prev) return;
+  const pv = vsigOf(prev), head = verHead.get(sid) || { at: 0, vsig: "" };
+  if (pv === vsigOf(verSnap) || head.vsig === pv) return;
+  const gap = prev.updatedAt - head.at;
+  if (!(gap >= VER_EVERY || (now - prev.updatedAt >= VER_EVERY && gap >= 60000))) return;
+  verHead.set(sid, { at: prev.updatedAt, vsig: pv });
+  verWrite(sid, prev, { kind: "auto", at: prev.updatedAt, local: true }).then(() => { verThinAt.delete(sid); return verThin(sid); }).catch(e => console.warn("version", e));
+}
+/* Versions kept on this device before the account was reachable go up once it is. */
+async function verSendLocal() {
+  if (!cdb || !userId) return;
+  try {
+    for (const r of await kv.all("ver-")) {
+      if (!r.sid || !r.doc || !cloudMetas.has(r.sid)) continue;
+      const had = await cdb.doc(verPath(r.sid, r.doc.id)).get();
+      if (!had.exists) await verPutAccount(r.sid, r.doc, r.payload);
+      await kv.del(r.k);
+    }
+  } catch (e) { console.warn("versions", e); }
+}
+
+/* --- the Versions panel --- */
+let verAll = [], verSel = null, verShown = null, verBusy = false, verNaming = null;
+const verKindText = v => v.label || ({ auto: "Saved while writing", before: "Before a restore", conflict: `Changed on ${v.deviceName || "another device"} at the same time`, named: "Saved by name" }[v.kind] || "Saved");
+const verCurrent = () => ({ id: "", at: S.updatedAt || Date.now(), kind: "now", label: "Now", deviceName: "", words: words(plainFromHtml(S.html || "")).length, current: true });
+const verMsg = t => { $("#ver-msg").textContent = t || ""; };
+async function openVersions() {
+  if (!S || S.example) { toast("The example sermon keeps no versions. Start a sermon of your own first."); return; }
+  flushPending();
+  $("#ver-sub").textContent = S.meta.title || "Untitled sermon"; $("#ver-device").value = deviceName(); $("#ver-diff").checked = false;
+  $("#ver-where").textContent = cdb ? "Versions are kept in your account, so they are the same on every device." : "Versions are kept in this browser, text only. Open Pulpit Binder in Claude while signed in to keep them, slides too, in your account.";
+  verAll = []; verSel = null; verNaming = null; $("#ver-name-row").hidden = true; verMsg("Loading…"); renderVerList(); verShow();
+  $("#ver-modal").hidden = false;
+  const sid = S.id;
+  try { await pushing.catch(() => {}); const all = await verList(sid); if (!S || S.id !== sid) return; verAll = all; verMsg(""); if (all.length > VER_MAX + 6) verThin(sid); }
+  catch (e) { console.warn("versions", e); verMsg("Couldn't reach your account for the list just now."); }
+  renderVerList(); verShow();
+}
+const closeVersions = () => { if (!verBusy) $("#ver-modal").hidden = true; };
+function renderVerList() {
+  const box = $("#ver-list"); box.replaceChildren();
+  const rows = [verCurrent(), ...verAll]; let day = "";
+  rows.forEach((v, i) => {
+    const d = new Date(v.at), dk = v.current ? "" : d.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric", year: d.getFullYear() === new Date().getFullYear() ? undefined : "numeric" });
+    if (!v.current && dk !== day) { day = dk; box.append(el("div", { class: "ver-day", text: dk })); }
+    const older = rows[i + 1], delta = older ? v.words - older.words : 0, on = (verSel ? verSel.id : "") === v.id;
+    box.append(el("button", { type: "button", class: "ver-row" + (on ? " on" : "") + (v.kind === "named" ? " named" : ""), role: "option", "aria-selected": on ? "true" : "false", onclick: () => { verSel = v.current ? null : v; verNaming = null; $("#ver-name-row").hidden = true; renderVerList(); verShow(); } },
+      el("span", { class: "ver-when", text: v.current ? "Now" : d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) }),
+      el("span", { class: "ver-what" }, el("b", { text: v.current ? "The sermon as it is" : verKindText(v) }),
+        el("span", { class: "hint", text: [v.current ? "" : v.kind === "conflict" ? "" : v.deviceName, `${v.words.toLocaleString()} words`, older && delta ? `${delta > 0 ? "+" : "−"}${Math.abs(delta).toLocaleString()}` : ""].filter(Boolean).join(" · ") }))));
+  });
+  if (!verAll.length && !$("#ver-msg").textContent) box.append(el("p", { class: "hint ver-empty", text: "No earlier versions yet. One is kept each time you come back to a sermon and change it, and about every ten minutes while you write." }));
+}
+/* Paragraphs, then words inside a rewritten paragraph, by longest common run. */
+function lcsOps(a, b) {
+  const n = a.length, m = b.length;
+  if (n * m > 4000000) return [...a.map(x => ["del", x]), ...b.map(x => ["add", x])];
+  const w = m + 1, t = new Uint32Array((n + 1) * w);
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) t[i * w + j] = a[i] === b[j] ? t[(i + 1) * w + j + 1] + 1 : Math.max(t[(i + 1) * w + j], t[i * w + j + 1]);
+  const out = []; let i = 0, j = 0;
+  while (i < n && j < m) { if (a[i] === b[j]) { out.push(["same", a[i]]); i++; j++; } else if (t[(i + 1) * w + j] >= t[i * w + j + 1]) out.push(["del", a[i++]]); else out.push(["add", b[j++]]); }
+  while (i < n) out.push(["del", a[i++]]); while (j < m) out.push(["add", b[j++]]);
+  return out;
+}
+function verDiffNodes(oldText, newText) {
+  const paras = t => t.split(/\n{2,}/).map(x => x.trim()).filter(Boolean), ops = lcsOps(paras(oldText), paras(newText)), out = [];
+  for (let i = 0; i < ops.length; i++) {
+    const [k, x] = ops[i];
+    if (k === "same") { out.push(el("p", { text: x })); continue; }
+    let dels = [], adds = [];
+    while (i < ops.length && ops[i][0] !== "same") { (ops[i][0] === "del" ? dels : adds).push(ops[i][1]); i++; }
+    i--;
+    const pairs = Math.min(dels.length, adds.length);
+    for (let p = 0; p < pairs; p++) {
+      const node = el("p", { class: "ver-chg" }), toks = s => s.split(/(\s+)/);
+      for (const [wk, wx] of lcsOps(toks(dels[p]), toks(adds[p]))) node.append(wk === "same" ? document.createTextNode(wx) : el(wk === "del" ? "del" : "ins", { text: wx }));
+      out.push(node);
+    }
+    for (const d of dels.slice(pairs)) out.push(el("p", { class: "ver-chg" }, el("del", { text: d })));
+    for (const a of adds.slice(pairs)) out.push(el("p", { class: "ver-chg" }, el("ins", { text: a })));
+  }
+  return out;
+}
+async function verShow() {
+  const v = verSel, doc = $("#ver-doc"), token = (verShown = {});
+  for (const id of ["ver-restore", "ver-copy", "ver-rename", "ver-del"]) $("#" + id).disabled = !v;
+  $("#ver-diff").disabled = !v; $("#ver-diff-l").hidden = !v;
+  $("#ver-name").textContent = v ? `${new Date(v.at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })} · ${verKindText(v)}` : "The sermon as it is now";
+  if (!v) { $("#ver-meta").textContent = "Choose a version on the left to read it."; doc.innerHTML = sanitize(S.html || ""); doc.classList.remove("diff"); return; }
+  $("#ver-meta").textContent = "";
+  try {
+    const p = await verLoad(S.id, v, verAll); if (verShown !== token) return;
+    const bits = [p.meta && p.meta.title && p.meta.title !== (S.meta.title || "") ? `Title then: ${p.meta.title}` : "", p.meta && p.meta.text && p.meta.text !== (S.meta.text || "") ? `Text then: ${p.meta.text}` : "", p.deck ? `${(p.deck.slides || []).length} slide${(p.deck.slides || []).length === 1 ? "" : "s"}` : cdb && !v.local ? "" : "slides not kept"];
+    $("#ver-meta").textContent = bits.filter(Boolean).join(" · ");
+    const diff = $("#ver-diff").checked; doc.classList.toggle("diff", diff);
+    if (diff) { const nodes = verDiffNodes(plainFromHtml(p.html || ""), plainFromHtml(S.html || "")); doc.replaceChildren(el("p", { class: "hint ver-key" }, el("ins", { text: "added since" }), document.createTextNode(" "), el("del", { text: "removed since" })), ...nodes); if (!doc.querySelector("ins:not(.ver-key ins),del:not(.ver-key del)")) doc.prepend(el("p", { class: "hint", text: "The manuscript reads the same as it does now. The details, study or slides may differ." })); }
+    else doc.innerHTML = sanitize(p.html || "") || "<p class=\"hint\">This version's manuscript was empty.</p>";
+    doc.scrollTop = 0;
+  } catch (e) { console.warn("version", e); if (verShown === token) doc.replaceChildren(el("p", { class: "hint", text: "This version couldn't be opened just now. Try again in a moment." })); }
+}
+function verDeckInto(r, d) {
+  r.slides = d.slides || []; r.pdfPages = d.pdfPages || null; r.pptxName = d.pptxName || ""; r.pdfName = d.pdfName || ""; r.pdfNote = d.pdfNote || ""; r.pdfAspect = d.pdfAspect || null; r.aspect = d.aspect || null; r.slidesFromPdf = !!d.slidesFromPdf;
+}
+async function verRestore(asCopy) {
+  const v = verSel; if (!v || verBusy) return;
+  verBusy = true; verMsg(asCopy ? "Making a new sermon…" : "Restoring…");
+  try {
+    const sid = S.id, p = await verLoad(sid, v, verAll);
+    if (asCopy) {
+      const r = { ...blank(), meta: { ...blank().meta, ...p.meta, title: `${(p.meta && p.meta.title) || "Untitled sermon"} (from ${new Date(v.at).toLocaleDateString([], { month: "short", day: "numeric" })})` }, html: p.html || "", manual: p.manual || {}, study: p.study || null, mat: p.mat || null, media: { link: p.link || "", file: null, preached: p.preached || "" } };
+      delete r.meta.live; delete r.meta.blog; if (p.deck) { verDeckInto(r, p.deck); r.deckVer = Date.now(); }
+      r.transcript = plainFromHtml(r.html); await store.put(r);
+      verBusy = false; $("#ver-modal").hidden = true; const vw = view; openRec(r); setView(vw); await refreshLibrary(); queueCloud(r); toast("Opened as a new sermon. The one you were in is unchanged.");
+      return;
+    }
+    flushPending(); await pushing.catch(() => {});
+    if (!S || S.id !== sid) return;
+    const cm = cloudMetas.get(sid);
+    await verWrite(sid, S, { kind: "before", at: S.updatedAt, prev: cm && cm.ver, local: !cdb });   // what is about to be replaced is kept first
+    const live = S.meta.live, blog = S.meta.blog;
+    S.meta = { ...blank().meta, ...p.meta }; if (live) S.meta.live = live; else delete S.meta.live; if (blog) S.meta.blog = blog;
+    S.html = p.html || ""; S.manual = p.manual || {}; S.study = p.study || null; S.mat = p.mat || null; media().preached = p.preached || ""; media().link = p.link || "";
+    if (p.deck && (p.deck.deckVer !== (S.deckVer || 0) || (p.deck.slides || []).length !== (S.slides || []).length)) { verDeckInto(S, p.deck); S.deckVer = Date.now(); cacheDeck = null; }
+    S.updatedAt = Date.now(); verSnap = null;
+    const vw = view, c = cur; openRec(S); cur = c; setView(vw); await store.put(S); touchLibrary(); queueCloud();
+    verBusy = false; $("#ver-modal").hidden = true; toast("Restored. The sermon as it was a moment ago is kept under Versions.");
+  } catch (e) { console.warn("restore", e); verMsg("That couldn't be done just now. Nothing was changed."); }
+  finally { verBusy = false; }
+}
+function verAskName(forNow) {
+  verNaming = forNow ? "now" : verSel; if (!verNaming) return;
+  $("#ver-name-row").hidden = false; const i = $("#ver-name-in"); i.value = forNow ? "" : (verSel.kind === "named" && verSel.label) || ""; i.placeholder = forNow ? "As preached on Sunday morning" : "A name for this version"; i.focus();
+}
+async function verSaveName() {
+  if (verBusy || !verNaming) return;
+  const label = $("#ver-name-in").value.trim().slice(0, 80), sid = S.id; verBusy = true; verMsg("Saving…");
+  try {
+    if (verNaming === "now") {
+      flushPending(); await pushing.catch(() => {});
+      const cm = cloudMetas.get(sid);
+      await verWrite(sid, S, { kind: "named", label: label || "Saved by name", at: S.updatedAt, prev: cm && cm.ver, local: !cdb });
+    } else {
+      const v = verNaming, next = { kind: label ? "named" : v.kind === "named" ? "auto" : v.kind, label };
+      if (v.local) { const r = (await kv.all(`ver-${sid}-${v.id}`))[0]; if (r) await kv.put({ ...r, doc: { ...r.doc, ...next } }); }
+      else { const d = await cdb.doc(verPath(sid, v.id)).get(); if (d.exists) await dbWrite(() => cdb.doc(verPath(sid, v.id)).set({ ...d.data(), ...next })); }
+    }
+    const keep = verNaming === "now" ? null : verNaming.id;
+    verAll = await verList(sid); verSel = keep ? verAll.find(x => x.id === keep) || null : null; verNaming = null; $("#ver-name-row").hidden = true; verMsg("Saved.");
+  } catch (e) { console.warn("version", e); verMsg("That couldn't be saved just now."); }
+  verBusy = false; renderVerList(); verShow();
+}
+let verDelArm = 0;
+async function verDelete() {
+  const v = verSel; if (!v || verBusy) return;
+  if (Date.now() - verDelArm > 4000) { verDelArm = Date.now(); verMsg("Press Delete again to remove this version for good."); return; }
+  verDelArm = 0;
+  if (verAll.some(x => x.deckFrom === v.id)) { verMsg("Later versions use this one's slides, so it stays for now."); return; }
+  verBusy = true;
+  try { await verDel(S.id, v); verAll = verAll.filter(x => x !== v); verSel = null; verMsg("Version deleted."); } catch (e) { console.warn("version", e); verMsg("That couldn't be deleted just now."); }
+  verBusy = false; renderVerList(); verShow();
+}
+$("#btn-versions").onclick = openVersions;
+$("#ver-close").onclick = closeVersions;
+$("#ver-modal").addEventListener("click", e => { if (e.target.id === "ver-modal") closeVersions(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#ver-modal").hidden) closeVersions(); });
+$("#ver-diff").onchange = verShow;
+$("#ver-restore").onclick = () => verRestore(false);
+$("#ver-copy").onclick = () => verRestore(true);
+$("#ver-rename").onclick = () => verAskName(false);
+$("#ver-keep").onclick = () => verAskName(true);
+$("#ver-name-row").addEventListener("submit", e => { e.preventDefault(); verSaveName(); });
+$("#ver-name-cancel").onclick = () => { verNaming = null; $("#ver-name-row").hidden = true; };
+$("#ver-del").onclick = verDelete;
+$("#ver-device").onchange = () => { try { const n = $("#ver-device").value.trim().slice(0, 40); if (n) localStorage.setItem("pb-device-name", n); else localStorage.removeItem("pb-device-name"); $("#ver-device").value = deviceName(); } catch {} };
+async function pullRecord(id, readOnly, noDeck) {
   const base = sermonPath(id);
   const ms = await cdb.doc(base).get(); if (!ms.exists) return null;
   const m = ms.data();
   const part = async name => { const n = (m.chunks || {})[name] || 0; if (!n) return ""; const docs = await Promise.all(Array.from({ length: n }, (_, k) => cdb.doc(`${base}/parts/${name}.${k}`).get())); return docs.map(d => (d.exists ? d.data().s : "") || "").join(""); };
   const parseJ = (t, d) => { try { return t ? JSON.parse(t) : d; } catch { return d; } };
-  const [coreT, html, preached, pdfT] = await Promise.all([part("core"), part("html"), part("preached"), part("pdf")]);
-  const slidesT = await Promise.all(Array.from({ length: m.slideCount || 0 }, (_, i) => part("s" + i)));
+  const [coreT, html, preached, pdfT] = await Promise.all([part("core"), part("html"), part("preached"), noDeck ? "" : part("pdf")]);
+  const slidesT = await Promise.all(Array.from({ length: m.slideCount || 0 }, (_, i) => noDeck ? "" : part("s" + i)));   // without the deck, the slides are only counted
   const core = parseJ(coreT, {});
   const local = (await store.all()).find(r => r.id === id);
   const rec = {
@@ -8666,6 +9131,7 @@ async function pullRecord(id, readOnly) {
   };
   rec.transcript = plainFromHtml(rec.html);
   if (readOnly) return rec;
+  rec.syncedSig = sigOf(rec); rec.base = syncBase(rec);
   cloudMetas.set(id, m);
   await store.put(rec);
   return rec;
@@ -8786,6 +9252,7 @@ function watchLibrary() {
       // anything only on this device, or changed here since it last matched, goes up
       for (const l of locals) { const r = S && l.id === S.id ? S : l; if (unsent(r)) outbox.set(r.id, r); }
       if (outbox.size) { setSync("saving"); flushCloud(); } else if (!failing.size) setSync("synced");
+      verSnap = null; pushing.then(verSendLocal, verSendLocal);
       watchCurrent();
     }
     refreshLibrary();
@@ -10016,7 +10483,7 @@ async function stLoadTexts(fresh) {
   }));
   stBusySet("text", false); $("#st-status").textContent = "";
   if (sd !== mine) return;
-  if (!st.base || !mine.units[st.base]) { st.base = mine.units[settings.defVer] ? settings.defVer : Object.keys(mine.units)[0] || ""; save(); }
+  if (!st.base || !mine.units[st.base]) { st.base = mine.units[settings.defVer] ? settings.defVer : Object.keys(mine.units)[0] || ""; if (!mine.quiet) save(); }
   await stLoadKept(mine); if (sd === mine) stRenderAll();
 }
 /* whatever was fetched or asked before for this passage comes back without a new request */
@@ -10027,9 +10494,10 @@ async function stLoadKept(mine) {
     ...vs.slice(0, ST_XR_VERSES).map(async x => { const v = await stPeek(stKey("xr", stVRef(x, ref))); if (v != null && sd === mine) mine.xr[x.key] = v; })
   ]);
 }
-async function stStart(ref) {
+/* quiet: the passage is only being shown again (the sermon was opened, or the tab came into view), so nothing is saved */
+async function stStart(ref, quiet) {
   const st = study(); st.ref = ref; if (!st.vers.length) st.vers = settings.favs.slice(0, 4); if (!st.base || !st.vers.includes(st.base)) st.base = st.vers.includes(settings.defVer) ? settings.defVer : st.vers[0];
-  sd = sdNew(ref); stXrOpen = null; stXrSection = ""; stSefVerse = ""; stViz = ""; save();
+  sd = sdNew(ref); sd.quiet = !!quiet; stXrOpen = null; stXrSection = ""; stSefVerse = ""; stViz = ""; if (!quiet) save();
   $("#st-ref").value = ref; stRenderVers(); stShowPanels(true); stRenderAll(); $("#st-use").hidden = ref === S.meta.text;
   await stLoadTexts(false);
 }
@@ -10050,7 +10518,7 @@ function renderStudy() {
   stRenderVers(); stRenderNotes();
   $("#st-ref").value = st.ref || $("#st-ref").value || ""; if (!st.ref && S.meta.text && !$("#st-ref").value) $("#st-ref").value = S.meta.text;
   $("#st-use").hidden = !st.ref || st.ref === S.meta.text; $("#st-actions").hidden = !(sd && Object.keys(sd.units).length);
-  if (st.ref && (!sd || sd.ref !== st.ref)) { stStart(st.ref); return; }
+  if (st.ref && (!sd || sd.ref !== st.ref)) { stStart(st.ref, true); return; }
   stShowPanels(!!st.ref); if (sd) stRenderAll(); else stRenderQuestions();
 }
 $("#btn-theme").addEventListener("click", () => setTimeout(() => { if (view === "study" && stViz === "map") stRenderViz(); }, 0));

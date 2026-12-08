@@ -84,8 +84,10 @@ async def main():
             await page.click("#editor p >> nth=3"); await page.keyboard.press("End"); await page.keyboard.type(" amen")
             t = await until_synced(page, started=True)
             c = await page.evaluate(COUNTS); print(f"{label}: typed a word, synced after {t:.1f}s  sets, deletes, gets, uploads = {c}")
-            # one read: the account's record is checked first, so a change made on another device is never written over
-            check(f"{label}: only the text and the sermon's record are written", c, [2, 0, 1, 0])
+            # the account's record is read first, so a change made on another device is never written over. The first
+            # change of a new sitting also keeps the wording it replaces as a version: one more write, and the text is
+            # read back for it (the 30 slides are not, since the deck on this device is the same)
+            check(f"{label}: only the text, the version of what it replaces, and the sermon's record are written", [c[0], c[1], c[2] <= 6, c[3]], [3, 0, True, 0])
             check(f"{label}: under 3 seconds", t < 3, True)
             await page.evaluate(RESET)
             await page.click("#editor p >> nth=5"); await page.keyboard.press("End"); await page.keyboard.type(" again")
