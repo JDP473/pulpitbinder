@@ -14,6 +14,10 @@ def check(name, got, want):
 INIT = r"""
 const smp = async () => ({text:''});
 smp.json = async (p) => { await new Promise(r => setTimeout(r, 60));
+  if (p.includes("sermon-notes page") && window.__big) { window.__asked = p; const outline = [];
+    ["God's word is a [[lamp]], not a floodlight", "A lamp only helps if you [[carry]] it", "The lamp is for the [[dark]]", "The light asks for a [[step]]", "The step is taken in [[faith]]", "So walk in the light [[this week]]"].forEach((t, i) => { outline.push({ level: 1, text: t });
+      ["It lights the [[next]] step, not the whole road", "Abraham went out not [[knowing]] where", "Hearing without doing [[deceives]] us", "Open it each [[morning]] before the day begins"].forEach((u, j) => outline.push({ level: 2, keep: [1, 2, 3, 3][j], text: `${u} (${i + 1}.${j + 1})` })); });
+    return { bigIdea: "God's word gives enough light for the next faithful step.", outline, questions: ["What is the next faithful step this light shows you?", "Where will you open your Bible this week?", "Who walks beside you in the dark?", "What have you been waiting to see before you obey?", "Whom will you tell what you read?"] }; }
   if (p.includes("sermon-notes page")) return { bigIdea: "God's word gives enough light for the next faithful step.", outline: [{level:1,text:"God's word is a [[lamp]], not a floodlight"},{level:2,text:"It lights the [[next]] step"},{level:1,text:"A lamp only helps if you [[carry]] it"},{level:1,text:"The lamp is for the [[dark]]"},{level:1,text:"So take the [[next]] faithful step this week"}], questions: ["What is the next faithful step this light shows you?","Where will you open your Bible this week?"] };
   if (p.includes("three short social media posts")) return { captions: [{label:"Warm and simple",text:"You are invited to worship with us this Sunday."},{label:"Short",text:"Join us Sunday."},{label:"About the message",text:"This week we look at Psalm 119."}] };
   if (p.includes("most worth sharing")) return { quotes: [{text:"God rarely shows us the whole road. He gives us enough light for the next faithful step.",why:"x"},{text:"This sentence is not anywhere in the manuscript.",why:"x"}] };
@@ -118,6 +122,38 @@ async def main():
         await page.click("#btn-pptx-go"); await page.wait_for_timeout(500)
         check("the pointer left in Build opens Materials at the panel", await page.evaluate("(() => { const r = document.querySelector('#mat-pptx').getBoundingClientRect(); return !document.querySelector('#view-materials').hidden && r.top < innerHeight && r.bottom > 0; })()"), True)
         check("no errors on desktop", errs, [])
+        await ctx.close()
+        ctx, page, errs = await open_page(b, viewport={"width": 1300, "height": 950}, color_scheme="light")
+        await page.click("#tab-materials"); await page.wait_for_timeout(700)
+        # a long draft from Claude is fitted to the page: as much as there is room for, the main points always
+        lines = lambda t: [x for x in t.split("\n") if x.strip()]
+        async def draft(size):
+            await page.select_option("#mb-size", size); await page.wait_for_timeout(300)
+            await page.evaluate("window.__big = true"); await page.click("#mb-ai"); await page.wait_for_timeout(1500)
+            return lines(await page.input_value("#mb-outline")), lines(await page.input_value("#mb-q")), await page.text_content("#mb-status")
+        fo, fq, fs = await draft("full"); await page.wait_for_timeout(500); await pic(page, "#mb-canvas", "mat_bulletin_filled_full.png")
+        check("the request names the page and asks for a full one", "a full sheet, 8.5 by 11 inches" in await page.evaluate("window.__asked") and "should be filled" in await page.evaluate("window.__asked"), True)
+        check("full page: every main point is kept", len([x for x in fo if not x.startswith("  - ")]), 6)
+        import re
+        kept = lambda o: sorted(int(x) for x in re.findall(r"\(\d\.(\d)\)", "\n".join(o)))
+        check("full page: filled, and the status says what was left out", (len(fo) >= 7, len(fq) >= 2, fs.startswith("Fitted to the full page: 6 main points"), "left out for room" in fs), (True, True, True, True))
+        check("full page: what is cut is the least needed first", all(k == 1 for k in kept(fo)) or kept(fo).count(1) == 6, True)
+        per = [len(re.findall(r"\(%d\.\d\)" % i, "\n".join(fo))) for i in range(1, 7)]
+        check("full page: the sub-points kept are spread across the main points", max(per) - min(per) <= 1, True)
+        # blank paper under the last printed line, above the foot: no more than the room kept for notes plus one more item
+        gap = await page.evaluate("""() => { const c = document.querySelector('#mb-canvas'), x = c.getContext('2d'), d = x.getImageData(0, 0, c.width, c.height).data, dark = [];
+          for (let y = 0; y < c.height; y++) { let n = 0; for (let px = 0; px < c.width; px += 3) { const i = (y * c.width + px) * 4; if (d[i] + d[i+1] + d[i+2] < 300) n++; } if (n > 3) dark.push(y); }
+          const body = dark.filter(y => y < c.height * 0.86); return (c.height * 0.86 - body[body.length - 1]) / 200; }""")
+        print("   blank inches of text room left on the full page:", round(gap, 2))
+        print("   full page:", fs, "| sub-points per main point:", per)
+        ho, hq, hs = await draft("half"); await page.wait_for_timeout(500); await pic(page, "#mb-canvas", "mat_bulletin_filled_half.png")
+        check("half page: the request names the half sheet", "a half sheet, 5.5 by 8.5 inches" in await page.evaluate("window.__asked"), True)
+        check("half page: every main point is kept, with fewer sub-points", (len([x for x in ho if not x.startswith("  - ")]), len(ho) < len(fo), "left out for room" in hs), (6, True, True))
+        await page.select_option("#mb-size", "full"); await page.wait_for_timeout(900)
+        check("changing the page size fits the same draft again", lines(await page.input_value("#mb-outline")) == fo, True)
+        await page.fill("#mb-outline", "My own [[outline]]\nSecond [[point]]"); await page.select_option("#mb-size", "half"); await page.wait_for_timeout(700)
+        check("an outline he has edited is left alone", lines(await page.input_value("#mb-outline")), ["My own [[outline]]", "Second [[point]]"])
+        check("no errors while fitting", errs, [])
         await ctx.close()
         # phone, light and dark
         for scheme in ["light", "dark"]:

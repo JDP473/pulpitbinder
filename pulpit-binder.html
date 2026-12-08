@@ -10785,7 +10785,8 @@ async function drawBulletin(canvas, opt = {}) {
   const DPI = 200, W = Math.round((half ? 5.5 : 8.5) * DPI), H = Math.round((half ? 8.5 : 11) * DPI);
   canvas.width = W; canvas.height = H; const ctx = canvas.getContext("2d");
   const pal = { bg: "#ffffff", ink: "#1b1f27", sub: "#5a6270", accent: stMix(br.color, "#000000", 0.85), line: "#c9ccd3" };
-  const items = parseOutline(m.outline), qs = matLines(m.questions), answers = !!m.answers;
+  // opt.measure: nothing is drawn; says how much of the handout (blanks shown, at full type size) opt.outline and opt.questions would take
+  const items = parseOutline(opt.outline != null ? opt.outline : m.outline), qs = matLines(opt.questions != null ? opt.questions : m.questions), answers = opt.measure ? false : !!m.answers;
   const meta = [S.meta.text, S.meta.when ? new Date(S.meta.when).toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" }) : "", S.meta.speaker].filter(Boolean).join("  ·  ");
   const footTxt = [br.times, [br.address, br.web].filter(Boolean).join("  ·  "), br.tagline].filter(Boolean);
   const lay = (s, dry) => {
@@ -10828,6 +10829,7 @@ async function drawBulletin(canvas, opt = {}) {
     return { y, M, cw, pt };
   };
   const footH = footTxt.length ? (0.3 + 0.17 * footTxt.length) * DPI : 0.3 * DPI, notesMin = 1.1 * DPI;
+  if (opt.measure) { const L0 = lay(1, true); return { used: L0.y, room: H - footH - notesMin - L0.M }; }
   let s = 1, L; for (; s >= 0.6; s -= 0.04) { L = lay(s, true); if (L.y <= H - footH - notesMin - L.M) break; }
   ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, H); L = lay(Math.max(0.6, s), false);
   const { M, cw, pt } = L; let y = L.y + pt(8);
@@ -10965,26 +10967,51 @@ async function matAsk(prompt, id, status, busy) {
 }
 async function matDraftBulletin() {
   if (words(S.transcript).length < 60) { toast("Add more of the manuscript first"); return; }
-  const m = matM(), heads = [...ed.children].filter(levelOf).map(h => `H${levelOf(h)}: ${blockText(h)}`);
+  const m = matM(), half = m.size === "half", heads = [...ed.children].filter(levelOf).map(h => `H${levelOf(h)}: ${blockText(h)}`);
   const v = await matAsk(`You are helping a preacher in the churches of Christ prepare the sermon-notes page that is printed on the back of the Sunday bulletin. Listeners follow along and fill in blanks. Use his own wording and doctrine; do not add ideas that are not in the sermon.
 
 ${matDraftContext()}
 ${heads.length ? "His headings:\n" + heads.join("\n") + "\n" : ""}
-Return ONLY JSON: {"bigIdea": one plain sentence, "outline": [{"level": 1 or 2, "text": "the point in his words, with the one or two key words a listener would write in written like [[this]]"}], "questions": [2 or 3 short questions for the week, addressed to "you"]}
-Rules: 3 to 5 main points (level 1), each under 16 words; sub-points (level 2) only where a main point has clear parts, at most 2 under each; every blank is a single important word or a two-word phrase taken from the point itself; no emojis.
+The page is ${half ? "a half sheet, 5.5 by 8.5 inches" : "a full sheet, 8.5 by 11 inches"}, and it should be filled: a listener should have something to follow and write for the whole sermon, with little blank paper left over. Give more than may fit, ranked, and the page will keep as much as it has room for.
+
+Return ONLY JSON: {"bigIdea": one plain sentence, "outline": [{"level": 1 or 2, "keep": 1, 2 or 3, "text": "the point in his words, with the one or two key words a listener would write in written like [[this]]"}], "questions": [${half ? 4 : 5} short questions for the week, addressed to "you", the most useful first]}
+Rules: ${half ? "3 to 5" : "4 to 6"} main points (level 1), each under 16 words, following the order of the sermon; under each main point, ${half ? "1 or 2" : "2 or 3"} sub-points (level 2), each under 14 words, drawn from what he actually says there (its parts, its Scripture, its application); for every sub-point, "keep" says how much the page needs it: 1 the page would be poorer without it, 2 good to have, 3 only if there is room; every blank is a single important word or a two-word phrase taken from the point itself; no emojis.
 
 Manuscript:
 """
 ${S.transcript.slice(0, 60000)}
 """`, "mb", "#mb-status", [$("#mb-ai")]);
   if (!v) return;
-  const rows = (Array.isArray(v.outline) ? v.outline : []).filter(r => r && typeof r.text === "string" && r.text.trim()).slice(0, 14);
+  const rows = (Array.isArray(v.outline) ? v.outline : []).filter(r => r && typeof r.text === "string" && r.text.trim()).slice(0, 40)
+    .map(r => ({ lv: +r.level === 2 ? 2 : 1, keep: +r.level === 2 ? ([1, 2, 3].includes(+r.keep) ? +r.keep : 2) : 0, text: String(r.text).replace(/\s+/g, " ").trim() }));
   if (!rows.length) { $("#mb-status").textContent = "Claude did not return an outline. Try again."; return; }
-  m.outline = rows.map(r => (+r.level === 2 ? "  - " : "") + String(r.text).replace(/\s+/g, " ").trim()).join("\n");
   if (v.bigIdea) m.bigIdea = String(v.bigIdea).trim().slice(0, 220);
-  m.questions = (Array.isArray(v.questions) ? v.questions : []).map(x => String(x).trim()).filter(Boolean).slice(0, 4).join("\n");
-  save(); matFill(); matDraw();
+  m.draft = { rows, qs: (Array.isArray(v.questions) ? v.questions : []).map(x => String(x).trim()).filter(Boolean).slice(0, 5) };
+  const note = await matFitDraft(); save(); matFill(); matDraw(); if (note) $("#mb-status").textContent = note;
 }
+/* Claude's draft holds more than may fit. The page is measured as it will print (the listener's copy, at full type
+   size) and keeps as much as there is room for: every main point, then sub-points and questions by how much they
+   matter. What is cut first: sub-points marked "only if there is room", questions past the third, then the "good to
+   have" sub-points, and so on. The whole draft is remembered, so changing the page size fits it again. */
+async function matFitDraft() {
+  const m = matM(), d = m.draft; if (!d || !Array.isArray(d.rows) || !d.rows.length) return "";
+  const rows = d.rows.map((r, i) => ({ ...r, i, on: true })), qs = (d.qs || []).map((t, i) => ({ t, i, on: true }));
+  const text = () => ({ outline: rows.filter(r => r.on).map(r => (r.lv === 2 ? "  - " : "") + r.text).join("\n"), questions: qs.filter(q => q.on).map(q => q.t).join("\n") });
+  const scratch = document.createElement("canvas"), fits = async () => { const r = await drawBulletin(scratch, { measure: true, ...text() }); return r.used <= r.room; };
+  // each sub-point belongs to the main point above it; within a rank, the next one cut comes from the main point that
+  // still has the most, so what is left is spread across the sermon and not bunched under its first point
+  let par = -1; rows.forEach(r => { if (r.lv === 1) par = r.i; else r.par = par; });
+  const left = r => rows.filter(x => x.on && x.lv === 2 && x.par === r.par).length;
+  const sub = k => rows.filter(r => r.on && r.lv === 2 && r.keep === k).sort((a, b) => left(b) - left(a) || b.i - a.i)[0], q = n => qs.filter(x => x.on && x.i >= n).pop();
+  const tiers = [() => sub(3), () => q(3), () => sub(2), () => q(2), () => sub(1), () => q(1)];
+  for (let t = 0; t < tiers.length && !(await fits());) { const x = tiers[t](); if (x) x.on = false; else t++; }
+  const out = text(); m.outline = out.outline; m.questions = out.questions; m.draftOut = out;
+  const mains = rows.filter(r => r.lv === 1).length, sb = rows.filter(r => r.lv === 2 && r.on).length, nq = qs.filter(x => x.on).length, cut = rows.filter(r => !r.on).length + qs.filter(x => !x.on).length;
+  const n = (k, w) => `${k} ${w}${k === 1 ? "" : "s"}`;
+  return `Fitted to the ${m.size === "half" ? "half" : "full"} page: ${n(mains, "main point")}, ${n(sb, "sub-point")}, ${n(nq, "question")}.${cut ? ` ${cut} more ${cut === 1 ? "was" : "were"} left out for room${m.size === "half" ? "; the full page holds more" : ""}.` : ""}`;
+}
+/* The draft is fitted again for a new page size only while the outline is still as it was fitted; once he has edited it, it is his. */
+const matDraftUntouched = () => { const m = matM(); return !!(m.draft && m.draftOut && (m.outline || "") === m.draftOut.outline && (m.questions || "") === m.draftOut.questions); };
 async function matDraftCaptions() {
   const br = brandInfo(), m = matM();
   const v = await matAsk(`Write three short social media posts inviting people to worship, for a church of Christ. Plain, warm, pastoral wording. No emojis, no hashtags, no hype, no pressure. Say when and where using only the details given; never invent an address, a phone number, or a time.
@@ -11166,7 +11193,7 @@ function matBind() {
   if (matBound) return; matBound = true;
   const m = () => matM(), on = (id, ev, fn) => $(id).addEventListener(ev, fn);
   const field = (id, key, redraw = true, num) => on(id, "input", () => { m()[key] = $(id).value; save(); if (redraw) matQueue(); });
-  on("#mb-size", "change", () => { m().size = $("#mb-size").value; save(); matQueue(); });
+  on("#mb-size", "change", async () => { const refit = matDraftUntouched(); m().size = $("#mb-size").value; if (refit) { const note = await matFitDraft(); matFill(); $("#mb-status").textContent = note; } save(); matQueue(); });
   on("#mb-ans", "change", () => { m().answers = $("#mb-ans").checked; save(); matQueue(); });
   field("#mb-idea", "bigIdea"); field("#mb-outline", "outline"); field("#mb-q", "questions");
   on("#mb-local", "click", () => { const t = matLocalOutline(); if (!t) { toast("Add main point headings in Edit manuscript, or press Draft with Claude."); return; } m().outline = t; save(); matFill(); matDraw(); toast("Outline built from your headings"); });
