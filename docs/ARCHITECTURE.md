@@ -7,6 +7,7 @@ Everything lives in `pulpit-binder.html`: CSS tokens and styles at the top, the 
 | Tab | Section id | Render entry |
 |---|---|---|
 | Dashboard | `#view-dash` | `renderDash()` gathers every sermon, `drawDash()` draws |
+| Sermons: By month, By series, By topic, By book, Planning | `#view-sermons` (`#sv-tabs`, `#sv-body`) | `renderSermons()` gathers the same rows, `drawSermons()` draws the chosen view (`svMonth`, `svSeries`, `svTopics`, `svBooks`, `svPlan`) |
 | Build: Details, Slides, Listen, Bindings | `#view-build` (`#build-details`, `#build-slides`, `#build-listen`, `#build-bind`) | `renderBindings()`, `renderSlidesTab()`, `renderListen()`, `renderMediaPanel()` |
 | Build: Edit manuscript | `#view-edit` | `renderGutter()`, `renderSuggestions()`, `renderOutline()` |
 | Present | `#view-present` | `renderPresent()` |
@@ -63,6 +64,7 @@ Kept in IndexedDB (`pulpit-binder` / `sermons`) and synced to the account.
 - `data/users/<userId>/<sermonId>/versions/<id>`: one version of the sermon (see below), with any overflow in `versions/<id>/parts/<k>`.
 - `data/users/<userId>/_prefs`: settings (default translation, favorites).
 - `data/users/<userId>/_dash`: the latest Claude read across all sermons.
+- `data/users/<userId>/_plan`: the sermon plan (see Sermons and the plan).
 - Ids starting with `_` are not sermons and are skipped in the library.
 
 ## Versions
@@ -120,3 +122,19 @@ The manuscript read aloud through the browser's own voices (`speechSynthesis`; t
 ## Dashboard
 
 `dashSummary(rec)` reduces a sermon to word count, references, reading grade, voice counts, and the key analysis fields. Summaries are cached, saved with each sermon's sync metadata, and pulled from `core` and `html` parts for older sermons that lack one.
+
+## Sermons and the plan
+
+The Sermons tab draws the Dashboard's rows (`dashRows`, from `gatherDash`) five ways; `svSub` is the view showing, remembered in `localStorage` (`pb-sermons-sub`). A sermon presented more than once sits on each day it was preached (`svByDay`). Days are named by their local date (`svKey`). `drawSermons` skips a redraw that would show the same thing, so a sync arriving does not take the focus or close a group.
+
+- By month (`svMonth`): one row a month, one column for each Sunday. From 900px down the months stack, newest first for this year and earlier, and a month with nothing in it folds to its heading.
+- By series, By topic, By book: groups are `<details>` (`svGroup`); which are open is kept in `svOpenState` for the visit. A sermon's book comes from its primary text (`svBookOf`).
+- Planning (`svPlan`): the weeks ahead for the services that have a day of the week in Settings. Sunday services are shown until the preacher chooses otherwise (`pb-plan-svcs` in `localStorage`). A place is filled by a sermon dated that day for that service, else by a plan entry, else it is open.
+
+The plan is `plan`, a map of entries `{ id, u, date, service, title, text, series, note }`; an entry with no date is an idea. It is kept in `localStorage` (`pb-plan`) and as one document in the account, `_plan` (`{ items, updatedAt }`).
+
+- Each entry carries `u`, the time it last changed. `applyPlan` merges the account's copy entry by entry, the newer `u` winning, and sends the result back when this device was ahead. A removed entry stays as `{ id, u, x: 1 }` for 60 days so the removal reaches every device.
+- `planPush` writes the whole document, so it never runs before the account's copy has been read once (`planCloudSeen`). A plan made before the account was reachable is merged in on the first snapshot.
+- `planStart` turns an entry into a sermon (`blank()` with the title, text, series, service, and the date at that service's time, the passage as a Scripture section, the note in the study notes) and removes the entry, so a service is never both planned and written.
+- "Lay out a series" (`#ps-modal`) makes one entry a week on a service, passing over weeks already filled (`psDates`). Claude drafts the lines from the series name and what it covers (`askJson`, id `plan-series`); each aim becomes that entry's note.
+- Checked by `tests/browser/sermons.py`, including two machines and a third that planned before it reached the account.

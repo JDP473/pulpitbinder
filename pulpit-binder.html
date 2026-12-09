@@ -1114,7 +1114,7 @@ body[data-view="present"] .stage{overflow:auto;overscroll-behavior:contain}
   .hdr-title{order:2}
   #btn-collapse{display:none}
   /* sections live in a bar at the bottom of the screen, where a thumb reaches */
-  .tabs{position:fixed;left:0;right:0;bottom:0;z-index:15;order:unset;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;border-radius:0;background:var(--surface);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));box-shadow:0 -4px 16px rgba(0,0,0,.06)}
+  .tabs{position:fixed;left:0;right:0;bottom:0;z-index:15;order:unset;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0;border-radius:0;background:var(--surface);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));box-shadow:0 -4px 16px rgba(0,0,0,.06)}
   .tab{flex-direction:column;justify-content:center;gap:3px;padding:2px 0;min-height:48px;font-size:11px;font-weight:600;border-radius:var(--r);box-shadow:none!important;background:transparent!important;position:relative}
   .tab-ic{display:block}
   .tab[aria-selected="true"]{color:var(--accent)}
@@ -1240,7 +1240,7 @@ body[data-view="present"] .stage{overflow:auto;overscroll-behavior:contain}
 .brand-logo-btns{display:flex;gap:8px;flex-wrap:wrap}
 input.brand-color{width:72px;height:var(--ctl);padding:2px;cursor:pointer}
 @media (max-width:700px){
-  .tabs{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .tabs{grid-template-columns:repeat(7,minmax(0,1fr))}
   .tab{font-size:9.5px;letter-spacing:-.03em}
   .tabs{padding-inline:0}
 }
@@ -1610,6 +1610,154 @@ select:disabled,input:disabled,textarea:disabled{opacity:.6;cursor:default}
 body[data-view="dash"] #btn-del{display:flex}
 /* binding badges are sentences now, not codes */
 .badge.auto,.badge.manual,.badge.marker{text-transform:none;letter-spacing:0;font-size:11.5px;font-weight:600;padding:2px 7px}
+/* sermons: every sermon by month, series, topic, and book, and the plan for the weeks ahead */
+.sv{display:flex;flex-direction:column;gap:16px}
+.sv .subtabs{margin:0}
+#sv-body{display:flex;flex-direction:column;gap:12px;min-width:0}
+#sv-q{min-width:0;width:260px;max-width:100%;height:var(--ctl);padding:0 10px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--ink);font:inherit;font-size:13.5px}
+.sv-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sv-bar .hint{margin-right:auto}
+.sv-year{display:flex;gap:6px;align-items:center}
+.sv-year select{font-weight:600}
+.sv-seg{display:flex;gap:6px;flex-wrap:wrap}
+.sv-seg .chip{cursor:pointer;min-height:var(--ctl-sm);padding:0 12px;font-size:13px}
+.sv-seg .chip[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);font-weight:600}
+/* a year of Sundays: one row a month, one column for each Sunday in it */
+.sm{display:flex;flex-direction:column;gap:6px}
+.sm-month{display:grid;grid-template-columns:118px repeat(5,minmax(0,1fr));gap:6px;scroll-margin-top:calc(var(--hdr-top,0px) + 12px)}
+.sm-head{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border-radius:10px;background:var(--surface);border:1px solid var(--line)}
+.sm-month.now .sm-head{background:var(--accent-soft);border-color:transparent;box-shadow:inset 3px 0 0 var(--accent)}
+.sm-head b{font:600 1.02rem/1.2 var(--f-read)}
+.sm-head span{font-size:12px;color:var(--muted);line-height:1.35}
+.sm-cols{display:grid;grid-template-columns:118px repeat(5,minmax(0,1fr));gap:6px;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600;padding:0 2px}
+.sm-cols span{padding-left:8px}
+.sm-sun{position:relative;min-height:74px;padding:6px 8px 8px;border-radius:10px;background:var(--surface);border:1px solid var(--line);display:flex;flex-direction:column;gap:4px;min-width:0}
+.sm-sun.empty{background:color-mix(in srgb,var(--sunk) 55%,var(--bg));border-color:transparent}
+.sm-sun.ahead.empty{background:transparent;border:1px dashed var(--line)}
+.sm-sun.none{visibility:hidden}
+.sm-sun.today{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.sm-dn{display:flex;align-items:center;gap:6px;font:600 12px/1 var(--f-mono);color:var(--muted);min-height:22px}
+.sm-dn .wk{font-family:var(--f-ui);font-weight:500;display:none}
+.sm-sun.today .sm-dn{color:var(--accent)}
+.sm-add{margin-left:auto;border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:7px;min-width:24px;height:22px;padding:0 6px;font:600 12px/1 var(--f-ui);cursor:pointer;display:inline-flex;align-items:center;gap:4px}
+.sm-add:hover{color:var(--accent);border-color:var(--accent)}
+.sm-e{all:unset;box-sizing:border-box;display:block;width:100%;cursor:pointer;border-radius:7px;padding:4px 6px;margin:0 -2px;font-size:13px;line-height:1.3;min-width:0}
+.sm-e:hover{background:var(--active)}
+.sm-e:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.sm-e .k{display:block;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.sm-e .t{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:600;overflow-wrap:anywhere}
+.sm-e .x{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sm-e.plan{border:1px dashed var(--accent);background:color-mix(in srgb,var(--accent-soft) 55%,transparent);margin:0}
+.sm-e.plan .k{color:var(--accent)}
+.sm-e.plan .t{font-weight:500;font-style:italic}
+.sm-other{grid-column:2/-1;display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:12.5px;color:var(--muted);padding:0 2px 4px}
+.sm-other button{all:unset;cursor:pointer;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:2px 10px;font-size:12.5px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-sizing:border-box}
+.sm-other button:hover{border-color:var(--muted)}
+.sm-other button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.sm-other button.plan{border-style:dashed;border-color:var(--accent);font-style:italic}
+.sm-other button i{font-style:normal;color:var(--muted);font-family:var(--f-mono);font-size:11.5px;margin-right:6px}
+@media (max-width:900px){
+  .sm{gap:14px}
+  .sm-cols{display:none}
+  .sm-month{grid-template-columns:minmax(0,1fr);gap:0;border:1px solid var(--line);border-radius:14px;background:var(--surface);overflow:hidden}
+  .sm-head{flex-direction:row;align-items:baseline;gap:10px;flex-wrap:wrap;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 14px}
+  .sm-sun,.sm-sun.empty,.sm-sun.ahead.empty{flex-direction:row;align-items:flex-start;gap:10px;min-height:0;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:8px 14px;background:transparent}
+  .sm-sun.today{box-shadow:inset 3px 0 0 var(--accent)}
+  .sm-sun.none{display:none}
+  .sm-dn{flex:none;width:58px;min-height:30px;font-size:13px}
+  .sm-dn .wk{display:inline}
+  .sm-sun .sm-es{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+  .sm-sun .sm-add{position:absolute;right:12px;top:7px;height:32px;min-width:36px}
+  .sm-sun.ahead .sm-es{padding-right:46px}
+  .sm-sun.empty .sm-es::after{content:"Nothing recorded";font-size:12.5px;color:var(--muted);line-height:30px}
+  .sm-sun.ahead.empty .sm-es::after{content:"Open"}
+  .sm-other{grid-column:auto;padding:10px 14px}
+  .sm-month>:last-child{border-bottom:0}
+  .sm-month.bare .sm-sun{display:none}
+  .sm-month.bare .sm-head{border-bottom:0}
+}
+.sm-es{display:flex;flex-direction:column;gap:4px;min-width:0}
+/* groups: a series, a topic, a book */
+.sv-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:12px;align-items:start}
+.sv-groups.one{grid-template-columns:minmax(0,1fr)}
+.sv-g{background:var(--surface);border:1px solid color-mix(in srgb,var(--line) 85%,transparent);border-radius:14px;box-shadow:var(--shadow-1);min-width:0}
+.sv-g>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px}
+.sv-g>summary::-webkit-details-marker{display:none}
+.sv-g>summary::before{content:"";flex:none;width:7px;height:7px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(-45deg);transition:transform .15s;margin:0 3px 0 2px}
+.sv-g[open]>summary::before{transform:rotate(45deg)}
+.sv-g>summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sv-g .g-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.sv-g .g-t b{font:600 1.05rem/1.25 var(--f-read);overflow-wrap:anywhere}
+.sv-g .g-t span{font-size:12.5px;color:var(--muted)}
+.sv-g .g-n{flex:none;font:600 13px/1 var(--f-mono);color:var(--muted);background:var(--sunk);border-radius:999px;padding:5px 9px}
+.sv-g .g-b{display:flex;flex-direction:column;padding:0 8px 10px;border-top:1px solid var(--line)}
+.sv-g .g-f{display:flex;gap:8px;flex-wrap:wrap;padding:8px 6px 0}
+.sv-row{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:96px minmax(0,1fr);gap:4px 10px;align-items:baseline;padding:8px 6px;border-radius:8px;border-bottom:1px solid color-mix(in srgb,var(--line) 60%,transparent);min-width:0}
+.sv-row:last-of-type{border-bottom:0}
+.sv-row:hover{background:var(--active)}
+.sv-row:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.sv-row .sv-n{display:none;font:600 12px/1 var(--f-mono);color:var(--muted);text-align:right}
+.sv-g.num .sv-row{grid-template-columns:1.7em 96px minmax(0,1fr)}
+.sv-g.num .sv-row .sv-n{display:block}
+.sv-row .sv-d{font:12px/1.4 var(--f-mono);color:var(--muted);white-space:nowrap}
+.sv-row .sv-t{display:flex;flex-direction:column;gap:1px;min-width:0}
+.sv-row .sv-t b{font-weight:600;overflow-wrap:anywhere}
+.sv-row .sv-x{font-size:12.5px;color:var(--muted);overflow-wrap:anywhere}
+.sv-row.plan .sv-t b{font-weight:500;font-style:italic}
+.sv-row.plan .sv-d{color:var(--accent)}
+.sv-h{margin:6px 2px 0;font:600 1.1rem/1.3 var(--f-read);display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.sv-h span{font:500 12.5px var(--f-ui);color:var(--muted)}
+/* planning */
+.pl{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(280px,1fr);gap:16px;align-items:start}
+@media (max-width:1000px){.pl{grid-template-columns:minmax(0,1fr)}}
+.pl-main,.pl-side{display:flex;flex-direction:column;gap:12px;min-width:0}
+.pl-mo{margin:8px 2px 0;font:600 1.1rem/1.3 var(--f-read)}
+.pl-day{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;align-items:start}
+.pl-date{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:76px;border-radius:12px;background:var(--surface);border:1px solid var(--line);padding:8px 4px;text-align:center}
+.pl-date .w{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.pl-date .n{font:650 1.35rem/1.1 var(--f-ui)}
+.pl-date .m{font-size:11.5px;color:var(--muted)}
+.pl-day.today .pl-date{background:var(--accent-soft);border-color:transparent}
+.pl-slots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px;min-width:0}
+.pl-slot{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:10px 12px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.pl-slot .k{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:600;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pl-slot .k .chip{font-size:10.5px;padding:1px 7px;letter-spacing:0;text-transform:none}
+.pl-slot .t{font:600 1.02rem/1.3 var(--f-read);overflow-wrap:anywhere}
+.pl-slot .x{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.pl-slot .note{font-size:13px;line-height:1.45;overflow-wrap:anywhere}
+.pl-slot .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:6px}
+.pl-slot.planned{border-style:dashed;border-color:var(--accent);background:color-mix(in srgb,var(--accent-soft) 45%,var(--surface))}
+.pl-slot.planned .t{font-style:italic;font-weight:500}
+.pl-slot.open{border-style:dashed;background:transparent;justify-content:center}
+.pl-slot.open .btn{align-self:flex-start;margin-top:2px}
+.pl-slot button.t{all:unset;cursor:pointer;font:600 1.02rem/1.3 var(--f-read);overflow-wrap:anywhere}
+.pl-slot button.t:hover{color:var(--accent);text-decoration:underline}
+.pl-slot button.t:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+.pl-item{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.pl-item b{font:600 1rem/1.3 var(--f-read);overflow-wrap:anywhere}
+.pl-item .x{font-size:12.5px;color:var(--muted);overflow-wrap:anywhere}
+.pl-item .acts{display:flex;gap:6px;flex-wrap:wrap;padding-top:6px}
+.pl-item.late{border-color:color-mix(in srgb,var(--warn) 55%,var(--line))}
+.pl-foot{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#pl-form input[type=date],#ps-form input[type=date]{background:var(--surface);border:1px solid var(--line);border-radius:9px;height:var(--ctl);padding:0 10px;min-width:0;font-size:15px;width:100%}
+#pl-form textarea,#ps-form textarea{font-size:15px;line-height:1.45}
+.ps-ai{border:1px dashed var(--accent);background:var(--accent-soft);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.ps-ai .ps-go{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
+.ps-ai .ps-go .field{width:96px}
+.btn.danger-tx{color:var(--danger)}
+body[data-view="sermons"] .tagbar,body[data-view="sermons"] #btn-collapse,body[data-view="sermons"] .hdr-title,body[data-view="sermons"] .sermon-bar{display:none}
+@media (max-width:700px){
+  #sv-q{width:100%}
+  .sv .dash-filters{width:100%}
+  .pl-day{grid-template-columns:52px minmax(0,1fr);gap:8px}
+  .sv-row,.sv-g.num .sv-row{grid-template-columns:minmax(0,1fr)}
+  .sv-g.num .sv-row{grid-template-columns:1.7em minmax(0,1fr)}
+  .sv-row .sv-t{order:1}
+  .sv-row .sv-d{order:2}
+  .sv-g.num .sv-row .sv-d{grid-column:2}
+}
+@media (max-width:480px){.sv .subtab{padding:0 10px;text-transform:capitalize}.sv .subtab .by{display:none}}
+@media (pointer:coarse){.sm-add{min-width:36px;height:32px}.sm-e{padding:7px 6px}.sv-row{padding:11px 6px}}
 </style>
 
 <a class="skip" href="#main" id="skip-link">Skip to content</a>
@@ -1645,6 +1793,7 @@ body[data-view="dash"] #btn-del{display:flex}
       </div>
       <nav class="tabs" role="tablist" aria-label="Sections">
         <button class="tab" role="tab" id="tab-dash" aria-selected="false" aria-controls="view-dash" tabindex="-1" data-view="dash"><svg class="tab-ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg><span class="tab-tx">Overview</span></button>
+        <button class="tab" role="tab" id="tab-sermons" aria-selected="false" aria-controls="view-sermons" tabindex="-1" data-view="sermons"><svg class="tab-ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h3M8 17.5h6"/></svg><span class="tab-tx">Sermons</span></button>
         <button class="tab" role="tab" id="tab-build" aria-selected="true" aria-controls="view-build" tabindex="0" data-view="build"><svg class="tab-ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/></svg><span class="tab-tx">Write</span></button>
         <button class="tab" role="tab" id="tab-study" aria-selected="false" aria-controls="view-study" tabindex="-1" data-view="study"><svg class="tab-ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5v-15z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 22H20v-4"/><path d="M9 8h7"/></svg><span class="tab-tx">Study</span></button>
         <button class="tab" role="tab" id="tab-present" aria-selected="false" aria-controls="view-present" tabindex="-1" data-view="present"><svg class="tab-ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M10 8v4l4-2-4-2z"/><path d="M8 20h8M12 16v4"/></svg><span class="tab-tx">Present</span></button>
@@ -2111,6 +2260,23 @@ body[data-view="dash"] #btn-del{display:flex}
     </div>
     <div id="dash-tip" role="tooltip" hidden></div>
   </section>
+  <section class="view" id="view-sermons" role="tabpanel" aria-labelledby="tab-sermons" hidden>
+    <div class="sv">
+      <div class="dash-head">
+        <div class="dash-titles"><h1>Sermons</h1><div class="hint" id="sv-sub">Reading your sermons…</div></div>
+        <div class="spacer"></div>
+        <div class="dash-filters"><input type="search" id="sv-q" placeholder="Search title, text, series, topic…" aria-label="Search sermons"></div>
+      </div>
+      <div class="subtabs" id="sv-tabs" role="tablist" aria-label="Ways to see your sermons">
+        <button class="subtab" role="tab" id="svt-month" data-sv="month" aria-selected="true" aria-controls="sv-body"><span class="by">By </span>month</button>
+        <button class="subtab" role="tab" id="svt-series" data-sv="series" aria-selected="false" aria-controls="sv-body" tabindex="-1"><span class="by">By </span>series</button>
+        <button class="subtab" role="tab" id="svt-topic" data-sv="topic" aria-selected="false" aria-controls="sv-body" tabindex="-1"><span class="by">By </span>topic</button>
+        <button class="subtab" role="tab" id="svt-book" data-sv="book" aria-selected="false" aria-controls="sv-body" tabindex="-1"><span class="by">By </span>book</button>
+        <button class="subtab" role="tab" id="svt-plan" data-sv="plan" aria-selected="false" aria-controls="sv-body" tabindex="-1">Planning</button>
+      </div>
+      <div id="sv-body" role="tabpanel" aria-labelledby="svt-month"></div>
+    </div>
+  </section>
   <section class="view" id="view-analysis" role="tabpanel" aria-labelledby="tab-analysis" hidden>
     <div style="display:flex;flex-direction:column;gap:16px">
       <div class="stats" id="stats"></div>
@@ -2248,6 +2414,41 @@ body[data-view="dash"] #btn-del{display:flex}
     </div>
     <div id="imp-done" class="imp-step" hidden></div>
   </div>
+</div>
+<div class="modal" id="pl-modal" hidden role="dialog" aria-modal="true" aria-labelledby="pl-title">
+  <form class="modal-card" id="pl-form" autocomplete="off">
+    <h2 id="pl-title">Plan a sermon</h2>
+    <div class="row2">
+      <div class="field"><label for="pl-date">Date</label><input type="date" id="pl-date"></div>
+      <div class="field"><label for="pl-svc">Service</label><select id="pl-svc"></select></div>
+    </div>
+    <div class="hint" id="pl-hint">Leave the date empty to keep it as an idea for later.</div>
+    <div class="field"><label for="pl-name">Title</label><input type="text" id="pl-name" placeholder="A working title"></div>
+    <div class="row2">
+      <div class="field"><label for="pl-text">Primary text</label><input type="text" id="pl-text" placeholder="e.g. Romans 12:1-2"></div>
+      <div class="field"><label for="pl-series">Series</label><input type="text" id="pl-series" list="pl-series-list" placeholder="Optional"><datalist id="pl-series-list"></datalist></div>
+    </div>
+    <div class="field"><label for="pl-note">Notes</label><textarea id="pl-note" rows="3" spellcheck="true" placeholder="The aim, an occasion, something to remember"></textarea></div>
+    <div class="pl-foot"><button type="button" class="btn ghost danger-tx" id="pl-del">Remove</button><span class="hint" id="pl-msg" aria-live="polite"></span><div class="spacer"></div><button type="button" class="btn ghost" id="pl-cancel">Cancel</button><button type="submit" class="btn primary" id="pl-save">Save</button></div>
+  </form>
+</div>
+<div class="modal" id="ps-modal" hidden role="dialog" aria-modal="true" aria-labelledby="ps-title">
+  <form class="modal-card" id="ps-form" autocomplete="off">
+    <h2 id="ps-title">Lay out a series</h2>
+    <div class="field"><label for="ps-name">Series name</label><input type="text" id="ps-name" list="pl-series-list" placeholder="e.g. The Sermon on the Mount"></div>
+    <div class="row2">
+      <div class="field"><label for="ps-date">First date</label><input type="date" id="ps-date"></div>
+      <div class="field"><label for="ps-svc">Service</label><select id="ps-svc"></select></div>
+    </div>
+    <div class="ps-ai" id="ps-ai">
+      <div class="field"><label for="ps-about">Have Claude draft the weeks</label><input type="text" id="ps-about" placeholder="What it covers, e.g. Matthew 5 to 7, or the fruit of the Spirit"></div>
+      <div class="ps-go"><div class="field"><label for="ps-n">Sermons</label><input type="number" id="ps-n" min="2" max="26" value="6"></div><button type="button" class="btn" id="ps-draft">Draft with Claude</button><span class="hint" id="ps-ai-msg" aria-live="polite"></span></div>
+    </div>
+    <div class="field"><label for="ps-lines">Sermons, one per line</label><textarea id="ps-lines" rows="7" spellcheck="true" placeholder="Title | Text"></textarea>
+      <span class="hint">Write each as Title | Text. Either part can be left out. Change anything Claude drafts.</span></div>
+    <div class="hint" id="ps-run" aria-live="polite"></div>
+    <div class="pl-foot"><span class="hint" id="ps-msg" aria-live="polite"></span><div class="spacer"></div><button type="button" class="btn ghost" id="ps-cancel">Cancel</button><button type="submit" class="btn primary" id="ps-go">Add to the plan</button></div>
+  </form>
 </div>
 <div class="modal" id="nx-modal" hidden role="dialog" aria-modal="true" aria-labelledby="nx-title">
   <form class="modal-card nx-card" id="nx-form" autocomplete="off">
@@ -5971,6 +6172,7 @@ function applySettings(j, fromCloud) {
   document.querySelectorAll(".pb-scripture").forEach(e => rerenderOne(e));
   updateHint(); renderServiceOptions(); renderPlaceList(); renderMore();
   if (view === "materials") renderMaterials();
+  if (view === "sermons") drawSermons();
 }
 function saveSettings() {
   settings.updatedAt = Date.now();
@@ -9392,11 +9594,12 @@ let libSeen = false;
 function watchLibrary() {
   cdb.collection(`data/users/${userId}`).onSnapshot(async snap => {
     for (const ch of snap.docChanges()) {
-      if (ch.doc.id.startsWith("_")) { if (ch.doc.id === "_prefs" && ch.type !== "removed") applySettings(ch.doc.data(), true); if (ch.doc.id === "_dash" && ch.type !== "removed") applyDashAI(ch.doc.data(), true); continue; }
+      if (ch.doc.id.startsWith("_")) { if (ch.doc.id === "_prefs" && ch.type !== "removed") applySettings(ch.doc.data(), true); if (ch.doc.id === "_dash" && ch.type !== "removed") applyDashAI(ch.doc.data(), true); if (ch.doc.id === "_plan" && ch.type !== "removed") applyPlan(ch.doc.data()); continue; }
       if (ch.type === "removed") cloudMetas.delete(ch.doc.id); else cloudMetas.set(ch.doc.id, ch.doc.data());
     }
     if (!libSeen) {
       libSeen = true; cloudReady = true;
+      if (!planCloudSeen) applyPlan(null);   // the account has no plan yet: what was planned on this device goes up
       const locals = await store.all();
       if (S.example && cloudMetas.size && !locals.some(r => !r.example)) {
         const newest = [...cloudMetas.values()].sort((a, b) => b.updatedAt - a.updatedAt)[0];
@@ -9762,6 +9965,7 @@ function applyDashAI(j, fromCloud) {
   if (!j || (fromCloud && dashAI && (j.at || 0) <= (dashAI.at || 0))) return;
   dashAI = j; try { localStorage.setItem("pb-dash-ai", JSON.stringify(j)); } catch {}
   if (view === "dash" && dashRows) drawDashAI(dashFiltered());
+  if (view === "sermons") drawSermons();
 }
 function drawDashAI(rows) {
   const out = $("#dash-ai-out"); out.replaceChildren();
@@ -9845,7 +10049,514 @@ document.querySelectorAll("#dash-table th[data-k]").forEach(th => {
   try { new ResizeObserver(() => { const w = host.clientWidth; if (view !== "dash" || !dashRows || Math.abs(w - lastW) < 8) return; lastW = w; clearTimeout(rt); rt = setTimeout(drawDash, 120); }).observe(host); } catch {}
 })();
 let dashQueued = 0;
-function queueDash() { if (view !== "dash") return; clearTimeout(dashQueued); dashQueued = setTimeout(() => renderDash(true), 1500); }
+function queueDash() { if (view !== "dash" && view !== "sermons") return; clearTimeout(dashQueued); dashQueued = setTimeout(() => view === "sermons" ? renderSermons(true) : renderDash(true), 1500); }
+
+/* ---------------- Sermons: every sermon by month, series, topic, and book, and a plan for the weeks ahead ---------------- */
+/* The same rows the Overview gathers (dashRows), laid out five ways under the Sermons tab. A sermon presented more than
+   once sits on each day it was preached. */
+const SV_TABS = ["month", "series", "topic", "book", "plan"];
+let svSub = "month", svQ = "", svYear = new Date().getFullYear(), svTopic = "themes", svWeeks = 12, svOnce = false, svSig = "";
+try { const s = localStorage.getItem("pb-sermons-sub"); if (SV_TABS.includes(s)) svSub = s; } catch {}
+const svOpenState = new Map();   // which groups are open, so a redraw leaves them as they were
+const svNarrow = matchMedia("(max-width:900px)");   // where the year of Sundays stacks into one column
+try { svNarrow.addEventListener("change", () => drawSermons()); } catch {}
+
+/* The plan: what is meant for which service in the weeks ahead, and ideas with no date yet. It is one document in the
+   account (_plan), kept on this device too. Each entry carries the time it last changed, so two devices merge entry by
+   entry, and a removed entry stays removed (x marks it; forgotten after 60 days). Starting a planned sermon makes a real
+   sermon dated for that service and removes the entry, so a service is never both planned and written. */
+let plan = {};   // id -> { id, u, date: "YYYY-MM-DD" or "", service, title, text, series, note } or { id, u, x: 1 }
+const PLAN_KEEP = 60 * 864e5;
+function planNorm(items) {
+  const out = {}, cut = Date.now() - PLAN_KEEP;
+  for (const [id, x] of Object.entries(items && typeof items === "object" ? items : {})) {
+    if (!x || typeof x !== "object" || !/^[a-z0-9]{1,16}$/.test(id)) continue;
+    const u = +x.u || 0;
+    if (x.x) { if (u > cut) out[id] = { id, u, x: 1 }; continue; }
+    out[id] = { id, u, date: /^\d{4}-\d\d-\d\d$/.test(x.date || "") ? x.date : "", service: cleanStr(x.service, 60), title: cleanStr(x.title, 160), text: cleanStr(x.text, 80), series: cleanStr(x.series, 80), note: cleanStr(x.note, 600) };
+  }
+  return out;
+}
+try { plan = planNorm(JSON.parse(localStorage.getItem("pb-plan") || "{}")); } catch {}
+const planItems = () => Object.values(plan).filter(p => !p.x);
+let planT = 0, planCloudSeen = false;
+const planKeep = () => { try { localStorage.setItem("pb-plan", JSON.stringify(plan)); } catch {} };
+function planSave() { planKeep(); clearTimeout(planT); planT = setTimeout(planPush, 600); }
+function planPush() {
+  clearTimeout(planT); planT = 0;
+  if (!(cdb && userId) || !planCloudSeen) return;   // never before the account's copy has been read: this write replaces the whole document
+  cdb.doc(sermonPath("_plan")).set({ items: plan, updatedAt: Date.now() }).catch(e => { console.warn("plan sync", e); clearTimeout(planT); planT = setTimeout(planPush, 30000); });
+}
+function applyPlan(j) {   // the account's copy arrived (or the account has none yet)
+  const theirs = planNorm(j && j.items); let took = false, ahead = false;
+  for (const [id, x] of Object.entries(theirs)) { const m = plan[id]; if (!m || x.u > m.u) { plan[id] = x; took = true; } }
+  for (const [id, m] of Object.entries(plan)) { const x = theirs[id]; if (!x || m.u > x.u) ahead = true; }
+  planCloudSeen = true;
+  if (took) { planKeep(); if (view === "sermons") drawSermons(); }
+  if (ahead) { clearTimeout(planT); planT = setTimeout(planPush, 600); }
+}
+addEventListener("pagehide", () => { if (planT) planPush(); });
+function planPut(p) {
+  const id = p.id || uid();
+  plan[id] = planNorm({ [id]: { ...p, id, u: Date.now(), x: 0 } })[id];
+  planSave(); return plan[id];
+}
+function planDrop(id) { if (plan[id] && !plan[id].x) { plan[id] = { id, u: Date.now(), x: 1 }; planSave(); } }
+
+/* days are named by their local date, so a sermon at 6 in the evening stays on its own Sunday */
+const svKey = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const svFromKey = k => { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d); };
+const svToday = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
+const svFmt = (d, o) => d ? d.toLocaleDateString(undefined, o || { year: "numeric", month: "short", day: "numeric" }) : "No date";
+const svLong = k => svFmt(svFromKey(k), { weekday: "long", month: "long", day: "numeric" });
+const svSvcShort = n => String(n || "").replace(/^Sunday\s+/i, "") || String(n || "");
+const svSvcTime = n => (svcByName(n) || {}).time || "99:99";
+const svCount = (n, one, many) => `${n} ${n === 1 ? one : many || one + "s"}`;
+const svHas = (q, parts) => !q || parts.some(s => String(s || "").toLowerCase().includes(q));
+function svRows() { const q = svQ.toLowerCase().trim(); return (dashRows || []).filter(r => svHas(q, [r.title, r.text, ...r.deliveries.flatMap(d => [d.service, d.place]), ...(r.tags || []), ...(r.ai ? [r.ai.approach, ...r.ai.themes, ...r.ai.doctrines, ...r.ai.tone] : [])])); }
+function svPlans() { const q = svQ.toLowerCase().trim(); return planItems().filter(p => svHas(q, [p.title, p.text, p.series, p.note, p.service])); }
+function svByDay(rows) {
+  const m = new Map();
+  rows.forEach(r => r.deliveries.forEach(d => { if (!d.when) return; const k = svKey(d.when); if (!m.has(k)) m.set(k, []); m.get(k).push({ r, d }); }));
+  for (const a of m.values()) a.sort((x, y) => x.d.when - y.d.when);
+  return m;
+}
+function svPlanByDay(plans) {
+  const m = new Map();
+  plans.forEach(p => { if (!p.date) return; if (!m.has(p.date)) m.set(p.date, []); m.get(p.date).push(p); });
+  for (const a of m.values()) a.sort((x, y) => svSvcTime(x.service).localeCompare(svSvcTime(y.service)));
+  return m;
+}
+const svSpan = ds => {
+  ds = ds.filter(Boolean).sort((a, b) => a - b); if (!ds.length) return "No dates";
+  const a = ds[0], b = ds[ds.length - 1];
+  return fmtMonth(a) === fmtMonth(b) ? fmtMonth(a) : a.getFullYear() === b.getFullYear() ? `${a.toLocaleDateString(undefined, { month: "short" })} to ${fmtMonth(b)}` : `${fmtMonth(a)} to ${fmtMonth(b)}`;
+};
+const svWhen = r => r.when ? +r.when : 0;
+const svOldFirst = (a, b) => (svWhen(a) || Infinity) - (svWhen(b) || Infinity) || a.title.localeCompare(b.title);
+const svNewFirst = (a, b) => svWhen(b) - svWhen(a) || a.title.localeCompare(b.title);
+
+async function svOpen(id) {
+  if (!library.some(r => r.id === id)) await refreshLibrary();
+  if (!(await openSermonById(id))) return;
+  goBuild((S.transcript || plainFromHtml(S.html || "")).trim() ? "edit" : "details"); window.scrollTo({ top: 0 });
+}
+function svRow(r, o = {}) {
+  const sub = [r.text || (r.refs && r.refs[0]) || "", [...new Set(r.deliveries.map(d => d.service))].join(", "), r.words > 80 ? Math.round(r.minutes) + " min" : ""].filter(Boolean).join(" · ");
+  return el("button", { type: "button", class: "sv-row", title: "Open this sermon", onclick: () => svOpen(r.id) },
+    el("span", { class: "sv-n", text: o.n ? String(o.n) : "" }),
+    el("span", { class: "sv-d", text: svFmt(r.when) + (r.times > 1 ? ` +${r.times - 1}` : "") }),
+    el("span", { class: "sv-t" }, el("b", { text: r.title }), sub ? el("span", { class: "sv-x", text: sub }) : null));
+}
+function svPlanRow(p) {
+  const sub = [p.title ? p.text : "", p.service, "Planned, not started"].filter(Boolean).join(" · ");
+  return el("button", { type: "button", class: "sv-row plan", title: "Planned. Open to change it or start writing.", onclick: () => planEdit(p.id) },
+    el("span", { class: "sv-n" }),
+    el("span", { class: "sv-d", text: p.date ? svFmt(svFromKey(p.date)) : "Idea" }),
+    el("span", { class: "sv-t" }, el("b", { text: p.title || p.text || p.note || "Untitled" }), el("span", { class: "sv-x", text: sub })));
+}
+function svGroup(key, title, sub, count, open, kids, foot, numbered) {
+  const id = svSub + ":" + key, d = el("details", { class: "sv-g" + (numbered ? " num" : "") });
+  d.open = svQ.trim() ? true : svOpenState.has(id) ? svOpenState.get(id) : open;
+  d.addEventListener("toggle", () => { if (!svQ.trim()) svOpenState.set(id, d.open); });
+  d.append(el("summary", {}, el("span", { class: "g-t" }, el("b", { text: title }), sub ? el("span", { text: sub }) : null), el("span", { class: "g-n", title: svCount(count, "sermon"), text: String(count) })));
+  const b = el("div", { class: "g-b" }, ...kids); if (foot) b.append(foot);
+  d.append(b); return d;
+}
+
+async function renderSermons(regather = true) {
+  if (view !== "sermons") return;
+  svTabsDraw();
+  if (regather || !dashRows) {
+    const sub = $("#sv-sub");
+    if (!dashGathering) {
+      dashGathering = gatherDash((d, total) => { if (total) dashWho = total; sub.textContent = `Reading sermons from your account… ${d} of ${dashWho}`; })
+        .then(r => { dashRows = r; }).catch(e => { console.warn(e); dashRows = dashRows || []; }).finally(() => { dashGathering = null; });
+      if (!dashRows) sub.textContent = "Reading your sermons…";
+    }
+    if (dashRows) drawSermons();   // what is known already, while the library is read again
+    await dashGathering;
+    if (view !== "sermons") return;
+  }
+  drawSermons();
+}
+function drawSermons(force) {
+  if (view !== "sermons" || !dashRows) return;   // nothing is drawn until the library has been read once
+  const all = dashRows, body = $("#sv-body");
+  $("#sv-q").hidden = svSub === "plan";   // the plan shows every service as it stands, never a filtered one
+  // a redraw that would show the same thing is skipped, so a sync arriving does not take the focus or close a group
+  const sig = JSON.stringify([svSub, svSub === "plan" ? "" : svQ, svYear, svTopic, svWeeks, svOnce, all.map(r => [r.id, r.u]), plan, settings.services, dashAI && dashAI.at, svKey(new Date()), planSvc ? [...planSvc] : 0, !!sample, svNarrow.matches]);
+  if (!force && sig === svSig && body.childElementCount) return;
+  svSig = sig;
+  const rows = svSub === "plan" ? all : svRows(), q = svQ.trim(), planned = planItems().length;
+  $("#sv-sub").textContent = all.length && all.every(r => r.example) ? "Showing the example sermon. Your own sermons will gather here."
+    : [svSub !== "plan" && q ? `${rows.length} of ${svCount(all.length, "sermon")} match “${q}”` : svCount(all.length, "sermon"), all.some(r => r.when) ? svSpan(all.map(r => r.when)) : "", planned ? `${planned} planned` : ""].filter(Boolean).join(" · ");
+  body.replaceChildren(); body.setAttribute("aria-labelledby", "svt-" + svSub);
+  ({ month: svMonth, series: svSeries, topic: svTopics, book: svBooks, plan: svPlan })[svSub](body, rows);
+}
+function svTabsDraw() { for (const b of document.querySelectorAll("#sv-tabs .subtab")) { const on = b.dataset.sv === svSub; b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1; } }
+function svGo(sub) { svSub = sub; try { localStorage.setItem("pb-sermons-sub", sub); } catch {} svTabsDraw(); drawSermons(); }
+document.querySelectorAll("#sv-tabs .subtab").forEach(b => b.onclick = () => svGo(b.dataset.sv));
+$("#sv-tabs").addEventListener("keydown", e => {
+  const tabs = [...document.querySelectorAll("#sv-tabs .subtab")], i = tabs.indexOf(document.activeElement); if (i < 0) return;
+  const to = { ArrowRight: (i + 1) % tabs.length, ArrowLeft: (i - 1 + tabs.length) % tabs.length, Home: 0, End: tabs.length - 1 }[e.key];
+  if (to == null) return; e.preventDefault(); svGo(tabs[to].dataset.sv); tabs[to].focus();
+});
+$("#sv-q").oninput = () => { svQ = $("#sv-q").value; drawSermons(); };
+
+/* By month: a year of Sundays. One row a month, one column for each Sunday in it, and what was preached at each service.
+   Sermons on other days follow their month. Sundays still ahead can be planned from here. */
+function svMonth(body, rows) {
+  const byDay = svByDay(rows), plans = svPlanByDay(svPlans()), today = svToday(), tk = svKey(today), nowY = today.getFullYear();
+  const ys = new Set([nowY, nowY + 1]); for (const k of byDay.keys()) ys.add(+k.slice(0, 4)); for (const k of plans.keys()) ys.add(+k.slice(0, 4));
+  const lo = Math.min(...ys), hi = Math.max(...ys); if (svYear < lo || svYear > hi) svYear = nowY;
+  const sel = el("select", { "aria-label": "Year", onchange: e => { svYear = +e.target.value; drawSermons(); } });
+  for (let y = hi; y >= lo; y--) sel.append(el("option", { value: String(y), text: String(y) }));
+  sel.value = String(svYear);
+  const step = (d, label) => el("button", { type: "button", class: "icon-btn", "aria-label": label, title: label, disabled: svYear + d < lo || svYear + d > hi ? "" : null, text: d < 0 ? "‹" : "›", onclick: () => { svYear += d; drawSermons(); } });
+  const grid = el("div", { class: "sm" });
+  grid.append(el("div", { class: "sm-cols", "aria-hidden": "true" }, el("span"), ...["1st Sunday", "2nd Sunday", "3rd Sunday", "4th Sunday", "5th Sunday"].map(t => el("span", { text: t }))));
+  const entry = (r, d) => el("button", { type: "button", class: "sm-e", title: [r.title, r.text, d.service].filter(Boolean).join(" · "), onclick: () => svOpen(r.id) },
+    el("span", { class: "k", text: svSvcShort(d.service) }), el("span", { class: "t", text: r.title }), r.text ? el("span", { class: "x", text: r.text }) : null);
+  const planEntry = p => el("button", { type: "button", class: "sm-e plan", title: "Planned. Open to change it or start writing.", onclick: () => planEdit(p.id) },
+    el("span", { class: "k", text: "Planned" + (p.service ? " · " + svSvcShort(p.service) : "") }), el("span", { class: "t", text: p.title || p.text || p.note || "Untitled" }), p.title && p.text ? el("span", { class: "x", text: p.text }) : null);
+  let nSerm = 0, nSun = 0, nWith = 0, nPlan = 0;
+  const order = [...Array(12).keys()]; if (svNarrow.matches && svYear <= nowY) order.reverse();   // stacked on a narrow screen, the newest month comes first
+  for (const m of order) {
+    const dim = new Date(svYear, m + 1, 0).getDate(), suns = [], other = []; let mSerm = 0, mPlan = 0;
+    for (let n = 1; n <= dim; n++) {
+      const d = new Date(svYear, m, n), k = svKey(d), a = byDay.get(k) || [], p = plans.get(k) || [];
+      mSerm += a.length; mPlan += p.length;
+      if (d.getDay() === 0) suns.push(d); else { a.forEach(e => other.push({ d, e })); p.forEach(x => other.push({ d, p: x })); }
+    }
+    nSerm += mSerm; nPlan += mPlan;
+    const name = new Date(svYear, m, 1).toLocaleDateString(undefined, { month: "long" });
+    const row = el("div", { class: "sm-month" + (svYear === nowY && m === today.getMonth() ? " now" : "") + (mSerm || mPlan ? "" : " bare"), id: "sm-m" + m, role: "group", "aria-label": `${name} ${svYear}` });
+    row.append(el("div", { class: "sm-head" }, el("b", { text: name }), el("span", { text: `${suns.length} Sundays` }), mSerm || mPlan ? el("span", { text: [mSerm ? svCount(mSerm, "sermon") : "", mPlan ? `${mPlan} planned` : ""].filter(Boolean).join(", ") }) : null));
+    for (let i = 0; i < 5; i++) {
+      const d = suns[i]; if (!d) { row.append(el("div", { class: "sm-sun none", "aria-hidden": "true" })); continue; }
+      const k = svKey(d), a = byDay.get(k) || [], p = plans.get(k) || [], ahead = d >= today;
+      if (!ahead || k === tk) { nSun++; if (a.length) nWith++; }
+      const dn = el("div", { class: "sm-dn" }, el("span", { class: "wk", text: "Sun" }), el("span", { text: String(d.getDate()) }));
+      if (ahead) dn.append(el("button", { type: "button", class: "sm-add", "aria-label": `Plan a sermon for ${svLong(k)}`, title: "Plan a sermon for this Sunday", text: "+", onclick: () => planEdit(null, { date: k }) }));
+      const es = el("div", { class: "sm-es" }); a.forEach(x => es.append(entry(x.r, x.d))); p.forEach(x => es.append(planEntry(x)));
+      row.append(el("div", { class: "sm-sun" + (a.length || p.length ? "" : " empty") + (ahead ? " ahead" : "") + (k === tk ? " today" : "") }, dn, es));
+    }
+    if (other.length) {
+      const o = el("div", { class: "sm-other" }, el("span", { text: "Other days" }));
+      other.sort((x, y) => x.d - y.d).forEach(x => {
+        const day = el("i", { text: svFmt(x.d, { weekday: "short", day: "numeric" }) });
+        if (x.e) o.append(el("button", { type: "button", title: [x.e.r.title, x.e.r.text, x.e.d.service].filter(Boolean).join(" · "), onclick: () => svOpen(x.e.r.id) }, day, x.e.r.title));
+        else o.append(el("button", { type: "button", class: "plan", title: "Planned. Open to change it or start writing.", onclick: () => planEdit(x.p.id) }, day, x.p.title || x.p.text || x.p.note || "Planned"));
+      });
+      row.append(o);
+    }
+    grid.append(row);
+  }
+  const sum = [svCount(nSerm, "sermon") + (svYear > nowY ? "" : " preached"), nSun ? `a sermon on ${nWith} of ${svCount(nSun, "Sunday")}${svYear === nowY ? " so far" : ""}` : "", nPlan ? `${nPlan} planned` : ""].filter(Boolean).join(" · ");
+  body.append(el("div", { class: "sv-bar" }, el("span", { class: "hint", text: `${svYear}: ${sum}` }),
+    el("div", { class: "sv-year" }, step(-1, "The year before"), sel, step(1, "The year after")),
+    el("button", { type: "button", class: "btn", text: "This month", onclick: () => { svYear = nowY; drawSermons(); const e = $("#sm-m" + today.getMonth()); if (e) e.scrollIntoView({ block: "start", behavior: "smooth" }); } })), grid);
+}
+
+/* By series: each series or tag with its sermons in the order they were preached, and anything planned for it. */
+function svSeries(body, rows) {
+  const groups = new Map(), g = name => { const k = name.toLowerCase(); if (!groups.has(k)) groups.set(k, { name, rows: [], plans: [] }); return groups.get(k); };
+  rows.forEach(r => (r.tags || []).forEach(t => g(t).rows.push(r)));
+  svPlans().forEach(p => tagsOf({ series: p.series }).forEach(t => g(t).plans.push(p)));
+  const none = rows.filter(r => !(r.tags || []).length).sort(svNewFirst);
+  const last = x => Math.max(0, ...x.rows.map(svWhen), ...x.plans.map(p => p.date ? +svFromKey(p.date) : 0));
+  const list = [...groups.values()].sort((a, b) => last(b) - last(a) || a.name.localeCompare(b.name));
+  body.append(el("div", { class: "sv-bar" }, el("span", { class: "hint", text: list.length ? `${svCount(list.length, "series", "series")}, the most recent first. Each sermon is listed in the order it was preached.` : "" }),
+    el("button", { type: "button", class: "btn", text: "Lay out a series", onclick: () => planSeriesOpen() })));
+  if (!list.length) body.append(el("div", { class: "empty", text: svQ.trim() ? "No series matches that." : "No series yet. Give a sermon a series or tag in its details, and the sermons that share it gather here." }));
+  const wrap = el("div", { class: "sv-groups" });
+  list.forEach(x => {
+    x.rows.sort(svOldFirst); x.plans.sort((a, b) => (a.date || "9").localeCompare(b.date || "9"));
+    const sub = [x.rows.length ? svSpan(x.rows.map(r => r.when)) : "Not begun", x.plans.length ? `${x.plans.length} planned` : ""].filter(Boolean).join(" · ");
+    wrap.append(svGroup(x.name.toLowerCase(), x.name, sub, x.rows.length, true, [...x.rows.map((r, i) => svRow(r, { n: i + 1 })), ...x.plans.map(svPlanRow)],
+      el("div", { class: "g-f" }, el("button", { type: "button", class: "btn sm", text: "Plan the next one", onclick: () => planEdit(null, { ...(planNextOpen() || {}), series: x.name }) })), true));
+  });
+  if (none.length) wrap.append(svGroup("\u0000none", "Not in a series", "Sermons with no series or tag, newest first", none.length, !list.length, none.map(r => svRow(r))));
+  body.append(wrap);
+}
+
+/* By topic: what Claude's analysis found in each sermon (themes, doctrines, approach, tone), most preached first. */
+const SV_TOPICS = { themes: ["Themes", r => r.ai.themes], doctrines: ["Doctrines", r => r.ai.doctrines], approach: ["Approach", r => [r.ai.approach]], tone: ["Tone", r => r.ai.tone] };
+function svTopics(body, rows) {
+  const done = rows.filter(r => r.ai), not = rows.filter(r => !r.ai).sort(svNewFirst), f = SV_TOPICS[svTopic][1], groups = new Map();
+  done.forEach(r => { const seen = new Set(); (f(r) || []).forEach(t => { t = String(t || "").trim(); const k = t.toLowerCase(); if (!k || seen.has(k)) return; seen.add(k); if (!groups.has(k)) groups.set(k, { name: capFirst(t), rows: [] }); groups.get(k).rows.push(r); }); });
+  const list = [...groups.values()].sort((a, b) => b.rows.length - a.rows.length || a.name.localeCompare(b.name));
+  const many = list.filter(x => x.rows.length > 1), once = list.filter(x => x.rows.length === 1), showOnce = svOnce || !many.length || !!svQ.trim();
+  body.append(el("div", { class: "sv-bar" },
+    el("div", { class: "sv-seg", role: "group", "aria-label": "Group sermons by" }, ...Object.entries(SV_TOPICS).map(([k, [t]]) => el("button", { type: "button", class: "chip", "aria-pressed": String(svTopic === k), text: t, onclick: () => { svTopic = k; drawSermons(); } }))),
+    el("span", { class: "hint", text: list.length ? `${list.length} ${SV_TOPICS[svTopic][0].toLowerCase()} across ${svCount(done.length, "analyzed sermon")}. A sermon sits under each one it touches.` : "" })));
+  if (!list.length) body.append(el("div", { class: "empty", text: svQ.trim() ? "No topic matches that." : "Topics come from Claude's analysis of each sermon. Open a sermon, go to Analysis, and have Claude read it; its themes and doctrines will gather here." }));
+  const wrap = el("div", { class: "sv-groups" });
+  const add = (x, i) => { x.rows.sort(svNewFirst); const lastD = x.rows.find(r => r.when); wrap.append(svGroup(svTopic + ":" + x.name.toLowerCase(), x.name, lastD ? `Last preached ${fmtMonth(lastD.when)}` : "Not dated", x.rows.length, i < (svNarrow.matches ? 1 : 4), x.rows.map(r => svRow(r)))); };
+  many.forEach(add); if (showOnce) once.forEach((x, i) => add(x, many.length + i));
+  if (not.length) wrap.append(svGroup("\u0000not", "Not analyzed yet", "Open one and have Claude read it under Analysis to give it topics", not.length, false, not.map(r => svRow(r))));
+  body.append(wrap);
+  if (once.length && many.length && !svQ.trim()) body.append(el("div", {}, el("button", { type: "button", class: "btn", text: svOnce ? "Hide those preached once" : `Show the ${once.length} preached once`, onclick: () => { svOnce = !svOnce; drawSermons(); } })));
+}
+
+/* By book: sermons under the book of their primary text, in the Bible's order, then by chapter and verse. */
+function svBookOf(r) {
+  const t = String(r.text || "").trim(); if (!t) return null;
+  const f = findRefs(t)[0], ref = f ? f.ref : (normalizeRef(t) || t), b = bibleBook(ref); if (b < 0) return null;
+  const m = ref.slice(ref.lastIndexOf(" ") + 1).match(/^(\d+)(?::(\d+))?/);
+  return { b, ch: m ? +m[1] : 0, v: m && m[2] ? +m[2] : 0 };
+}
+function svBooks(body, rows) {
+  const books = new Map(), none = [];
+  rows.forEach(r => { const at = svBookOf(r); if (!at) { none.push(r); return; } if (!books.has(at.b)) books.set(at.b, []); books.get(at.b).push({ r, at }); });
+  const count = nt => [...books.keys()].filter(b => BIBLE[b].nt === nt).length, total = nt => BIBLE.filter(b => b.nt === nt).length;
+  body.append(el("div", { class: "sv-bar" }, el("span", { class: "hint", text: books.size ? `Primary texts from ${books.size} of 66 books. Each sermon sits under the book of its primary text, in order of chapter and verse.` : "" })));
+  if (!books.size) body.append(el("div", { class: "empty", text: svQ.trim() ? "No sermon matches that." : "Give a sermon a primary text in its details, and it will be filed here under its book." }));
+  for (const nt of [false, true]) {
+    const ids = [...books.keys()].filter(b => BIBLE[b].nt === nt).sort((a, b) => a - b); if (!ids.length) continue;
+    body.append(el("h2", { class: "sv-h" }, nt ? "New Testament" : "Old Testament", el("span", { text: `${count(nt)} of ${total(nt)} books` })));
+    const wrap = el("div", { class: "sv-groups" });
+    ids.forEach(b => {
+      const list = books.get(b).sort((x, y) => x.at.ch - y.at.ch || x.at.v - y.at.v || svOldFirst(x.r, y.r)), chs = [...new Set(list.map(x => x.at.ch).filter(Boolean))];
+      wrap.append(svGroup("b" + b, BIBLE[b].name, [BIBLE[b].genre, chs.length ? (chs.length === 1 ? "chapter " : "chapters ") + (chs.length > 12 ? chs.slice(0, 12).join(", ") + ", and more" : chs.join(", ")) : ""].filter(Boolean).join(" · "), list.length, true, list.map(x => svRow(x.r))));
+    });
+    body.append(wrap);
+  }
+  if (none.length) { const wrap = el("div", { class: "sv-groups one" }); wrap.append(svGroup("\u0000none", "No primary text", "Sermons with no text given in their details, or one that names no book", none.length, !books.size, none.sort(svNewFirst).map(r => svRow(r)))); body.append(wrap); }
+}
+
+/* Planning: the weeks ahead, service by service. Each service is open, planned, or already a sermon in the binder. Ideas
+   with no date wait at the side until they are given one. */
+let planSvc = null;   // lowercase names of the services given a place every week; null until the preacher chooses
+try { const j = JSON.parse(localStorage.getItem("pb-plan-svcs") || "null"); if (Array.isArray(j)) planSvc = new Set(j.map(String)); } catch {}
+const planDayServices = () => settings.services.filter(s => s.day != null).sort((a, b) => (a.time || "99").localeCompare(b.time || "99"));
+function planShown() {
+  const all = planDayServices(), mine = planSvc ? all.filter(s => planSvc.has(s.name.toLowerCase())) : [];
+  if (mine.length) return mine;
+  const sun = all.filter(s => s.day === 0); return sun.length ? sun : all;   // Sundays, until he says otherwise
+}
+function planTaken() {
+  const t = new Set();
+  (dashRows || []).forEach(r => r.deliveries.forEach(d => { if (d.when) t.add(svKey(d.when) + "|" + d.service.toLowerCase()); }));
+  planItems().forEach(p => { if (p.date) t.add(p.date + "|" + (p.service || "").toLowerCase()); });
+  return t;
+}
+function planNextOpen(svcName, from) {   // the next date a service is free: { date, service }
+  const taken = planTaken(), svcs = svcName ? planDayServices().filter(s => sameName(s.name, svcName)) : planShown(); if (!svcs.length) return null;
+  const d = from ? svFromKey(from) : svToday();
+  for (let i = 0; i < 800; i++, d.setDate(d.getDate() + 1)) for (const s of svcs) if (s.day === d.getDay() && !taken.has(svKey(d) + "|" + s.name.toLowerCase())) return { date: svKey(d), service: s.name };
+  return null;
+}
+async function planStart(id) {   // a planned sermon becomes a sermon in the binder, dated for its service
+  const p = plan[id]; if (!p || p.x) return;
+  const r = blank(), ref = normalizeRef(p.text) || p.text, svc = p.service ? svcByName(p.service) || { name: p.service } : null;
+  r.meta.title = p.title; r.meta.text = ref; r.meta.series = p.series;
+  if (svc) r.meta.service = svc.name;
+  if (p.date) r.meta.when = `${p.date}T${(svc && svc.time) || (svcByName(r.meta.service) || {}).time || "10:00"}`;
+  if (normalizeRef(ref)) { const sid = uid(); scAuto.add(sid); r.html = scElement({ id: sid, ref: normalizeRef(ref), ver: settings.defVer, texts: {} }).outerHTML + "<p><br></p>"; }
+  else r.html = "<p><br></p>";
+  if (p.note) r.study = { ref: "", vers: [], base: "", questions: [], notes: `- From the plan: ${p.note}\n`, ioa: { obs: "", int: "", app: "" } };
+  r.transcript = plainFromHtml(r.html);
+  planDrop(id);
+  await store.put(r); openRec(r); await refreshLibrary(); goBuild(p.title || ref ? "edit" : "details"); fillScriptures(); window.scrollTo({ top: 0 });
+  toast(`Started ${p.title ? "“" + p.title + "”" : "the sermon"}${p.date ? " for " + svLong(p.date) : ""}${p.note ? ". Your planning note is in Study, under your notes." : ""}`);
+}
+function svPlan(body) {
+  const rows = dashRows || [], today = svToday(), tk = svKey(today), byDay = svByDay(rows), items = planItems(), pBy = svPlanByDay(items), shown = planShown(), all = planDayServices();
+  const main = el("div", { class: "pl-main" }), side = el("div", { class: "pl-side" });
+  const bar = el("div", { class: "sv-bar" }, el("span", { class: "hint", text: "The weeks ahead, service by service: open, planned, or already a sermon in your binder." }),
+    el("button", { type: "button", class: "btn primary", id: "pl-add", text: "Plan a sermon", onclick: () => planEdit(null, planNextOpen() || {}) }),
+    el("button", { type: "button", class: "btn", id: "pl-series-btn", text: "Lay out a series", onclick: () => planSeriesOpen() }));
+  main.append(bar);
+  if (all.length > 1) main.append(el("div", { class: "sv-seg", role: "group", "aria-label": "Services on the plan" }, ...all.map(s => { const on = shown.includes(s); return el("button", { type: "button", class: "chip", "aria-pressed": String(on), title: on ? "Leave this service off the plan" : "Give this service a place every week", text: s.name, onclick: () => {
+    const set = new Set(shown.map(x => x.name.toLowerCase())), k = s.name.toLowerCase();
+    if (on) { if (set.size < 2) { toast("The plan keeps at least one service."); return; } set.delete(k); } else set.add(k);
+    planSvc = set; try { localStorage.setItem("pb-plan-svcs", JSON.stringify([...set])); } catch {} drawSermons();
+  } }); })));
+  if (!all.length) main.append(el("div", { class: "empty" }, "No service has a day of the week yet, so there are no weekly places to plan. ", el("button", { type: "button", class: "link-btn", style: "margin:0", text: "Set your services", onclick: () => openSettings({ tab: "services" }) })));
+  const head = (name, date) => { const s = svcByName(name); return [name || "No service chosen", s && s.time ? fmtTime(s.time) : ""].filter(Boolean).join(" · "); };
+  const sermonSlot = e => el("div", { class: "pl-slot" },
+    el("div", { class: "k" }, el("span", { text: head(e.d.service) }), el("span", { class: "chip ok", text: "Sermon" })),
+    el("button", { type: "button", class: "t", title: "Open this sermon", text: e.r.title, onclick: () => svOpen(e.r.id) }),
+    el("div", { class: "x", text: [e.r.text, (e.r.tags || []).join(", "), e.r.words > 80 ? `about ${Math.round(e.r.minutes)} min written` : "not written yet"].filter(Boolean).join(" · ") }));
+  const planSlot = p => el("div", { class: "pl-slot planned" },
+    el("div", { class: "k" }, el("span", { text: head(p.service) }), el("span", { class: "chip accent", text: "Planned" })),
+    el("div", { class: "t", text: p.title || p.text || "Untitled" }),
+    (p.title && p.text) || p.series ? el("div", { class: "x", text: [p.title ? p.text : "", p.series].filter(Boolean).join(" · ") }) : null,
+    p.note ? el("div", { class: "note", text: p.note }) : null,
+    el("div", { class: "acts" }, el("button", { type: "button", class: "btn sm primary", text: "Start writing", onclick: () => planStart(p.id) }), el("button", { type: "button", class: "btn sm", text: "Change", onclick: () => planEdit(p.id) })));
+  let lastMo = ""; const d = new Date(today);
+  for (let i = 0; i < svWeeks * 7; i++, d.setDate(d.getDate() + 1)) {
+    const k = svKey(d), slots = shown.filter(s => s.day === d.getDay()), a = (byDay.get(k) || []).slice(), p = (pBy.get(k) || []).slice();
+    if (!slots.length && !a.length && !p.length) continue;
+    const mo = d.toLocaleDateString(undefined, { month: "long", year: "numeric" }); if (mo !== lastMo) { lastMo = mo; main.append(el("h2", { class: "pl-mo", text: mo })); }
+    const box = el("div", { class: "pl-slots" });
+    slots.forEach(s => {
+      const ai = a.findIndex(e => sameName(e.d.service, s.name)), pi = p.findIndex(x => sameName(x.service, s.name));
+      if (ai >= 0) { box.append(sermonSlot(a.splice(ai, 1)[0])); if (pi >= 0) box.append(planSlot(p.splice(pi, 1)[0])); }
+      else if (pi >= 0) box.append(planSlot(p.splice(pi, 1)[0]));
+      else box.append(el("div", { class: "pl-slot open" }, el("div", { class: "k" }, el("span", { text: head(s.name) })), el("button", { type: "button", class: "btn sm", text: "Plan this service", "aria-label": `Plan ${s.name}, ${svLong(k)}`, onclick: () => planEdit(null, { date: k, service: s.name }) })));
+    });
+    a.forEach(e => box.append(sermonSlot(e))); p.forEach(x => box.append(planSlot(x)));
+    main.append(el("div", { class: "pl-day" + (k === tk ? " today" : ""), role: "group", "aria-label": svLong(k) },
+      el("div", { class: "pl-date" }, el("span", { class: "w", text: k === tk ? "Today" : svFmt(d, { weekday: "short" }) }), el("span", { class: "n", text: String(d.getDate()) }), el("span", { class: "m", text: svFmt(d, { month: "short" }) })), box));
+  }
+  main.append(el("div", {}, el("button", { type: "button", class: "btn", text: "Show 12 more weeks", onclick: () => { svWeeks += 12; drawSermons(); } })));
+
+  // at the side: ideas with no date, plans whose date has passed, series under way, and Claude's ideas from the Overview
+  const item = (p, cls, sub, ...acts) => el("div", { class: "pl-item" + (cls ? " " + cls : "") }, el("b", { text: p.title || p.text || p.note || "Untitled" }), sub ? el("span", { class: "x", text: sub }) : null, p.note && (p.title || p.text) ? el("span", { class: "x", text: p.note }) : null, el("div", { class: "acts" }, ...acts));
+  const late = items.filter(p => p.date && p.date < tk).sort((a, b) => a.date.localeCompare(b.date));
+  if (late.length) side.append(el("div", { class: "panel" }, el("h2", { text: "Planned dates that have passed" }), el("div", { class: "hint", text: "These were planned but never started. Move each one, start it, or remove it." }),
+    ...late.map(p => item(p, "late", [`Was for ${svLong(p.date)}`, p.service, p.title ? p.text : ""].filter(Boolean).join(" · "),
+      el("button", { type: "button", class: "btn sm", text: "Move to the next open date", onclick: () => { const nx = planNextOpen(p.service) || planNextOpen(); if (!nx) { planEdit(p.id); return; } planPut({ ...p, ...nx }); drawSermons(); toast(`Moved to ${svLong(nx.date)}`); } }),
+      el("button", { type: "button", class: "btn sm", text: "Start writing", onclick: () => planStart(p.id) }),
+      el("button", { type: "button", class: "btn sm", text: "Change", onclick: () => planEdit(p.id) })))));
+  const ideas = items.filter(p => !p.date).sort((a, b) => b.u - a.u);
+  side.append(el("div", { class: "panel" }, el("div", { class: "bind-head" }, el("h2", { text: "Ideas for later" }), el("div", { class: "spacer" }), el("button", { type: "button", class: "btn sm", id: "pl-idea", text: "Add an idea", onclick: () => planEdit(null, {}) })),
+    ideas.length ? null : el("div", { class: "hint", text: "Sermons you mean to preach someday. Keep them here with no date, and give each a date when its time comes." }),
+    ...ideas.map(p => item(p, "", [p.title ? p.text : "", p.series].filter(Boolean).join(" · "),
+      el("button", { type: "button", class: "btn sm", text: "Give it a date", onclick: () => planEdit(p.id, planNextOpen(p.service) || planNextOpen() || {}) }),
+      el("button", { type: "button", class: "btn sm", text: "Start writing", onclick: () => planStart(p.id) }),
+      el("button", { type: "button", class: "btn sm", text: "Change", onclick: () => planEdit(p.id) })))));
+  const recent = +today - 120 * 864e5, under = new Map();
+  rows.forEach(r => (r.tags || []).forEach(t => { const k = t.toLowerCase(), e = under.get(k) || { name: t, rows: [] }; e.rows.push(r); under.set(k, e); }));
+  const going = [...under.values()].map(x => ({ ...x, last: x.rows.slice().sort(svNewFirst)[0] })).filter(x => svWhen(x.last) >= recent).sort((a, b) => svWhen(b.last) - svWhen(a.last)).slice(0, 6);
+  if (going.length) side.append(el("div", { class: "panel" }, el("h2", { text: "Series under way" }),
+    ...going.map(x => { const n = items.filter(p => tagsOf({ series: p.series }).some(t => sameName(t, x.name))).length;
+      return el("div", { class: "pl-item" }, el("b", { text: x.name }), el("span", { class: "x", text: `${svCount(x.rows.length, "sermon")} so far${n ? `, ${n} planned` : ""}. Last: ${x.last.title}${x.last.text ? " (" + x.last.text + ")" : ""}, ${svFmt(x.last.when, { month: "short", day: "numeric" })}.` }),
+        el("div", { class: "acts" }, el("button", { type: "button", class: "btn sm", text: "Plan the next one", onclick: () => planEdit(null, { ...(planNextOpen() || {}), series: x.name }) }))); })));
+  const have = new Set(items.map(p => p.title.toLowerCase()).filter(Boolean)), fromAI = ((dashAI && dashAI.ideas) || []).filter(i => i.title && !have.has(i.title.toLowerCase()) && !rows.some(r => sameName(r.title, i.title)));
+  if (fromAI.length) side.append(el("div", { class: "panel" }, el("h2", { text: "From Claude's read of your preaching" }), el("div", { class: "hint", text: `Ideas for balance, from the Overview's read on ${svFmt(new Date(dashAI.at), { month: "short", day: "numeric" })}.` }),
+    ...fromAI.map(i => el("div", { class: "pl-item" }, el("b", { text: i.title }), i.text ? el("span", { class: "x", text: i.text }) : null, i.why ? el("span", { class: "x", text: i.why }) : null,
+      el("div", { class: "acts" }, el("button", { type: "button", class: "btn sm", text: "Keep this idea", onclick: () => { planPut({ title: i.title, text: normalizeRef(i.text) || i.text, note: i.why }); drawSermons(); toast("Kept under Ideas for later"); } }))))));
+  else if (sample && !dashAI) side.append(el("div", { class: "panel" }, el("h2", { text: "Not sure what to preach next?" }), el("div", { class: "hint", text: "On the Overview, Claude can read all your sermons and name what has been seldom preached. Its ideas will appear here, ready to keep." }), el("div", {}, el("button", { type: "button", class: "btn sm", text: "Go to the Overview", onclick: () => setView("dash") }))));
+  body.append(el("div", { class: "pl" }, main, side));
+}
+
+/* the plan dialog: one planned sermon, or an idea when it has no date */
+let plEdit = null;
+function planEdit(id, pre = {}) {
+  const p = id && plan[id] && !plan[id].x ? plan[id] : null; if (id && !p) return;
+  const v = { date: "", service: "", title: "", text: "", series: "", note: "", ...(p || {}), ...pre };
+  if (v.date && !v.service) {   // the first service that day still free
+    const taken = planTaken(), dow = svFromKey(v.date).getDay(), day = [...planShown(), ...planDayServices()].filter(s => s.day === dow);
+    const s = day.find(s => !taken.has(v.date + "|" + s.name.toLowerCase())) || day[0]; if (s) v.service = s.name;
+  }
+  plEdit = { id: p ? p.id : null };
+  $("#pl-title").textContent = p ? "Change the plan" : v.date ? "Plan a sermon" : "Add an idea";
+  $("#pl-svc").replaceChildren(el("option", { value: "", text: "Not decided" }), ...svcNames(v.service).map(n => el("option", { value: n, text: n })));
+  const names = new Map(); knownTags().forEach(t => names.set(t.t.toLowerCase(), t.t)); planItems().forEach(x => tagsOf({ series: x.series }).forEach(t => { if (!names.has(t.toLowerCase())) names.set(t.toLowerCase(), t); }));
+  $("#pl-series-list").replaceChildren(...[...names.values()].map(t => el("option", { value: t })));
+  $("#pl-date").value = v.date; $("#pl-svc").value = v.service; $("#pl-name").value = v.title; $("#pl-text").value = v.text; $("#pl-series").value = v.series; $("#pl-note").value = v.note;
+  $("#pl-del").hidden = !p; $("#pl-msg").textContent = ""; $("#pl-save").textContent = p ? "Save" : v.date ? "Add to the plan" : "Keep the idea";
+  $("#pl-modal").hidden = false; setTimeout(() => $("#pl-name").focus(), 30);
+}
+const closePlan = () => { $("#pl-modal").hidden = true; plEdit = null; };
+$("#pl-date").addEventListener("change", () => {
+  const k = $("#pl-date").value; if (!plEdit) return;
+  if (!plEdit.id) $("#pl-save").textContent = k ? "Add to the plan" : "Keep the idea";
+  if (!k || $("#pl-svc").value) return;
+  const s = [...planShown(), ...planDayServices()].find(s => s.day === svFromKey(k).getDay()); if (s) $("#pl-svc").value = s.name;
+});
+$("#pl-form").addEventListener("submit", e => {
+  e.preventDefault(); if (!plEdit) return;
+  const raw = $("#pl-text").value.trim(), v = { date: $("#pl-date").value, service: $("#pl-svc").value, title: $("#pl-name").value.trim(), text: normalizeRef(raw) || raw, series: $("#pl-series").value.trim(), note: $("#pl-note").value.trim() };
+  if (!v.title && !v.text && !v.series && !v.note) { $("#pl-msg").textContent = "Give it a title, a text, or a note."; return; }
+  planPut({ id: plEdit.id, ...v }); closePlan(); drawSermons();
+  toast(v.date ? `Planned for ${svLong(v.date)}` : "Kept under Ideas for later");
+});
+$("#pl-del").onclick = async () => {
+  const id = plEdit && plEdit.id; if (!id) return;
+  const p = plan[id], name = p.title || p.text || "this";
+  if (!(await askConfirm("Remove it from the plan?", `“${name}” will be taken off the plan. Sermons already in your binder are not touched.`, "Remove"))) return;
+  planDrop(id); closePlan(); drawSermons(); toast("Removed from the plan");
+};
+$("#pl-cancel").onclick = closePlan;
+$("#pl-modal").addEventListener("click", e => { if (e.target.id === "pl-modal") closePlan(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#pl-modal").hidden) closePlan(); });
+
+/* Lay out a series: a name, a first date, and one line a sermon. Each sermon takes the next week that service is free.
+   Claude can draft the weeks from what the series should cover; every line stays the preacher's to change. */
+const psAims = new Map();   // "title|text" of a line Claude drafted -> its aim, kept as the plan's note
+let psDateSet = false;   // true once he chooses the first date himself; until then it follows the service
+function planSeriesOpen(pre = {}) {
+  const first = planShown()[0], nx = (first && planNextOpen(first.name)) || planNextOpen() || {};   // a series most often belongs to the first service of the week
+  psDateSet = false;
+  $("#ps-name").value = pre.series || ""; $("#ps-date").value = nx.date || "";
+  $("#ps-svc").replaceChildren(...svcNames(nx.service).map(n => el("option", { value: n, text: n }))); if (nx.service) $("#ps-svc").value = nx.service;
+  $("#pl-series-list").replaceChildren(...knownTags().map(t => el("option", { value: t.t })));
+  $("#ps-lines").value = ""; $("#ps-about").value = ""; $("#ps-ai").hidden = !sample; $("#ps-msg").textContent = ""; $("#ps-ai-msg").textContent = ""; psAims.clear(); psRun();
+  $("#ps-modal").hidden = false; setTimeout(() => $("#ps-name").focus(), 30);
+}
+const closePlanSeries = () => { $("#ps-modal").hidden = true; };
+function psLines() {
+  return $("#ps-lines").value.split("\n").map(l => l.replace(/^\s*(?:\d+[.)]|[-*•])\s+/, "").trim()).filter(Boolean).map(l => {
+    const i = l.indexOf("|"); let title = (i < 0 ? l : l.slice(0, i)).trim(), text = i < 0 ? "" : l.slice(i + 1).trim();
+    if (i < 0 && normalizeRef(l)) { text = l; title = ""; }
+    return { title, text: normalizeRef(text) || text };
+  });
+}
+function psDates(n) {   // n dates a week apart on that service, passing over the weeks already filled
+  const first = $("#ps-date").value, svc = $("#ps-svc").value.toLowerCase(); if (!first) return [];
+  const taken = planTaken(), out = [], d = svFromKey(first);
+  for (let i = 0; out.length < n && i < n + 104; i++, d.setDate(d.getDate() + 7)) if (!taken.has(svKey(d) + "|" + svc)) out.push(svKey(d));
+  return out;
+}
+function psRun() {
+  const n = psLines().length, ds = psDates(n), s = svcByName($("#ps-svc").value), first = $("#ps-date").value;
+  const off = first && s && s.day != null && svFromKey(first).getDay() !== s.day ? ` ${s.name} meets on ${DAYS[s.day]}, and that date is a ${DAYS[svFromKey(first).getDay()]}.` : "";
+  $("#ps-run").textContent = !n ? "" : !ds.length ? "Choose the first date." : `${svCount(n, "sermon")}, one a week: ${svFmt(svFromKey(ds[0]))}${n > 1 ? " to " + svFmt(svFromKey(ds[ds.length - 1])) : ""}. Weeks already filled are passed over.${off}`;
+}
+$("#ps-date").addEventListener("input", () => { psDateSet = true; });
+$("#ps-svc").addEventListener("change", () => { if (psDateSet) return; const nx = planNextOpen($("#ps-svc").value); if (nx) $("#ps-date").value = nx.date; });
+["#ps-lines", "#ps-date", "#ps-svc"].forEach(id => { $(id).addEventListener("input", psRun); $(id).addEventListener("change", psRun); });
+$("#ps-draft").onclick = async () => {
+  const name = $("#ps-name").value.trim(), about = $("#ps-about").value.trim(), n = Math.max(2, Math.min(26, Math.round(+$("#ps-n").value) || 6)), msg = $("#ps-ai-msg");
+  if (!name && !about) { msg.textContent = "Name the series, or say what it covers."; return; }
+  if (!sample) return;
+  const recent = (dashRows || []).filter(r => r.when && !r.example).sort(svNewFirst).slice(0, 40).map(r => `- ${svKey(r.when)} | ${r.title}${r.text ? " | " + r.text : ""}${(r.tags || []).length ? " | series: " + r.tags.join(", ") : ""}`);
+  const prompt = `You are helping a preacher in the churches of Christ lay out a sermon series, the way an experienced preacher plans a quarter: each sermon rooted in its own passage read in its context, each building on the one before, and together giving the congregation the whole of the subject. Speak where the Bible speaks. Do not build a sermon on a tradition, a creed, or a holiday the New Testament does not bind.
+
+Series name: ${name || "(not named yet)"}
+What it should cover: ${about || name}
+Number of sermons: ${n}
+
+His recent sermons, newest first, so the series does not repeat them:
+${recent.join("\n") || "(none recorded)"}
+
+Return ONLY a JSON object:
+{"weeks": [exactly ${n} items, in preaching order, each {"title": a plain, memorable sermon title, "text": one primary passage like "Book C:V-V", "aim": one sentence on what this sermon should leave the congregation knowing or doing}]}
+If the series walks through a book or a passage, take it in order and leave none of it out.`;
+  const btn = $("#ps-draft"); btn.disabled = true; btn.textContent = "Drafting…"; msg.textContent = "";
+  try {
+    const { value: res, cached, at } = await askJson(prompt, { id: "plan-series" });
+    const weeks = (Array.isArray(res && res.weeks) ? res.weeks : []).slice(0, 26).map(w => ({ title: cleanStr(w && w.title, 160).replace(/\|/g, "/"), text: cleanStr(w && w.text, 80).replace(/\|/g, "/"), aim: cleanStr(w && w.aim, 400) })).filter(w => w.title || w.text);
+    if (!weeks.length) msg.textContent = "Claude returned nothing to use. Try again, or say more about what it covers.";
+    else {
+      psAims.clear(); weeks.forEach(w => { const text = normalizeRef(w.text) || w.text; if (w.aim) psAims.set(`${w.title}|${text}`.toLowerCase(), w.aim); });
+      $("#ps-lines").value = weeks.map(w => [w.title, w.text].filter(Boolean).join(" | ")).join("\n"); psRun();
+      msg.textContent = cached ? savedNote(at) : "Drafted. Change any line before adding it.";
+    }
+  } catch (e) {
+    msg.textContent = { not_granted: "Claude was not allowed for this page.", rate_limited: "Too many requests right now. Try again in a minute." }[e && e.code] || "The draft did not finish. Try again.";
+  }
+  btn.disabled = false; btn.textContent = "Draft with Claude";
+};
+$("#ps-form").addEventListener("submit", e => {
+  e.preventDefault();
+  const name = $("#ps-name").value.trim(), lines = psLines(), svc = $("#ps-svc").value, msg = $("#ps-msg");
+  if (!name) { msg.textContent = "Give the series a name."; $("#ps-name").focus(); return; }
+  if (!lines.length) { msg.textContent = "Write at least one sermon, one per line."; $("#ps-lines").focus(); return; }
+  const ds = psDates(lines.length); if (ds.length < lines.length) { msg.textContent = "Choose the first date."; $("#ps-date").focus(); return; }
+  lines.forEach((l, i) => planPut({ date: ds[i], service: svc, title: l.title, text: l.text, series: name, note: psAims.get(`${l.title}|${l.text}`.toLowerCase()) || "" }));
+  closePlanSeries(); svSub = "plan"; try { localStorage.setItem("pb-sermons-sub", "plan"); } catch {}
+  if (view === "sermons") { svTabsDraw(); drawSermons(); } else setView("sermons");
+  toast(`${svCount(lines.length, "sermon")} added to the plan for ${name}`);
+});
+$("#ps-cancel").onclick = closePlanSeries;
+$("#ps-modal").addEventListener("click", e => { if (e.target.id === "ps-modal") closePlanSeries(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#ps-modal").hidden) closePlanSeries(); });
 
 /* ---------------- Text Study ---------------- */
 /* Study a passage the way a preacher does before writing: the text in several translations laid over one another so
@@ -12180,7 +12891,7 @@ function setView(v) {
   if (v !== "edit") $("#sel-pop").hidden = true;
   const top = v === "edit" ? "build" : v;
   for (const t of document.querySelectorAll(".tab")) { const on = t.dataset.view === top; t.setAttribute("aria-selected", String(on)); t.tabIndex = on ? 0 : -1; }
-  for (const id of ["dash", "build", "study", "edit", "present", "materials", "analysis"]) $("#view-" + id).hidden = id !== v;
+  for (const id of ["dash", "sermons", "build", "study", "edit", "present", "materials", "analysis"]) $("#view-" + id).hidden = id !== v;
   $("#subtabs").hidden = top !== "build";
   for (const b of document.querySelectorAll("#subtabs .subtab")) { const on = b.dataset.sub === buildSub; b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1; }
   $("#build-details").hidden = buildSub !== "details"; $("#build-bind").hidden = buildSub !== "bindings"; $("#build-series").hidden = buildSub !== "series"; $("#build-slides").hidden = buildSub !== "slides"; $("#build-listen").hidden = buildSub !== "listen";
@@ -12188,6 +12899,7 @@ function setView(v) {
   if (v === "build" && buildSub === "slides") renderSlidesTab();
   if (v === "build" && buildSub === "listen") renderListen();
   if (v === "dash") renderDash(true);
+  if (v === "sermons") renderSermons(true);
   if (v === "build") renderBindings();
   if (v === "study") { placeStudy("view"); renderStudy(); }
   if (v === "edit") { refreshCueLabels(); renderEditStats(); renderSuggestions(); renderOutline(); requestAnimationFrame(renderGutter); if (sideTab === "st") { placeStudy("side"); renderStudy(); } }
@@ -12259,7 +12971,7 @@ $("#skip-link").addEventListener("click", e => { e.preventDefault(); $("#main").
   if (!all.length) await store.put(S);
   openRec(S); await refreshLibrary(); startSync();
   if (!idb) syncSettled.then(() => { if (!cdb) toast("This browser is not keeping sermons between visits. Open Pulpit Binder in Claude while signed in so they are saved to your account."); });
-  const h = (location.hash || "").slice(1); if (h === "build" || !h) goBuild(buildSub); else setView(["dash", "study", "edit", "slides", "listen", "bindings", "series", "present", "materials", "analysis"].includes(h) ? h : "build");
+  const h = (location.hash || "").slice(1); if (h === "build" || !h) goBuild(buildSub); else setView(["dash", "sermons", "study", "edit", "slides", "listen", "bindings", "series", "present", "materials", "analysis"].includes(h) ? h : "build");
 })();
 if (window.claude && window.claude.use) {
   claude.use("sample").then(s => { sample = s; if (!s) { $("#btn-ai").hidden = true; $("#btn-suggest").hidden = true; $("#btn-ao").hidden = true; } renderSuggestions(); matSaveState(); }).catch(() => { $("#btn-ai").hidden = true; $("#btn-suggest").hidden = true; });
