@@ -6,6 +6,8 @@ Today it runs inside Claude as a published page on Jarred Pettijohn's account, w
 
 ## What it does
 
+The menu has two modes. **The binder** is every sermon at once: Sermons and the Overview. **A sermon** is the one that is open: Write, Study, Present, Materials, and Analysis. The menu shows only the sections of the mode it is in. Inside a sermon, its name at the top of the page is also the way to another sermon (or Ctrl+K), and "Binder" in the menu goes back out. In the binder, "Continue" goes back to the screen that was left. Settings, light or dark, importing, and who is signed in are under the account button, at the foot of the side column or the right of the top bar. The page opens on the screen and sermon it was last on.
+
 - **Overview:** every sermon at once: frequency, length, Bible coverage by book and section, themes, doctrines, approach, tone, themes over time, and Claude's read across all of it.
 - **Sermons:** every sermon laid out six ways, each its own tab on the page, with a search across them:
   - **By month:** a year of Sundays, one row a month and one column for each Sunday in it, showing what was preached at each service. Sermons on other days follow their month. Sundays still ahead can be planned from the grid. On a phone the months stack, newest first.
@@ -48,6 +50,7 @@ pip install playwright        # uses an installed Chromium
 python3 tests/browser/dash.py # dashboard with 26 seeded sermons
 python3 tests/browser/sermons.py   # the Sermons tab: by month, series, topic, book, and as a list, Planning, and the plan syncing between machines
 python3 tests/browser/pk.py   # slide picker, Canva mock, Scripture slides
+python3 tests/browser/nav.py     # the menu's two modes, the sermon's name as the chooser, the account menu, opening where he left off
 python3 tests/browser/shell.py   # sidebar, Settings page, AI and images
 python3 tests/browser/reading.py   # Scripture reading page on Materials
 python3 tests/browser/scfmt.py   # formatting Scripture and slides following it

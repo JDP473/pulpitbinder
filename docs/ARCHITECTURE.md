@@ -15,6 +15,18 @@ Everything lives in `pulpit-binder.html`: CSS tokens and styles at the top, the 
 
 `setView(v)` switches views and remembers the place in the URL hash. Build's sections use the `#subtabs` bar and `goBuild(sub)`; the editor is still its own view internally (`edit`), shown under the Build tab.
 
+### The shell: the binder, and one sermon
+
+`setView` also sets the mode, `body[data-mode]`: `binder` for `sermons` and `dash` (`BINDER_VIEWS`), `sermon` for every other view. `shellMode()` hides the `.tab` buttons that do not belong to the mode, and shows `#tab-binder` (a plain button, not a tab) inside a sermon. The open sermon `S` stays loaded on binder screens; it is only not shown.
+
+- The header (`header.top`) holds the brand, `#btn-new-top` (binder only), the menu (`nav.tabs`, with the tab list in `.tabs-in`), and the account block `#acct`: the saved mark `#sync` and `#btn-acct`, whose menu `#acct-menu` holds Settings, light or dark, Import sermons, and Delete several. The hosted shim adds Account, Site admin, and Sign out to that menu.
+- The open sermon is named in `#sermon-bar`, at the top of `#main`, in sermon mode only: `#sermon-card` (the title, which opens the sermon list), the time to preach, `#btn-sermon` with what belongs to this sermon (Versions, the blog, Delete), and the details row.
+- `goBinder()` returns to `lastBinderView`. `continueSermon()` (the Continue buttons on Sermons and the Overview) returns to `lastSermonView`. `spOpen` enters a sermon when it is chosen from the binder and keeps the screen when another is chosen from inside one.
+- `menuWire(btn, menu)` gives both menus their keyboard handling.
+- `pb-last` in `localStorage` is `{ view, id }`: the last screen and the last open sermon on this device, written by `setView` and `openRec` (`rememberPlace`). At boot the remembered sermon is opened if it is still there; a hash in the address decides the screen, otherwise the remembered screen does, and a remembered sermon screen whose sermon is gone becomes the Sermons list. A first visit opens Write.
+- `acctWho(user)` names the account when the page is told who is signed in: `claude.hosted` on the hosted site, or `user.me()` on Claude where the page has been granted profiles. Otherwise it reads "Your binder".
+- Layout: a side column from 1100px, a row across the top from 701 to 1099px, and on a phone a top bar with a bottom bar that holds two sections in the binder and six inside a sermon.
+
 ## Sermon record
 
 ```

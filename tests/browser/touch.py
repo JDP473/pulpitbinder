@@ -25,8 +25,14 @@ async def main():
                 else: await r.abort()
             await page.route("**/*", route)
             await page.goto("https://x.test/"); await page.wait_for_timeout(700)
-            for v in ["dash", "build", "study", "edit", "present", "materials", "analysis"]:
-                await page.click("#tab-" + v); await page.wait_for_timeout(450)
+            for v in ["build", "study", "edit", "present", "materials", "analysis", "dash", "sermons"]:
+                # the manuscript is a part of Write, and the binder's two sections are reached through Binder
+                if v == "edit": await page.click("#tab-build"); await page.click("#sub-edit")
+                elif v in ("dash", "sermons"):
+                    if not await page.is_visible("#tab-" + v): await page.click("#tab-binder")
+                    await page.click("#tab-" + v)
+                else: await page.click("#tab-" + v)
+                await page.wait_for_timeout(450)
                 r = await page.evaluate(CHECK)
                 print(scheme, v, "overflow", r["overflow"], "small", r["small"][:6], "zoom", r["zoom"][:4])
                 bad += r["overflow"] > 0 or len(r["zoom"])

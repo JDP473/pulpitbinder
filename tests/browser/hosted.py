@@ -70,8 +70,9 @@ async def main():
             print("app: title", await pg.title(), "sync", await pg.text_content("#sync"), "speaker default", await pg.evaluate("JSON.parse(localStorage.getItem('pb-settings') || '{}').speaker || null"))
             print("app: no-key notice", await pg.evaluate("[...document.querySelectorAll('[role=status]')].map(e => e.textContent).find(t => t.includes('Anthropic API key')) || null"))
             print("app: live view button hidden", await pg.evaluate("document.querySelector('#btn-live').hidden"))
-            await pg.click("#btn-sermon"); await pg.wait_for_timeout(200)
-            print("app: More menu has", await pg.evaluate("[...document.querySelectorAll('#sermon-menu .menu-item')].map(b => b.textContent).slice(-2)"))
+            await pg.click("#btn-acct"); await pg.wait_for_timeout(200)
+            print("app: signed in as", await pg.evaluate("[document.querySelector('#acct-name').textContent, [...document.querySelector('#acct-who').children].map(e => e.textContent)]"))
+            print("app: the account menu ends with", await pg.evaluate("[...document.querySelectorAll('#acct-menu .menu-item')].map(b => b.textContent).slice(-2)"))
             await pg.screenshot(path=str(OUT / "hosted_app_menu_1400_light.png"))
             await pg.keyboard.press("Escape")
 
@@ -169,20 +170,22 @@ async def main():
             await pg.goto(base + "/register"); await pg.fill("input[name=name]", "Sam Preacher"); await pg.fill("input[name=email]", "owner@example.com"); await pg.fill("input[name=password]", "correct horse battery")
             await pg.click("button[type=submit]"); await pg.wait_for_url(base + "/app"); await pg.wait_for_timeout(2500)
             print("next account on the same browser holds", await pg.evaluate(IDB))
-            # The Sign out button beside Settings clears this browser's copy too
+            # Sign out, in the account menu with Settings, clears this browser's copy too
             await pg.screenshot(path=str(OUT / "hosted_signout_1400_light.png"))
-            print("sign out button", await pg.evaluate("(b => b && [b.textContent, b.getAttribute('aria-label'), b.getBoundingClientRect().width > 0])(document.querySelector('#btn-signout'))"))
-            await pg.click("#btn-signout"); await pg.wait_for_url(base + "/"); await pg.wait_for_timeout(500)
+            await pg.click("#btn-acct"); await pg.wait_for_timeout(150)
+            print("sign out", await pg.evaluate("[...document.querySelectorAll('#acct-menu .menu-item')].map(b => b.textContent.trim())"))
+            await pg.click("#acct-menu .menu-item:has-text('Sign out')"); await pg.wait_for_url(base + "/"); await pg.wait_for_timeout(500)
             print("after sign out", await pg.evaluate(IDB), "signed-in data attr", await pg.evaluate("document.documentElement.dataset.auth"))
             await ctx.close()
 
-            # On a phone, Sign out sits in the header beside Settings and Light or dark
+            # On a phone, the account button is in the top bar, and Sign out is in its menu
             ctx, pg = await new_page(390, "dark")
             await pg.goto(base + "/login"); await pg.fill("input[name=email]", "pat2@example.com"); await pg.fill("input[name=password]", "correct horse battery")
             await pg.click("button[type=submit]"); await pg.wait_for_url(base + "/app"); await pg.wait_for_timeout(2500)
             await pg.screenshot(path=str(OUT / "hosted_signout_390_dark.png"))
-            print("phone sign out visible", await pg.is_visible("#btn-signout"), "scrollW", await pg.evaluate("[document.documentElement.scrollWidth, innerWidth]"))
-            await pg.click("#btn-signout"); await pg.wait_for_url(base + "/"); await pg.wait_for_timeout(300)
+            await pg.click("#btn-acct"); await pg.wait_for_timeout(150)
+            print("phone sign out visible", await pg.is_visible("#acct-menu .menu-item:has-text('Sign out')"), "scrollW", await pg.evaluate("[document.documentElement.scrollWidth, innerWidth]"))
+            await pg.click("#acct-menu .menu-item:has-text('Sign out')"); await pg.wait_for_url(base + "/"); await pg.wait_for_timeout(300)
             print("phone signed out", await pg.evaluate("document.documentElement.dataset.auth"), "errors", pg.errs)
             # The account pages' header has one too
             await pg.goto(base + "/login"); await pg.fill("input[name=email]", "pat2@example.com"); await pg.fill("input[name=password]", "correct horse battery")
