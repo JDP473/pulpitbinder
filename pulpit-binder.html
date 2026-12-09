@@ -2795,9 +2795,24 @@ const lastSig = new WeakMap();   // each open sermon as it was last saved
 function commitSave() {
   saveT = null;
   const g = sigStr(S), same = lastSig.get(S) === g; lastSig.set(S, g);
-  if (same) { store.put(S); touchLibrary(); if (S.syncedAt == null) queueCloud(); return; }
+  if (same) { const p = store.put(S); touchLibrary(); if (S.syncedAt == null) queueCloud(); return p; }
   verLocalTick();
-  S.updatedAt = Date.now(); store.put(S); touchLibrary(); queueCloud();
+  S.updatedAt = Date.now(); const p = store.put(S); touchLibrary(); queueCloud(); return p;
+}
+/* The last words before the page closes. A save begun as the page goes away is not always finished by the browser, so the
+   same words are also written where a write is finished at once, and put back on the next visit if the save never landed. */
+const LAST = "pb-last-";
+function lastKeep(r) { if (!idb) return; try { const s = JSON.stringify({ id: r.id, u: r.updatedAt, html: r.html, meta: r.meta }); if (s.length < 1500000) localStorage.setItem(LAST + r.id, s); } catch {} }
+function lastDrop(id, u) { try { const j = JSON.parse(localStorage.getItem(LAST + id) || "null"); if (j && j.u <= u) localStorage.removeItem(LAST + id); } catch {} }
+async function lastRestore() {
+  const keys = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith(LAST)) keys.push(k); } } catch { return; }
+  for (const k of keys) {
+    try {
+      const j = JSON.parse(localStorage.getItem(k) || "null");
+      if (idb && j && j.id && typeof j.html === "string" && j.u) await store.patch(j.id, r => { if ((r.updatedAt || 0) >= j.u) return false; r.html = j.html; r.transcript = plainFromHtml(j.html); if (j.meta) r.meta = j.meta; r.updatedAt = j.u; });
+      localStorage.removeItem(k);
+    } catch {}
+  }
 }
 const save = () => { lastEditAt = Date.now(); clearTimeout(saveT); saveT = setTimeout(commitSave, 500); };
 
@@ -9555,7 +9570,7 @@ function flushPending() {
   if (edT) onEdit(true);
   if (mdT) { clearTimeout(mdT); mdT = 0; mdApply(false); }
   if (recT || thT) { clearTimeout(recT); clearTimeout(thT); recT = null; thT = 0; save(); }
-  if (saveT) { clearTimeout(saveT); commitSave(); }
+  if (saveT) { clearTimeout(saveT); const r = S, p = commitSave(), u = r.updatedAt; lastKeep(r); Promise.resolve(p).then(ok => { if (ok) lastDrop(r.id, u); }); }
   if (cloudT) flushCloud();
 }
 addEventListener("pagehide", flushPending);
@@ -12965,7 +12980,7 @@ $("#skip-link").addEventListener("click", e => { e.preventDefault(); $("#main").
 
 /* ---------------- boot ---------------- */
 (async () => {
-  idb = await openDB();
+  idb = await openDB(); await lastRestore();
   const all = (await store.all()).sort((a, b) => b.updatedAt - a.updatedAt);
   S = all[0] || exampleRec();
   if (!all.length) await store.put(S);

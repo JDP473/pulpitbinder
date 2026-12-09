@@ -3,7 +3,8 @@ so every tab in the test sees the same account, and each tab can be cut off (win
 uploads refused (localStorage __upfail). Covers:
   1. switching sermons right after typing keeps the last words of the sermon being left, here and in the account
   2. a failed save is tried again on its own, without another edit, and the status says so meanwhile
-  3. closing the page right after typing keeps the words for next time, and they then go up
+  3. closing the page right after typing keeps the words for next time, and they then go up; a save the browser never
+     finished as the page closed is made good from the copy written beside it
   4. the same sermon changed in two tabs while one was cut off: the sermon stays one sermon, and the other wording is
      kept as a version of it
   5. a tab with nothing unsent picks up a change made in another tab on the same device
@@ -129,6 +130,21 @@ async def main():
         check("3. the words typed just before closing are on this device", "Typed just before closing." in (await page.evaluate(LOCAL_HTML, "two") or ""), True)
         ok = await _has(page, "two", "Typed just before closing.")
         check("3. and go up on the next visit", ok, True)
+
+        # 3b. the save begun on closing never landed: the copy written beside it is put back, and a copy older than the sermon is not
+        await until(page, lambda: is_state(page, 'synced'))
+        await page.evaluate("""async f => { const had = await (eval(f))('two');
+          localStorage.setItem('pb-last-two', JSON.stringify({ id: 'two', u: Date.now(), html: had.replace('</p>', ' Kept beside the save.</p>') }));
+          localStorage.setItem('pb-last-one', JSON.stringify({ id: 'one', u: 1, html: '<p>An old copy.</p>' })); }""", LOCAL_HTML)
+        await page.close(); page = await tab()
+        await until(page, lambda: is_state(page, 'synced'))
+        two = await page.evaluate(LOCAL_HTML, "two") or ""
+        check("3b. words the closing save missed are put back on this device", "Kept beside the save." in two, True)
+        check("3b. with the rest of the sermon as it was", "Typed just before closing." in two, True)
+        check("3b. and they are in the editor", await page.evaluate("document.querySelector('#editor').textContent.includes('Kept beside the save.')"), True)
+        check("3b. and go up to the account", await _has(page, "two", "Kept beside the save."), True)
+        check("3b. an older copy changes nothing", "An old copy." not in (await page.evaluate(LOCAL_HTML, "one") or "An old copy."), True)
+        check("3b. neither copy is kept afterwards", await page.evaluate("Object.keys(localStorage).filter(k => k.startsWith('pb-last-'))"), [])
 
         # 5. a second tab with nothing unsent follows a change made in the first
         other = await tab()

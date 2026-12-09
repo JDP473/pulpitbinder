@@ -101,7 +101,7 @@ async def main():
         # sections open at their top; long pages have jump links
         await page.click("#tab-materials"); await page.wait_for_timeout(500)
         chips = await js("[...document.querySelectorAll('#mat-jump .jump-b')].map(b => b.textContent)")
-        check("Materials has jump links to its parts", chips, ["Slide theme", "Back of the bulletin", "Scripture reading", "Social media invitations", "Quotes to share"])
+        check("Materials has jump links to its parts", chips, ["Slide theme", "Slides as PowerPoint", "Back of the bulletin", "Scripture reading", "Social media invitations", "Quotes to share"])
         await page.click("#mat-jump .jump-b:has-text('Quotes to share')"); await page.wait_for_timeout(900)
         check("a jump link brings its part to the top", await js("(() => { const r = document.querySelector('#mat-quotes').getBoundingClientRect(); return r.top >= 0 && r.top < 200; })()"))
         await page.screenshot(path=str(OUT / "usability_jump.png"))
