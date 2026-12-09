@@ -7,7 +7,7 @@ Everything lives in `pulpit-binder.html`: CSS tokens and styles at the top, the 
 | Tab | Section id | Render entry |
 |---|---|---|
 | Dashboard | `#view-dash` | `renderDash()` gathers every sermon, `drawDash()` draws |
-| Sermons: By month, By series, By topic, By book, Planning | `#view-sermons` (`#sv-tabs`, `#sv-body`) | `renderSermons()` gathers the same rows, `drawSermons()` draws the chosen view (`svMonth`, `svSeries`, `svTopics`, `svBooks`, `svPlan`) |
+| Sermons: By month, By series, By topic, By book, List, Planning | `#view-sermons` (`#sv-tabs`, `#sv-body`) | `renderSermons()` gathers the same rows, `drawSermons()` draws the chosen view (`svMonth`, `svSeries`, `svTopics`, `svBooks`, `svList`, `svPlan`) |
 | Build: Details, Slides, Listen, Bindings | `#view-build` (`#build-details`, `#build-slides`, `#build-listen`, `#build-bind`) | `renderBindings()`, `renderSlidesTab()`, `renderListen()`, `renderMediaPanel()` |
 | Build: Edit manuscript | `#view-edit` | `renderGutter()`, `renderSuggestions()`, `renderOutline()` |
 | Present | `#view-present` | `renderPresent()` |
@@ -126,10 +126,11 @@ The manuscript read aloud through the browser's own voices (`speechSynthesis`; t
 
 ## Sermons and the plan
 
-The Sermons tab draws the Dashboard's rows (`dashRows`, from `gatherDash`) five ways; `svSub` is the view showing, remembered in `localStorage` (`pb-sermons-sub`). A sermon presented more than once sits on each day it was preached (`svByDay`). Days are named by their local date (`svKey`). `drawSermons` skips a redraw that would show the same thing, so a sync arriving does not take the focus or close a group.
+The Sermons tab draws the Dashboard's rows (`dashRows`, from `gatherDash`) six ways; `svSub` is the view showing, remembered in `localStorage` (`pb-sermons-sub`). A sermon presented more than once sits on each day it was preached (`svByDay`). Days are named by their local date (`svKey`). `drawSermons` skips a redraw that would show the same thing, so a sync arriving does not take the focus or close a group.
 
 - By month (`svMonth`): one row a month, one column for each Sunday. From 900px down the months stack, newest first for this year and earlier, and a month with nothing in it folds to its heading.
 - By series, By topic, By book: groups are `<details>` (`svGroup`); which are open is kept in `svOpenState` for the visit. A sermon's book comes from its primary text (`svBookOf`).
+- List (`svList`): one table row a sermon. The filters and the sort are in `svL` and last for the visit; the choices in each filter come from the whole binder. Year and service are matched against the same time a sermon was preached, and the row shows that time's date. A row's details (`svListMore`) are built when its arrow is first pressed. `svOpen(id, where, at)` opens a sermon at one part (`details`, `edit`, `slides`, `listen`, or a section) and, for Materials, at one panel. From 900px down the table becomes cards and the headings are kept for screen readers only, so sorting is also a menu. A hundred rows are drawn at a time.
 - Planning (`svPlan`): the weeks ahead for the services that have a day of the week in Settings. Sunday services are shown until the preacher chooses otherwise (`pb-plan-svcs` in `localStorage`). A place is filled by a sermon dated that day for that service, else by a plan entry, else it is open.
 
 The plan is `plan`, a map of entries `{ id, u, date, service, title, text, series, note }`; an entry with no date is an idea. It is kept in `localStorage` (`pb-plan`) and as one document in the account, `_plan` (`{ items, updatedAt }`).

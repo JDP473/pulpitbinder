@@ -1707,6 +1707,74 @@ body[data-view="dash"] #btn-del{display:flex}
 .sv-row.plan .sv-d{color:var(--accent)}
 .sv-h{margin:6px 2px 0;font:600 1.1rem/1.3 var(--f-read);display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
 .sv-h span{font:500 12.5px var(--f-ui);color:var(--muted)}
+/* list: every sermon as one row, with filters above it */
+.sl-f select{max-width:190px}
+.sl-f .btn{min-height:var(--ctl)}
+.sl-w{background:var(--surface);border:1px solid color-mix(in srgb,var(--line) 85%,transparent);border-radius:14px;box-shadow:var(--shadow-1);overflow-x:auto}
+.sl{width:100%;border-collapse:collapse;font-size:13.5px}
+.sl th{text-align:left;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600;border-bottom:1px solid var(--line);padding:0;white-space:nowrap}
+.sl th button{all:unset;cursor:pointer;padding:11px 8px;display:block;box-sizing:border-box}
+.sl th>span{display:block;padding:11px 8px}
+.sl th.num button{margin-left:auto}
+.sl th button:hover{color:var(--ink)}
+.sl th button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:6px}
+.sl th[aria-sort="ascending"] button::after{content:" ▲";font-size:9px}
+.sl th[aria-sort="descending"] button::after{content:" ▼";font-size:9px}
+.sl td{padding:9px 8px;border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent);vertical-align:top}
+.sl tbody tr:last-child td{border-bottom:0}
+.sl tr.sl-r:hover{background:color-mix(in srgb,var(--active) 55%,transparent)}
+.sl tr.sl-r.open>td{border-bottom-color:transparent}
+.sl .num{text-align:right;white-space:nowrap}
+.sl td.sl-x{width:30px;padding:6px 0 6px 8px}
+.sl td.sl-d{font:12px/1.6 var(--f-mono);color:var(--muted);white-space:nowrap}
+.sl td.sl-t{min-width:190px}
+.sl td.sl-ref{min-width:96px}
+.sl td.sl-go{white-space:nowrap}
+.sl-tog{all:unset;box-sizing:border-box;cursor:pointer;width:28px;height:28px;border-radius:7px;display:grid;place-items:center}
+.sl-tog::before{content:"";width:7px;height:7px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(-45deg);transition:transform .15s;margin-right:3px}
+.sl-tog[aria-expanded="true"]::before{transform:rotate(45deg);margin:0 0 3px}
+.sl-tog:hover{background:var(--active)}
+.sl-tog:focus-visible,.sl-title:focus-visible,.sl-a:focus-visible,.sl-tags button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sl-title{all:unset;cursor:pointer;font-weight:600;overflow-wrap:anywhere;border-radius:4px}
+.sl-title:hover{text-decoration:underline}
+.sl-sub{display:none;font-size:12.5px;color:var(--muted);margin-top:2px;overflow-wrap:anywhere}
+.sl-tags{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
+.sl-tags button{all:unset;cursor:pointer;font-size:11.5px;line-height:1.5;padding:0 8px;border-radius:999px;background:var(--sunk);border:1px solid var(--line);color:var(--muted)}
+.sl-tags button:hover{border-color:var(--muted);color:var(--ink)}
+.sl-a{all:unset;cursor:pointer;color:var(--accent);font-size:13px;font-weight:500;border-radius:4px}
+.sl-a:hover{text-decoration:underline}
+.sl-go .sl-a+.sl-a{margin-left:12px}
+.sl tr.sl-more>td{padding:0 10px 12px 38px}
+.sl-m{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px 28px;padding:14px 16px;border-radius:10px;background:var(--sunk)}
+.sl-m>div{display:flex;flex-direction:column;gap:12px;min-width:0}
+.sl-m h3{margin:0 0 4px;font:600 11.5px/1.3 var(--f-ui);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.sl-m p{margin:0;line-height:1.5;overflow-wrap:anywhere}
+.sl-m dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 14px;font-size:13px;line-height:1.45}
+.sl-m dt{color:var(--muted)}
+.sl-m dd{margin:0;overflow-wrap:anywhere;white-space:pre-line}
+.sl-links{display:flex;gap:6px 16px;flex-wrap:wrap}
+.sl-foot{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+@media (max-width:1150px){.sl .hide-md{display:none}}
+@media (max-width:900px){
+  .sl thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .sl,.sl tbody{display:block}
+  .sl tr.sl-r{display:grid;grid-template-columns:32px minmax(0,1fr);gap:2px 4px;padding:10px 12px 10px 6px;border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+  .sl tr.sl-r.open{border-bottom:0}
+  .sl td,.sl tbody tr:last-child td{display:block;border:0;padding:0}
+  .sl td.sl-x{grid-column:1;grid-row:1/4;width:auto;padding:0}
+  .sl td.sl-d,.sl td.sl-t,.sl td.sl-go{grid-column:2;min-width:0}
+  .sl td.sl-ref,.sl td.sl-svc,.sl td.sl-len,.sl td.sl-sl{display:none}
+  .sl-sub{display:block}
+  .sl td.sl-go{padding-top:4px;white-space:normal}
+  .sl-a{padding:6px 0;display:inline-block}
+  .sl-go .sl-a+.sl-a{margin-left:18px}
+  .sl-tog{width:32px;height:36px}
+  .sl tr.sl-more{display:block;border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+  .sl tr.sl-more>td{padding:0 10px 12px}
+  .sl-m{grid-template-columns:minmax(0,1fr);padding:12px}
+  .sl-f label{flex:1 1 140px}
+  .sl-f select{max-width:none;width:100%}
+}
 /* planning */
 .pl{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(280px,1fr);gap:16px;align-items:start}
 @media (max-width:1000px){.pl{grid-template-columns:minmax(0,1fr)}}
@@ -1756,7 +1824,7 @@ body[data-view="sermons"] .tagbar,body[data-view="sermons"] #btn-collapse,body[d
   .sv-row .sv-d{order:2}
   .sv-g.num .sv-row .sv-d{grid-column:2}
 }
-@media (max-width:480px){.sv .subtab{padding:0 10px;text-transform:capitalize}.sv .subtab .by{display:none}}
+@media (max-width:480px){.sv .subtab{padding:0 8px;text-transform:capitalize}.sv .subtab .by{display:none}}
 @media (pointer:coarse){.sm-add{min-width:36px;height:32px}.sm-e{padding:7px 6px}.sv-row{padding:11px 6px}}
 </style>
 
@@ -2272,6 +2340,7 @@ body[data-view="sermons"] .tagbar,body[data-view="sermons"] #btn-collapse,body[d
         <button class="subtab" role="tab" id="svt-series" data-sv="series" aria-selected="false" aria-controls="sv-body" tabindex="-1"><span class="by">By </span>series</button>
         <button class="subtab" role="tab" id="svt-topic" data-sv="topic" aria-selected="false" aria-controls="sv-body" tabindex="-1"><span class="by">By </span>topic</button>
         <button class="subtab" role="tab" id="svt-book" data-sv="book" aria-selected="false" aria-controls="sv-body" tabindex="-1"><span class="by">By </span>book</button>
+        <button class="subtab" role="tab" id="svt-list" data-sv="list" aria-selected="false" aria-controls="sv-body" tabindex="-1">List</button>
         <button class="subtab" role="tab" id="svt-plan" data-sv="plan" aria-selected="false" aria-controls="sv-body" tabindex="-1">Planning</button>
       </div>
       <div id="sv-body" role="tabpanel" aria-labelledby="svt-month"></div>
@@ -10066,10 +10135,10 @@ document.querySelectorAll("#dash-table th[data-k]").forEach(th => {
 let dashQueued = 0;
 function queueDash() { if (view !== "dash" && view !== "sermons") return; clearTimeout(dashQueued); dashQueued = setTimeout(() => view === "sermons" ? renderSermons(true) : renderDash(true), 1500); }
 
-/* ---------------- Sermons: every sermon by month, series, topic, and book, and a plan for the weeks ahead ---------------- */
-/* The same rows the Overview gathers (dashRows), laid out five ways under the Sermons tab. A sermon presented more than
+/* ---------------- Sermons: every sermon by month, series, topic, and book, as one list, and a plan for the weeks ahead ---------------- */
+/* The same rows the Overview gathers (dashRows), laid out six ways under the Sermons tab. A sermon presented more than
    once sits on each day it was preached. */
-const SV_TABS = ["month", "series", "topic", "book", "plan"];
+const SV_TABS = ["month", "series", "topic", "book", "list", "plan"];
 let svSub = "month", svQ = "", svYear = new Date().getFullYear(), svTopic = "themes", svWeeks = 12, svOnce = false, svSig = "";
 try { const s = localStorage.getItem("pb-sermons-sub"); if (SV_TABS.includes(s)) svSub = s; } catch {}
 const svOpenState = new Map();   // which groups are open, so a redraw leaves them as they were
@@ -10151,10 +10220,15 @@ const svWhen = r => r.when ? +r.when : 0;
 const svOldFirst = (a, b) => (svWhen(a) || Infinity) - (svWhen(b) || Infinity) || a.title.localeCompare(b.title);
 const svNewFirst = (a, b) => svWhen(b) - svWhen(a) || a.title.localeCompare(b.title);
 
-async function svOpen(id) {
+/* Opens a sermon at one of its parts: its manuscript (or its details, while nothing is written) unless told otherwise, and
+   then at one panel of that page, such as the bulletin under Materials. */
+async function svOpen(id, where, at) {
   if (!library.some(r => r.id === id)) await refreshLibrary();
   if (!(await openSermonById(id))) return;
-  goBuild((S.transcript || plainFromHtml(S.html || "")).trim() ? "edit" : "details"); window.scrollTo({ top: 0 });
+  if (!where) where = (S.transcript || plainFromHtml(S.html || "")).trim() ? "edit" : "details";
+  if (["details", "edit", "slides", "listen"].includes(where)) goBuild(where); else setView(where);
+  window.scrollTo({ top: 0 });
+  if (at) setTimeout(() => { const p = document.getElementById(at); if (p && !p.hidden && p.offsetParent) p.scrollIntoView({ block: "start" }); }, 80);
 }
 function svRow(r, o = {}) {
   const sub = [r.text || (r.refs && r.refs[0]) || "", [...new Set(r.deliveries.map(d => d.service))].join(", "), r.words > 80 ? Math.round(r.minutes) + " min" : ""].filter(Boolean).join(" · ");
@@ -10200,14 +10274,14 @@ function drawSermons(force) {
   const all = dashRows, body = $("#sv-body");
   $("#sv-q").hidden = svSub === "plan";   // the plan shows every service as it stands, never a filtered one
   // a redraw that would show the same thing is skipped, so a sync arriving does not take the focus or close a group
-  const sig = JSON.stringify([svSub, svSub === "plan" ? "" : svQ, svYear, svTopic, svWeeks, svOnce, all.map(r => [r.id, r.u]), plan, settings.services, dashAI && dashAI.at, svKey(new Date()), planSvc ? [...planSvc] : 0, !!sample, svNarrow.matches]);
+  const sig = JSON.stringify([svSub, svSub === "plan" ? "" : svQ, svYear, svTopic, svWeeks, svOnce, svSub === "list" ? [svL.year, svL.svc, svL.series, svL.book, svL.show, svL.sort, svL.dir, svL.n] : 0, all.map(r => [r.id, r.u]), plan, settings.services, dashAI && dashAI.at, svKey(new Date()), planSvc ? [...planSvc] : 0, !!sample, svNarrow.matches]);
   if (!force && sig === svSig && body.childElementCount) return;
   svSig = sig;
   const rows = svSub === "plan" ? all : svRows(), q = svQ.trim(), planned = planItems().length;
   $("#sv-sub").textContent = all.length && all.every(r => r.example) ? "Showing the example sermon. Your own sermons will gather here."
     : [svSub !== "plan" && q ? `${rows.length} of ${svCount(all.length, "sermon")} match “${q}”` : svCount(all.length, "sermon"), all.some(r => r.when) ? svSpan(all.map(r => r.when)) : "", planned ? `${planned} planned` : ""].filter(Boolean).join(" · ");
   body.replaceChildren(); body.setAttribute("aria-labelledby", "svt-" + svSub);
-  ({ month: svMonth, series: svSeries, topic: svTopics, book: svBooks, plan: svPlan })[svSub](body, rows);
+  ({ month: svMonth, series: svSeries, topic: svTopics, book: svBooks, list: svList, plan: svPlan })[svSub](body, rows);
 }
 function svTabsDraw() { for (const b of document.querySelectorAll("#sv-tabs .subtab")) { const on = b.dataset.sv === svSub; b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1; } }
 function svGo(sub) { svSub = sub; try { localStorage.setItem("pb-sermons-sub", sub); } catch {} svTabsDraw(); drawSermons(); }
@@ -10339,6 +10413,116 @@ function svBooks(body, rows) {
     body.append(wrap);
   }
   if (none.length) { const wrap = el("div", { class: "sv-groups one" }); wrap.append(svGroup("\u0000none", "No primary text", "Sermons with no text given in their details, or one that names no book", none.length, !books.size, none.sort(svNewFirst).map(r => svRow(r)))); body.append(wrap); }
+}
+
+/* List: every sermon as one row, with what there is to know about it and a way straight to each part of it. The filters
+   narrow the rows, a column heading (or the Sort menu) orders them, and the arrow beside a sermon opens the rest. */
+const svL = { year: "all", svc: "all", series: "all", book: "all", show: "all", sort: "when", dir: -1, n: 100, open: new Set() };
+const SV_SHOW = [["all", "All sermons"], ["slides", "With slides"], ["noslides", "Without slides"], ["rec", "With a recording"], ["ai", "Read by Claude"], ["noai", "Not read by Claude yet"], ["again", "Preached more than once"], ["undated", "No date yet"]];
+const SV_SORTS = [["when:-1", "Newest first"], ["when:1", "Oldest first"], ["title:1", "Title, A to Z"], ["title:-1", "Title, Z to A"], ["text:1", "Bible order"], ["text:-1", "Bible order, from the end"], ["minutes:-1", "Longest first"], ["minutes:1", "Shortest first"], ["slides:-1", "Most slides first"], ["slides:1", "Fewest slides first"]];
+const SV_PARTS = [["Details", "details"], ["Manuscript", "edit"], ["Study", "study"], ["Slides", "slides"], ["Present", "present"], ["Analysis", "analysis"]];
+const SV_MATS = [["Slide theme", "mat-theme"], ["PowerPoint", "mat-pptx"], ["Bulletin", "mat-bulletin"], ["Scripture reading", "mat-reading"], ["Social media invitations", "mat-social"], ["Quotes to share", "mat-quotes"]];
+function svListSet(patch, focus) {
+  Object.assign(svL, patch); if (!("n" in patch)) svL.n = 100;
+  drawSermons();
+  if (focus) { const e = document.querySelector(focus); if (e) e.focus({ preventScroll: true }); }
+}
+const svListClear = () => { svQ = ""; $("#sv-q").value = ""; svListSet({ year: "all", svc: "all", series: "all", book: "all", show: "all" }, "#sl-year"); };
+function svListMore(r) {
+  const ai = r.ai, go = (label, where, at) => el("button", { type: "button", class: "sl-a", text: label, onclick: () => svOpen(r.id, where, at) });
+  const dl = el("dl"), fact = (k, v) => { if (v) dl.append(el("dt", { text: k }), el("dd", { text: v })); };
+  fact("Preached", r.deliveries.map(d => [d.when ? svFmt(d.when, { weekday: "short", year: "numeric", month: "short", day: "numeric" }) : "No date yet", d.service, d.place].filter(Boolean).join(" · ")).join("\n"));
+  fact("Text", r.text);
+  fact("Series", (r.tags || []).join(", "));
+  fact("Length", r.words ? `${r.words.toLocaleString()} words${r.words > 80 ? `, about ${Math.round(r.minutes)} minutes` : ""}` : "Nothing written yet");
+  fact("Slides", r.slides ? svCount(r.slides, "slide") : "None yet");
+  fact("Recording", r.media ? "Kept with the sermon" : "");
+  fact("Reading level", r.grade != null ? `Grade ${r.grade}` : "");
+  fact("Scripture", (r.refs || []).length ? r.refs.slice(0, 8).join("; ") + (r.refs.length > 8 ? `, and ${r.refs.length - 8} more` : "") : "");
+  if (ai) { fact("Approach", ai.approach ? capFirst(ai.approach) : ""); fact("Tone", ai.tone.join(", ")); fact("Themes", ai.themes.join(", ")); fact("Doctrines", ai.doctrines.join(", ")); }
+  const sec = (h, ...kids) => el("div", {}, el("h3", { text: h }), ...kids);
+  return el("div", { class: "sl-m" },
+    el("div", {},
+      ai && ai.bigIdea ? sec("Big idea", el("p", { text: ai.bigIdea })) : sec("Big idea", el("p", { class: "hint", text: "Claude has not read this sermon yet. Have Claude read it under Analysis, and its big idea, themes, and doctrines will show here." })),
+      ai && ai.callToAction ? sec("Call to action", el("p", { text: ai.callToAction })) : null,
+      sec("Open", el("div", { class: "sl-links" }, ...SV_PARTS.map(([t, w]) => go(t, w)), go(r.media ? "Recording" : "Listen", "listen"))),
+      sec("Materials", el("div", { class: "sl-links" }, ...SV_MATS.map(([t, at]) => go(t, "materials", at))))),
+    el("div", {}, sec("About this sermon", dl)));
+}
+function svList(body, rows) {
+  const L = svL, all = dashRows || [], q = svQ.trim();
+  const at = new Map(all.map(r => [r.id, svBookOf(r)]));
+  // the choices come from the whole binder, so a filter never hides its own way back
+  const years = [...new Set(all.flatMap(r => r.deliveries.map(d => d.when ? d.when.getFullYear() : 0)))].filter(Boolean).sort((a, b) => b - a);
+  const svcs = [...new Map(all.flatMap(r => r.deliveries.map(d => [d.service.toLowerCase(), d.service])))].sort((a, b) => svSvcTime(a[1]).localeCompare(svSvcTime(b[1])) || a[1].localeCompare(b[1]));
+  const series = [...new Map(all.flatMap(r => (r.tags || []).map(t => [t.toLowerCase(), t])))].sort((a, b) => a[1].localeCompare(b[1]));
+  const books = [...new Set([...at.values()].filter(Boolean).map(x => x.b))].sort((a, b) => a - b);
+  if (L.year !== "all" && !years.includes(+L.year)) L.year = "all";
+  if (L.svc !== "all" && !svcs.some(x => x[0] === L.svc)) L.svc = "all";
+  if (!["all", "none"].includes(L.series) && !series.some(x => x[0] === L.series)) L.series = "all";
+  if (!["all", "none"].includes(L.book) && !books.includes(+L.book)) L.book = "all";
+  const narrowed = L.year !== "all" || L.svc !== "all";
+  const shows = { slides: r => r.slides > 0, noslides: r => !r.slides, rec: r => !!r.media, ai: r => !!r.ai, noai: r => !r.ai, again: r => r.times > 1, undated: r => !r.deliveries.some(d => d.when) };
+  const list = [];
+  for (const r of rows) {
+    // a sermon preached more than once is one row; the year and service are matched against the same time it was preached
+    const ds = r.deliveries.filter(d => (L.year === "all" || (d.when && d.when.getFullYear() === +L.year)) && (L.svc === "all" || d.service.toLowerCase() === L.svc));
+    if (!ds.length && (narrowed || r.deliveries.length)) continue;
+    const b = at.get(r.id), tags = r.tags || [];
+    if (L.series !== "all" && (L.series === "none" ? tags.length : !tags.some(t => t.toLowerCase() === L.series))) continue;
+    if (L.book !== "all" && (L.book === "none" ? b : !b || b.b !== +L.book)) continue;
+    if (shows[L.show] && !shows[L.show](r)) continue;
+    list.push({ r, b, ds, when: ds.map(d => d.when).filter(Boolean).sort((x, y) => y - x)[0] || null });
+  }
+  const keys = { when: x => x.when ? +x.when : null, title: x => x.r.title.toLowerCase(), text: x => x.b ? x.b.b * 1e6 + x.b.ch * 1e3 + x.b.v : null, minutes: x => x.r.words ? x.r.minutes : null, slides: x => x.r.slides || 0 };
+  const key = keys[L.sort] || keys.when;
+  list.sort((x, y) => { const a = key(x), b = key(y);   // whatever has no date, text, or words goes last, either way round
+    if (a == null || b == null) return (a == null) - (b == null) || x.r.title.localeCompare(y.r.title);
+    return (typeof a === "string" ? a.localeCompare(b) : a - b) * L.dir || svNewFirst(x.r, y.r); });
+
+  const pick = (id, label, val, opts, change) => { const s = el("select", { id: "sl-" + id, onchange: e => change(e.target.value) }); opts.forEach(([v, t]) => s.append(el("option", { value: String(v), text: t }))); s.value = String(val); return el("label", {}, label, s); };
+  const set = k => v => svListSet({ [k]: v }, "#sl-" + k);
+  const active = narrowed || L.series !== "all" || L.book !== "all" || L.show !== "all";
+  body.append(el("div", { class: "dash-filters sl-f", role: "group", "aria-label": "Filter and sort the list" },
+    pick("year", "Year", L.year, [["all", "All years"], ...years.map(y => [y, String(y)])], set("year")),
+    pick("svc", "Service", L.svc, [["all", "All services"], ...svcs], set("svc")),
+    pick("series", "Series", L.series, [["all", "All series"], ...series, ["none", "Not in a series"]], set("series")),
+    pick("book", "Book", L.book, [["all", "All books"], ...books.map(b => [b, BIBLE[b].name]), ["none", "No primary text"]], set("book")),
+    pick("show", "Show", L.show, SV_SHOW, set("show")),
+    pick("sort", "Sort", `${L.sort}:${L.dir}`, SV_SORTS, v => { const [k, d] = v.split(":"); svListSet({ sort: k, dir: +d }, "#sl-sort"); }),
+    active || q ? el("button", { type: "button", class: "btn ghost", id: "sl-clear", text: "Clear filters", onclick: svListClear }) : null));
+  body.append(el("div", { class: "sv-bar" }, el("span", { class: "hint", id: "sl-count", role: "status", text: active || q ? `${list.length} of ${svCount(all.length, "sermon")} shown` : `${svCount(all.length, "sermon")}. The arrow beside a sermon shows more about it.` })));
+  if (!list.length) { body.append(el("div", { class: "empty", text: all.length ? "No sermon matches these filters." : "No sermons yet." })); return; }
+
+  const th = (k, label, cls, first) => { const cur = L.sort === k; return el("th", { scope: "col", class: cls || null, "aria-sort": cur ? (L.dir > 0 ? "ascending" : "descending") : "none" },
+    el("button", { type: "button", "data-k": k, text: label, title: `Sort by ${label.toLowerCase()}`, onclick: () => svListSet({ sort: k, dir: cur ? -L.dir : first }, `.sl th button[data-k="${k}"]`) })); };
+  const plain = (label, cls, hide) => el("th", { scope: "col", class: cls || null }, el("span", { class: hide ? "sr-only" : null, text: label }));
+  const tb = el("tbody");
+  list.slice(0, L.n).forEach((x, i) => {
+    const r = x.r, open = L.open.has(r.id), mid = "sl-m" + i, shown = x.ds.length ? x.ds : r.deliveries;
+    const svc = [...new Set(shown.map(d => d.service))].join(", "), len = r.words > 80 ? Math.round(r.minutes) + " min" : "", tags = r.tags || [];
+    const go = (label, where, at) => el("button", { type: "button", class: "sl-a", text: label, title: `${label} of “${r.title}”`, onclick: () => svOpen(r.id, where, at) });
+    const tog = el("button", { type: "button", class: "sl-tog", "aria-expanded": String(open), "aria-controls": mid, "aria-label": `More about ${r.title}`, title: "More about this sermon" });
+    const tr = el("tr", { class: "sl-r" + (open ? " open" : "") },
+      el("td", { class: "sl-x" }, tog),
+      el("td", { class: "sl-d", title: r.times > 1 ? r.deliveries.map(d => `${svFmt(d.when)} · ${d.service}`).join("\n") : null, text: svFmt(x.when) + (r.times > 1 ? ` +${r.times - 1}` : "") }),
+      el("td", { class: "sl-t" }, el("button", { type: "button", class: "sl-title", title: "Open this sermon", text: r.title, onclick: () => svOpen(r.id) }),
+        el("div", { class: "sl-sub", text: [r.text, svc, len, r.slides ? svCount(r.slides, "slide") : ""].filter(Boolean).join(" · ") }),
+        tags.length ? el("div", { class: "sl-tags" }, ...tags.map(t => el("button", { type: "button", text: t, title: `Show only “${t}”`, onclick: () => svListSet({ series: t.toLowerCase() }, "#sl-series") }))) : null),
+      el("td", { class: "sl-ref", text: r.text || "" }),
+      el("td", { class: "sl-svc hide-md", text: svc }),
+      el("td", { class: "sl-len num", title: r.words ? `${r.words.toLocaleString()} words` : null, text: len }),
+      el("td", { class: "sl-sl num hide-md", text: r.slides ? String(r.slides) : "" }),
+      el("td", { class: "sl-go" }, go("Manuscript", "edit"), go("Slides", "slides"), go("Materials", "materials")));
+    const cell = el("td", { colspan: "8" }), mr = el("tr", { class: "sl-more", id: mid }, cell);
+    mr.hidden = !open; if (open) cell.append(svListMore(r));
+    tog.onclick = () => { const o = !L.open.has(r.id); if (o) L.open.add(r.id); else L.open.delete(r.id);
+      tog.setAttribute("aria-expanded", String(o)); tr.classList.toggle("open", o); mr.hidden = !o; if (o && !cell.childElementCount) cell.append(svListMore(r)); };
+    tb.append(tr, mr);
+  });
+  body.append(el("div", { class: "sl-w" }, el("table", { class: "sl" },
+    el("thead", {}, el("tr", {}, plain("More", null, true), th("when", "Date", null, -1), th("title", "Sermon", null, 1), th("text", "Text", null, 1), plain("Service", "hide-md"), th("minutes", "Length", "num", -1), th("slides", "Slides", "num hide-md", -1), plain("Open"))), tb)));
+  if (list.length > L.n) body.append(el("div", { class: "sl-foot" }, el("button", { type: "button", class: "btn", id: "sl-more-btn", text: `Show ${Math.min(100, list.length - L.n)} more`, onclick: () => svListSet({ n: L.n + 100 }) }), el("span", { class: "hint", text: `${L.n} of ${list.length} shown` })));
 }
 
 /* Planning: the weeks ahead, service by service. Each service is open, planned, or already a sermon in the binder. Ideas
