@@ -7,11 +7,12 @@ Today it runs inside Claude as a published page on Jarred Pettijohn's account, w
 ## What it does
 
 - **Overview:** every sermon at once: frequency, length, Bible coverage by book and section, themes, doctrines, approach, tone, themes over time, and Claude's read across all of it.
-- **Sermons:** every sermon laid out five ways, each its own tab on the page, with a search across them:
+- **Sermons:** every sermon laid out six ways, each its own tab on the page, with a search across them:
   - **By month:** a year of Sundays, one row a month and one column for each Sunday in it, showing what was preached at each service. Sermons on other days follow their month. Sundays still ahead can be planned from the grid. On a phone the months stack, newest first.
   - **By series:** each series or tag with its sermons in the order they were preached, and anything planned for it.
   - **By topic:** the themes, doctrines, approach, or tone Claude's analysis found, most preached first, with when each was last preached.
   - **By book:** sermons under the book of their primary text, in the Bible's order, then by chapter and verse.
+  - **List:** every sermon as one row with its date, text, series, service, length, and slides. Filter by year, service, series, book, and what a sermon has (slides, a recording, Claude's reading, more than one time preached); sort by a heading. The arrow beside a sermon shows the rest (each time it was preached, its big idea, themes, and Scripture) with links to every part of the sermon and each of its materials.
   - **Planning:** the weeks ahead, service by service. Each service is open, planned, or already a sermon. Plan one with a title, text, series, and notes; keep ideas with no date and give them one later; lay out a whole series a week at a time (Claude can draft the weeks from what it should cover); move a plan whose date has passed. **Start writing** turns a plan into a sermon dated for its service, with the passage as a Scripture section and the planning note in the study notes. Claude's ideas from the Overview can be kept as ideas. The plan syncs with the account.
 - **Write** (once called Build), in three sections:
   - **Details:** sermon details (date, time, place, service, text, tags), the slide deck (.pptx rendered to match PowerPoint, or a PDF export), and a recording link or file with an as-preached transcript.
@@ -45,7 +46,7 @@ node tests/node/live.js       # live view: the relay, the viewer page, and the a
 python3 tests/browser/livestuck.py   # the same in a real browser, with the relay run on this machine (after: pip install playwright, below)
 pip install playwright        # uses an installed Chromium
 python3 tests/browser/dash.py # dashboard with 26 seeded sermons
-python3 tests/browser/sermons.py   # the Sermons tab: by month, series, topic, and book, Planning, and the plan syncing between machines
+python3 tests/browser/sermons.py   # the Sermons tab: by month, series, topic, book, and as a list, Planning, and the plan syncing between machines
 python3 tests/browser/pk.py   # slide picker, Canva mock, Scripture slides
 python3 tests/browser/shell.py   # sidebar, Settings page, AI and images
 python3 tests/browser/reading.py   # Scripture reading page on Materials

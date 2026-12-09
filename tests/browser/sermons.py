@@ -1,4 +1,4 @@
-"""The Sermons tab: every sermon by month (a year of Sundays), by series, by topic, and by book, and Planning.
+"""The Sermons tab: every sermon by month (a year of Sundays), by series, by topic, by book, and as one list, and Planning.
 Covers:
   1. each way of seeing the sermons draws from the seeded library, and a sermon opens from any of them
   2. searching narrows every view
@@ -8,6 +8,8 @@ Covers:
   4. Claude's ideas from the Overview can be kept as ideas
   5. the plan syncs through the account: made on one machine it shows on another, removed there it goes here, and a plan
      made before the account was reachable is merged in rather than replacing what the account holds
+  7. the List view: every sermon as a row, filtered by year, service, series, book, and what it has; sorted by a heading;
+     opened out to show the rest; with links into each part of the sermon and each of its materials
   6. light, dark, and a 390px phone: screenshots of every view in tests/out/sermons_*.png, and nothing wider than the screen
 Dates are worked out from today, so the weeks ahead are always ahead."""
 import asyncio, datetime, json, pathlib, random, sys, time
@@ -279,6 +281,111 @@ async def account(b):
     check("no errors with the account", errs, [])
     for c in (ctxA, ctxB, ctxC): await c.close()
 
+async def listview(b):
+    """The List view: every sermon as a row, filters, sorting, more about a sermon, and links into its parts and materials."""
+    import copy
+    seed = copy.deepcopy(recs)
+    slide = {"made": "statement", "text": "One thing to remember", "notes": "", "body": []}
+    seed[3]["slides"] = [dict(slide) for _ in range(4)]; seed[10]["slides"] = [dict(slide) for _ in range(9)]
+    again = seed[6]; again["meta"]["more"] = [{"id": "d1", "when": "%sT18:00" % (LAST_SUN - datetime.timedelta(days=400)).isoformat(), "service": "Gospel Meeting", "place": "A sister congregation"}]
+    seed.append({**sermon(len(seed), TODAY, "10:00", "Sunday AM"), "html": "<p><br></p>", "ai": None}); seed[-1]["meta"].update(title="An idea with no date or text", when="", text="")
+    N = len(seed)
+    errs = []
+    ctx, page = await new_page(b, errs, INIT_LOCAL)
+    await start(page, seed)
+    await tab(page, "list")
+    rows = lambda: page.locator(".sl tr.sl-r").count()
+    count = lambda: page.text_content("#sl-count")
+    titles = lambda n=3: page.evaluate("n => [...document.querySelectorAll('.sl .sl-title')].slice(0, n).map(b => b.textContent)", n)
+    async def pick(id, value): await page.select_option("#sl-" + id, value); await page.wait_for_timeout(200)
+    check("List is a view of its own", await page.get_attribute("#svt-list", "aria-selected"), "true")
+    check("every sermon is a row", await rows(), N)
+    check("the newest comes first", (await titles(1))[0], "Next Sunday, already started")
+    check("a sermon with no date is last, whichever way the dates run", await page.evaluate("[...document.querySelectorAll('.sl .sl-title')].pop().textContent"), "An idea with no date or text")
+    check("a row carries its date, text, service, and length", await page.evaluate("(() => { const r = document.querySelectorAll('.sl tr.sl-r')[1]; return ['.sl-d', '.sl-ref', '.sl-svc', '.sl-len'].every(c => r.querySelector(c).textContent.trim()); })()"))
+    check("and three ways in", await page.evaluate("[...document.querySelector('.sl tr.sl-r .sl-go').children].map(b => b.textContent)"), ["Manuscript", "Slides", "Materials"])
+    # filters
+    n_pm = sum(1 for r in seed if r["meta"]["service"] == "Sunday PM")
+    await pick("svc", "sunday pm")
+    check("the service filter narrows the list", [await rows(), await count()], [n_pm, f"{n_pm} of {N} sermons shown"])
+    check("and leaves the keyboard where it was", await page.evaluate("document.activeElement.id"), "sl-svc")
+    await pick("series", "walking in the light")
+    check("filters that leave nothing say so", [await rows(), await page.text_content("#sv-body .empty")], [0, "No sermon matches these filters."])
+    await page.click("#sl-clear"); await page.wait_for_timeout(200)
+    check("Clear filters brings every sermon back", [await rows(), await page.input_value("#sl-svc"), await page.input_value("#sl-series"), await page.is_visible("#sl-clear")], [N, "all", "all", False])
+    await pick("svc", "gospel meeting")
+    check("a sermon is found by any time it was preached", await titles(), [again["meta"]["title"]])
+    check("and shows that time's date", str((LAST_SUN - datetime.timedelta(days=400)).year) in await page.text_content(".sl tr.sl-r .sl-d"))
+    await pick("svc", "all")
+    n_walk = sum(1 for r in seed if r["meta"]["series"] == "Walking in the Light")
+    await page.click(".sl-tags button:has-text('Walking in the Light') >> nth=0"); await page.wait_for_timeout(200)
+    check("a series name on a row filters to that series", [await rows(), await page.input_value("#sl-series")], [n_walk, "walking in the light"])
+    await pick("series", "none")
+    check("Not in a series", await rows(), sum(1 for r in seed if not r["meta"]["series"]))
+    await pick("series", "all")
+    n_rom = sum(1 for r in seed if r["meta"]["text"].startswith("Romans"))
+    await page.select_option("#sl-book", label="Romans"); await page.wait_for_timeout(200)
+    check("the book filter", [await rows(), await page.evaluate("[...document.querySelectorAll('.sl .sl-ref')].every(c => c.textContent.startsWith('Romans'))")], [n_rom, True])
+    await pick("book", "none"); check("No primary text", await titles(), ["An idea with no date or text"]); await pick("book", "all")
+    for value, want, name in (("slides", 2, "With slides"), ("noslides", N - 2, "Without slides"), ("noai", sum(1 for r in seed if not r["ai"]), "Not read by Claude yet"), ("again", 1, "Preached more than once"), ("undated", 1, "No date yet")):
+        await pick("show", value); check("Show: " + name, await rows(), want)
+    await pick("show", "all")
+    n_year = sum(1 for r in seed if any(d["when"].startswith(str(TODAY.year)) for d in [r["meta"], *r["meta"].get("more", [])]))
+    await pick("year", str(TODAY.year)); check("the year filter", await rows(), n_year); await pick("year", "all")
+    await page.fill("#sv-q", "romans"); await page.wait_for_timeout(250)
+    check("the search box narrows the list too", [await rows() > 0, await rows() < N, await page.is_visible("#sl-clear")], [True, True, True])
+    await page.click("#sl-clear"); await page.wait_for_timeout(200)
+    check("and Clear filters empties it", [await page.input_value("#sv-q"), await rows()], ["", N])
+    # sorting
+    by_title = sorted((r["meta"]["title"] for r in seed), key=str.lower)
+    await page.click(".sl th button[data-k='title']"); await page.wait_for_timeout(200)
+    check("a heading sorts by its column", [(await titles(1))[0], await page.get_attribute(".sl th:has(button[data-k='title'])", "aria-sort"), await page.input_value("#sl-sort")], [by_title[0], "ascending", "title:1"])
+    check("and keeps the keyboard on the heading", await page.evaluate("document.activeElement.dataset.k"), "title")
+    await page.click(".sl th button[data-k='title']"); await page.wait_for_timeout(200)
+    check("choosing it again turns the order round", [(await titles(1))[0], await page.get_attribute(".sl th:has(button[data-k='title'])", "aria-sort")], [by_title[-1], "descending"])
+    await pick("sort", "text:1")
+    check("Bible order starts at Genesis", (await page.text_content(".sl tr.sl-r .sl-ref")).startswith("Genesis"))
+    await pick("sort", "slides:-1")
+    check("Most slides first", await page.evaluate("[...document.querySelectorAll('.sl .sl-sl')].slice(0, 3).map(c => c.textContent)"), ["9", "4", ""])
+    await pick("sort", "when:-1")
+    # more about a sermon
+    await pick("svc", "gospel meeting")
+    await page.click(".sl-tog"); await page.wait_for_timeout(150)
+    more = await page.evaluate("""(() => { const m = document.querySelector('.sl tr.sl-more:not([hidden]) .sl-m'); if (!m) return null;
+      const dl = Object.fromEntries([...m.querySelectorAll('dt')].map(d => [d.textContent, d.nextElementSibling.textContent]));
+      return { heads: [...m.querySelectorAll('h3')].map(h => h.textContent), links: [...m.querySelectorAll('.sl-links')].map(l => [...l.children].map(b => b.textContent)), preached: dl.Preached.split('\\n').length, keys: Object.keys(dl) }; })()""")
+    check("the arrow opens the rest of what is known", more and more["heads"], ["Big idea", "Open", "Materials", "About this sermon"])
+    check("each time it was preached is listed", more and more["preached"], 2)
+    check("with its text, length, slides, and what Claude found", more and [k for k in ("Preached", "Text", "Length", "Slides", "Scripture", "Themes", "Doctrines") if k in more["keys"]], ["Preached", "Text", "Length", "Slides", "Scripture", "Themes", "Doctrines"])
+    check("links to every part of the sermon", more and more["links"][0], ["Details", "Manuscript", "Study", "Slides", "Present", "Analysis", "Listen"])
+    check("and to each of its materials", more and more["links"][1], ["Slide theme", "PowerPoint", "Bulletin", "Scripture reading", "Social media invitations", "Quotes to share"])
+    check("the arrow says it is open", await page.get_attribute(".sl-tog", "aria-expanded"), "true")
+    await page.click(".sl-m .sl-a:has-text('Bulletin')"); await page.wait_for_timeout(700)
+    check("a materials link opens that sermon's Materials", [await page.evaluate("document.body.dataset.view"), await page.input_value("#m-title")], ["materials", again["meta"]["title"]])
+    check("at that part of the page", await page.evaluate("(() => { const r = document.querySelector('#mat-bulletin').getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight * 0.6; })()"))
+    await page.click("#tab-sermons"); await page.wait_for_timeout(900)
+    check("coming back, the list is as it was left", [await page.get_attribute("#svt-list", "aria-selected"), await page.input_value("#sl-svc"), await page.get_attribute(".sl-tog", "aria-expanded")], ["true", "gospel meeting", "true"])
+    await page.click(".sl-tog"); await page.wait_for_timeout(100)
+    check("the arrow closes it again", [await page.get_attribute(".sl-tog", "aria-expanded"), await page.locator(".sl tr.sl-more:not([hidden])").count()], ["false", 0])
+    await page.click(".sl tr.sl-r .sl-go .sl-a:has-text('Slides')"); await page.wait_for_timeout(600)
+    check("Slides on a row opens that sermon's slides", [await page.evaluate("document.body.dataset.view"), await page.get_attribute("#sub-slides", "aria-selected"), await page.input_value("#m-title")], ["build", "true", again["meta"]["title"]])
+    await page.click("#tab-sermons"); await page.wait_for_timeout(900)
+    await page.click(".sl .sl-title"); await page.wait_for_timeout(600)
+    check("the title opens the manuscript", await page.evaluate("document.body.dataset.view"), "edit")
+    check("no errors on the page", errs, [])
+    await ctx.close()
+    # a long binder is shown a hundred at a time
+    errs = []
+    ctx, page = await new_page(b, errs, INIT_LOCAL)
+    big = seed + [sermon(200 + k, LAST_SUN - datetime.timedelta(days=7 * (40 + k)), "10:00", "Sunday AM") for k in range(75)]
+    await page.goto("https://x.test/#build"); await page.wait_for_timeout(300); await page.evaluate("localStorage.setItem('pb-sermons-sub', 'list')")
+    await start(page, big)
+    check("a long binder shows a hundred sermons first", [await page.locator(".sl tr.sl-r").count(), await page.text_content("#sl-more-btn")], [100, f"Show {len(big) - 100} more"])
+    await page.click("#sl-more-btn"); await page.wait_for_timeout(250)
+    check("and the rest when asked", [await page.locator(".sl tr.sl-r").count(), await page.locator("#sl-more-btn").count()], [len(big), 0])
+    check("no errors with a long binder", errs, [])
+    await ctx.close()
+
 async def shots(b):
     """Every view in light, dark, and on a phone, with a plan in place."""
     plan = {}
@@ -293,8 +400,9 @@ async def shots(b):
         await page.goto("https://x.test/#build"); await page.wait_for_timeout(300)
         await page.evaluate("p => { localStorage.setItem('pb-plan', JSON.stringify(p)); localStorage.setItem('pb-sermons-sub', 'month'); }", plan)
         await start(page, recs)
-        for name in ("month", "series", "topic", "book", "plan"):
+        for name in ("month", "series", "topic", "book", "list", "plan"):
             await tab(page, name)
+            if name == "list": await page.click(".sl-tog >> nth=1"); await page.wait_for_timeout(150)   # one sermon opened, to see the rest of it
             await page.screenshot(path=str(OUT / f"sermons_{name}_{tag}.png"), full_page=tag != "tablet")
             check(f"{tag}: {name} is no wider than the screen", await wide(page))
         await page.click("#pl-add"); await page.wait_for_timeout(250); await page.screenshot(path=str(OUT / f"sermons_dialog_{tag}.png")); await page.click("#pl-cancel")
@@ -309,6 +417,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch()
         if not only or "functional" in only: await functional(b)
+        if not only or "list" in only: await listview(b)
         if not only or "account" in only: await account(b)
         if not only or "shots" in only: await shots(b)
         await b.close()
