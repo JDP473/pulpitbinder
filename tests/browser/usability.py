@@ -45,7 +45,7 @@ async def main():
         # ---------- desktop ----------
         ctx, page, errs = await open_page(b)
         js = page.evaluate
-        check("the open sermon comes before the sections for the keyboard", await js("!!(document.querySelector('#sermon-card').compareDocumentPosition(document.querySelector('#tab-dash')) & Node.DOCUMENT_POSITION_FOLLOWING)"))
+        check("the menu comes before the open sermon's name for the keyboard", await js("!!(document.querySelector('#tab-build').compareDocumentPosition(document.querySelector('#sermon-card')) & Node.DOCUMENT_POSITION_FOLLOWING)"))
         await page.focus("#tab-build"); await page.keyboard.press("ArrowDown"); await page.wait_for_timeout(200)
         check("the down arrow moves to the next section", await js("document.body.dataset.view"), "study")
         await page.keyboard.press("ArrowUp"); await page.wait_for_timeout(200)
@@ -54,8 +54,10 @@ async def main():
         check("the time to preach is named", " ".join((await page.inner_text("#est-pill")).split()), "3 min to preach")
         await page.click("#est-pill"); await page.wait_for_timeout(150)
         check("pressing it explains the estimate", "words a minute" in await page.text_content("#toast"))
+        await page.click("#btn-acct")   # Settings and light or dark are in the account menu
         check("light or dark says what it will do", await page.inner_text("#btn-theme"), "Switch to dark")
-        await page.click("#btn-theme"); check("and flips its label", await page.inner_text("#btn-theme"), "Switch to light"); await page.click("#btn-theme")
+        await page.click("#btn-theme"); await page.click("#btn-acct")
+        check("and flips its label", await page.inner_text("#btn-theme"), "Switch to light"); await page.click("#btn-theme")
 
         # a slide from quoted words keeps its opening mark; the selection bar stays in the editor
         await page.click("#sub-edit"); await page.wait_for_timeout(500)
@@ -113,20 +115,21 @@ async def main():
         check("and shows them once there is one", (await js("document.querySelectorAll('#st-jump .jump-b').length")) >= 5)
 
         # Overview: coverage in words, the way in for old sermons, and deleting the open sermon
-        await page.click("#tab-dash"); await page.wait_for_timeout(700)
+        await page.click("#tab-binder"); await page.click("#tab-dash"); await page.wait_for_timeout(700)
         check("Import sermons is on the Overview", await page.is_visible("#dash-import"))
         await page.click("#dash-import"); await page.wait_for_timeout(250)
         check("and opens the import dialog", await page.is_visible("#import-modal")); await page.keyboard.press("Escape"); await page.wait_for_timeout(150)
-        await page.click("#sermon-card"); await page.wait_for_timeout(250); await page.click("#sp-import"); await page.wait_for_timeout(250)
+        await page.keyboard.press("Control+k"); await page.wait_for_timeout(250); await page.click("#sp-import"); await page.wait_for_timeout(250)
         check("Import is in the sermon list too", (await page.is_visible("#import-modal"), await page.is_visible("#sp-modal")), (True, False)); await page.keyboard.press("Escape"); await page.wait_for_timeout(150)
-        await page.click("#btn-sermon"); await page.wait_for_timeout(200)
-        check("Delete this sermon is offered on the Overview", await page.is_visible("#btn-del")); await page.keyboard.press("Escape")
+        check("nothing about one sermon is offered on the Overview", (await page.is_visible("#btn-sermon"), await page.is_visible("#sermon-card")), (False, False))
+        await page.click("#btn-acct"); await page.wait_for_timeout(200)
+        check("deleting sermons is offered from the account menu", await page.is_visible("#btn-del-many")); await page.keyboard.press("Escape")
         await page.screenshot(path=str(OUT / "usability_dash.png"))
 
         # Present: the folded sidebar keeps its names
-        await page.click("#tab-present"); await page.wait_for_timeout(500)
-        check("Present's rail names each section", await js("[...document.querySelectorAll('.tab .tab-tx')].every(t => { const r = t.getBoundingClientRect(); return r.width > 20 && r.height > 8; })"))
-        check("and nothing in the rail is cut off", await js("[...document.querySelectorAll('.tab, .hdr-tools > *')].every(e => e.scrollWidth <= e.clientWidth + 1)"))
+        await page.click("#dash-continue"); await page.click("#tab-present"); await page.wait_for_timeout(500)
+        check("Present's rail names each section", await js("[...document.querySelectorAll('.tab:not([hidden]) .tab-tx')].every(t => { const r = t.getBoundingClientRect(); return r.width > 20 && r.height > 8; })"))
+        check("and nothing in the rail is cut off", await js("[...document.querySelectorAll('.tab:not([hidden]), .acct-btn')].every(e => e.scrollWidth <= e.clientWidth + 1)"))
         await page.screenshot(path=str(OUT / "usability_present.png"))
         check("no errors on desktop", errs, [])
         await ctx.close()
@@ -151,10 +154,10 @@ async def main():
         await page.tap("#tab-materials"); await page.wait_for_timeout(500)
         check("phone: every jump link is on the screen", await js("[...document.querySelectorAll('#mat-jump .jump-b')].every(b => { const r = b.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; })"))
         await page.screenshot(path=str(OUT / "usability_phone_jump.png"))
-        await page.tap("#btn-new-top"); await page.wait_for_timeout(500)
-        top = await js("(() => { const t = s => Math.round(document.querySelector(s).getBoundingClientRect().top); return [t('.brand'), t('#btn-settings')]; })()")
+        await page.tap("#btn-sermon"); await page.tap("#btn-new"); await page.wait_for_timeout(500)
+        top = await js("(() => { const t = s => Math.round(document.querySelector(s).getBoundingClientRect().top); return [t('.brand'), t('#btn-acct')]; })()")
         check("phone: a new, empty sermon keeps the top bar on one row", abs(top[0] - top[1]) < 20)
-        await page.tap("#btn-settings"); await page.wait_for_timeout(300)
+        await page.tap("#btn-acct"); await page.tap("#btn-settings"); await page.wait_for_timeout(300)
         check("phone: nothing from the top bar shows over Settings", await page.is_visible("#est-pill"), False)
         await page.keyboard.press("Escape"); await page.wait_for_timeout(200)
         await page.tap("#sermon-card"); await page.wait_for_timeout(300); await page.tap(".sp-item >> nth=1"); await page.wait_for_timeout(600)

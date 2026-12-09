@@ -331,20 +331,15 @@
       "Sign out": '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/>'
     };
     const item = (text, fn) => { const b = document.createElement("button"); b.type = "button"; b.className = "menu-item"; b.setAttribute("role", "menuitem"); b.innerHTML = icon(ICONS[text] || ""); const t = document.createElement("span"); t.textContent = text; b.append(t); b.onclick = fn; return b; };
-    const sep = document.createElement("div"); sep.className = "menu-sep"; sep.setAttribute("role", "separator");
-    menu.append(sep, item("Share this sermon…", openShare), item("Account", () => { location.href = "/account"; }));
-    if (boot.owner) menu.append(item("Site admin", () => { location.href = "/admin"; }));
-    menu.append(item("Sign out", signOut));
-    // Sign out beside Settings and Light or dark: in the side column on a computer, in the header on a phone.
-    const tools = document.querySelector(".hdr-tools");
-    if (tools) {
-      const b = document.createElement("button");
-      b.className = "icon-btn"; b.id = "btn-signout"; b.type = "button";
-      b.setAttribute("aria-label", "Sign out" + (boot.email ? ` (${boot.email})` : "")); b.title = "Sign out" + (boot.email ? ` of ${boot.email}` : "");
-      b.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg><span class="tool-l">Sign out</span>';
-      b.onclick = signOut;
-      tools.append(b);
-    }
+    const sep = () => { const d = document.createElement("div"); d.className = "menu-sep"; d.setAttribute("role", "separator"); return d; };
+    // Sharing belongs to the open sermon, so it sits in that sermon's menu, above Delete.
+    const share = item("Share this sermon…", openShare), first = menu.querySelector(".menu-sep");
+    if (first) first.before(share); else menu.append(share);
+    // The account, and signing out, sit with Settings in the account menu (the sermon menu on a page that has none).
+    const acct = document.getElementById("acct-menu") || menu;
+    acct.append(sep(), item("Account", () => { location.href = "/account"; }));
+    if (boot.owner) acct.append(item("Site admin", () => { location.href = "/admin"; }));
+    acct.append(item("Sign out", signOut));
     const css = document.createElement("style");
     css.textContent = `.sh-modal .modal-card{width:min(520px,100%)}
 .sh-modal textarea{width:100%;font:15px/1.45 var(--f-ui)}

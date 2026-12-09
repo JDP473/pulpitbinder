@@ -82,7 +82,7 @@ async def main():
 
             # Settings: OpenAI ready, the others ask for a key; choose OpenAI
             await pg.goto(base + "/app"); await pg.wait_for_timeout(2000)
-            await pg.click("#btn-settings"); await pg.wait_for_timeout(300); await pg.click("#set-tab-ai"); await pg.wait_for_timeout(200)
+            await pg.click("#btn-acct"); await pg.click("#btn-settings"); await pg.wait_for_timeout(300); await pg.click("#set-tab-ai"); await pg.wait_for_timeout(200)
             opts = await pg.evaluate("[...document.querySelectorAll('#set-img .ai-opt')].map(o => [o.querySelector('b').textContent, (o.querySelector('.chip') || {}).textContent || 'ready'])")
             print("picture options", opts)
             print("keys card", await pg.inner_text(".ai-later .ai-card-h"), "|", await pg.inner_text("#set-keys-hint"), "| planned", await pg.eval_on_selector_all("#set-later li > span:first-child", "els => els.map(e => e.textContent)"))
@@ -111,7 +111,7 @@ async def main():
             await pg.click("#pic-openai summary"); await pg.click("#pic-openai button.danger"); await pg.wait_for_timeout(600)
             print("after remove", await pg.inner_text("#pic-openai .status"))
             await pg.goto(base + "/app"); await pg.wait_for_timeout(1500)
-            await pg.click("#btn-settings"); await pg.wait_for_timeout(300); await pg.click("#set-tab-ai"); await pg.wait_for_timeout(200)
+            await pg.click("#btn-acct"); await pg.click("#btn-settings"); await pg.wait_for_timeout(300); await pg.click("#set-tab-ai"); await pg.wait_for_timeout(200)
             print("openai option now", await pg.evaluate("(document.querySelector('label[for=set-img-openai-image] .chip') || {}).textContent"))
             print("errors", errs)
             await b.close()

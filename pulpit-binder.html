@@ -1826,6 +1826,99 @@ body[data-view="sermons"] .tagbar,body[data-view="sermons"] #btn-collapse,body[d
 }
 @media (max-width:480px){.sv .subtab{padding:0 8px;text-transform:capitalize}.sv .subtab .by{display:none}}
 @media (pointer:coarse){.sm-add{min-width:36px;height:32px}.sm-e{padding:7px 6px}.sv-row{padding:11px 6px}}
+/* ================= Shell: the binder, and one sermon =================
+   body[data-mode] is "binder" on Sermons and the Overview and "sermon" on every screen that belongs to the open sermon
+   (see shellMode). The menu holds only the sections of the mode it is in. The open sermon is named, and changed, at the
+   top of its own pages (.sermon-bar), never in the menu. The account block holds the saved mark, Settings, and who is
+   signed in. */
+.tabs-in{display:contents}
+body[data-mode="binder"] .sermon-bar{display:none}
+body[data-mode="sermon"] #btn-new-top{display:none}
+#btn-new-top{flex:none;gap:7px}
+.tab.back{color:var(--muted)}
+.tab.back .tab-ic{display:block;width:16px;height:16px;flex:none}
+/* the open sermon: its name is the way to another one */
+.sermon-bar{gap:6px}
+.sb-head{display:flex;align-items:center;gap:8px;min-width:0}
+.sb-title{flex:1 1 auto;display:flex;min-width:0;overflow:visible;white-space:normal}
+.sermon-card{display:inline-flex;align-items:center;gap:8px;max-width:100%;min-width:0;border:1px solid transparent;background:transparent;border-radius:10px;padding:2px 8px;margin-left:-9px;font:inherit;letter-spacing:inherit;color:var(--ink);cursor:pointer;text-align:left}
+.sermon-card:hover{background:var(--sunk);border-color:var(--line)}
+.sermon-card:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sermon-card .sc-t{font:inherit;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.sermon-card .sc-chev{flex:none;width:18px;height:18px;color:var(--muted)}
+.sc-m{display:none;font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.sb-collapsed .sc-m{display:block}
+.sb-head .est-pill{flex:none;position:static;box-shadow:none;height:var(--ctl);background:transparent}
+.sb-head .est-pill .est-l{display:none}
+.sb-head .menu-wrap{flex:none}
+#btn-sermon{width:var(--ctl);min-height:var(--ctl);padding:0;flex:none;justify-content:center}
+#btn-sermon .more-l,#btn-sermon .more-chev{display:none}
+#btn-sermon .more-dots{display:block}
+/* the way back into the open sermon, from the binder */
+.btn.continue{gap:8px;max-width:min(100%,360px);min-width:0}
+.btn.continue .continue-k{font-weight:500;color:var(--muted);flex:none}
+.btn.continue .continue-t{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.btn.continue svg{flex:none;color:var(--muted)}
+/* the account: the saved mark, and one button for Settings and who is signed in */
+.acct{display:flex;align-items:center;gap:8px;flex:none;min-width:0}
+.acct .menu-wrap{display:flex;min-width:0}
+.acct-btn{display:flex;align-items:center;gap:10px;min-height:var(--ctl);min-width:0;padding:3px;border:1px solid transparent;background:transparent;border-radius:999px;cursor:pointer;color:var(--ink);font:inherit;font-weight:600;font-size:14px;text-align:left}
+.acct-btn:hover{background:var(--sunk)}
+.acct-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.acct-btn[aria-expanded="true"],body.set-open .acct-btn{background:var(--accent-soft)}
+.acct-av{flex:none;width:30px;height:30px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font:700 13.5px/1 var(--f-ui)}
+.acct-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:none}
+.acct-chev{flex:none;color:var(--muted);display:none}
+.acct-who{display:flex;flex-direction:column;gap:1px;padding:8px 12px 10px;margin-bottom:6px;border-bottom:1px solid var(--line)}
+.acct-who b{font-weight:600}
+.acct-who span{font-size:12.5px;color:var(--muted);overflow-wrap:anywhere}
+.menu-item .tool-l{display:inline}
+@media (max-width:1099px){
+  .top-row .brand{order:1}
+  .tabs{order:2}
+  .top-row .spacer{order:3}
+  #btn-new-top{order:4}
+  .acct{order:5}
+  .acct .sync-pill{font-size:0;gap:0;padding:0;width:var(--ctl);height:var(--ctl);justify-content:center;flex:none;border-radius:9px;background:var(--surface)}
+  .acct .sync-pill::before{width:19px;height:19px}
+}
+@media (min-width:1100px){
+  header.top .top-row{gap:12px}
+  #btn-new-top{order:2;min-height:40px;margin:0 0 2px}
+  .tabs{order:3}
+  .tab.back{min-height:36px;font-size:13.5px;margin-bottom:8px}
+  .tab.back .tab-ic{width:16px;height:16px}
+  .top-row .spacer{order:4}
+  .acct{order:5;flex-direction:column;align-items:stretch;gap:4px;border-top:1px solid var(--line);padding-top:10px}
+  .acct .sync-pill{border:0;border-radius:0;padding:0 8px;font-size:12px;min-height:22px;white-space:normal}
+  .acct .menu-wrap{display:block}
+  .acct-btn{width:100%;border-radius:10px;padding:6px 8px}
+  .acct-name,.acct-chev{display:block}
+  .acct .menu{left:0;right:0;top:auto;bottom:calc(100% + 6px);min-width:0;white-space:normal}
+  .sb-head .est-pill .est-l{display:inline;margin-left:-2px;font-weight:500}
+  .sb-head .est-pill[data-empty="true"] .est-l{display:none}
+  body[data-view="edit"]:not(.set-open) .sermon-bar{z-index:9}
+  /* Present: the folded rail keeps the way back, the sections, and the account as a mark */
+  body[data-view="present"] .acct{align-items:center}
+  body[data-view="present"] .acct .sync-pill{font-size:0;gap:0;padding:0;justify-content:center}
+  body[data-view="present"] .acct-name,body[data-view="present"] .acct-chev{display:none}
+  body[data-view="present"] .acct-btn{width:auto;padding:3px;border-radius:999px}
+  body[data-view="present"] .acct .menu{position:fixed;left:8px;right:auto;bottom:58px;width:250px}
+  body[data-view="present"] .tab.back{margin-bottom:4px}
+}
+@media (max-width:700px){
+  /* the bottom bar holds as many sections as the mode has: two in the binder, the way back and five in a sermon */
+  .tabs{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);padding-inline:2px}
+  .tab{font-size:10.5px;letter-spacing:-.01em}
+  .tab.back .tab-ic{width:22px;height:22px}
+  .sb-head{gap:6px}
+  .sermon-card{padding:2px 6px;margin-left:-7px}
+  .sermon-card .sc-t{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+  .sb-head{align-items:flex-start}
+  .sb-head .est-pill[data-empty="true"]{display:none}
+  body.set-open .sb-head .est-pill{display:none}
+  .btn.continue{flex:1 1 100%;max-width:none;order:8}
+}
 </style>
 
 <a class="skip" href="#main" id="skip-link">Skip to content</a>
@@ -1836,46 +1929,35 @@ body[data-view="sermons"] .tagbar,body[data-view="sermons"] #btn-collapse,body[d
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="4" width="11" height="16" rx="1.5" stroke="currentColor" stroke-width="1.6"/><rect x="10" y="7" width="11" height="10" rx="1.5" fill="var(--accent)"/></svg>
         Pulpit Binder
       </div>
-      <div class="lib">
-        <button type="button" class="sermon-card" id="sermon-card" aria-haspopup="dialog" aria-controls="sp-modal" title="Find a sermon (Ctrl+K)">
-          <span class="sc-k">Open sermon</span><span class="sc-t" id="sc-title">Untitled sermon</span><span class="sc-m" id="sc-meta"></span>
-          <svg class="sc-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
-        </button>
-        <select id="library" aria-label="Saved sermons" hidden></select>
-        <div class="lib-row">
-          <button type="button" class="btn primary" id="btn-new-top" aria-label="New sermon" title="Start a new sermon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>New sermon</span></button>
-        <span class="sync-pill" id="sync" data-state="off" role="status">Saved on this device</span>
-        <div class="menu-wrap">
-          <button class="btn" id="btn-sermon" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="sermon-menu" aria-label="More sermon actions" title="More sermon actions"><svg class="more-dots" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg><span class="more-l">More</span> <svg class="more-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
-          <div class="menu" id="sermon-menu" role="menu" aria-label="Sermon actions" hidden>
-            <button class="menu-item" role="menuitem" id="btn-new" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6M9 14h6"/></svg><span>New blank sermon</span></button>
-            <button class="menu-item" role="menuitem" id="btn-import" type="button" title="Bring in sermons from a folder or files"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 10v6M9 13l3 3 3-3"/></svg><span>Import sermons</span></button>
-            <button class="menu-item" role="menuitem" id="btn-versions" type="button" title="Earlier versions of this sermon: read, compare, and restore"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/></svg><span>Versions…</span></button>
-            <button class="menu-item" role="menuitem" id="btn-blog" type="button" title="Post this sermon to your Ghost blog, tagged Sermon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg><span>Post to the blog</span></button>
-            <div class="menu-sep" role="separator"></div>
-            <button class="menu-item danger" role="menuitem" id="btn-del" type="button" title="Delete the sermon that is open now"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg><span>Delete this sermon</span></button>
-            <button class="menu-item danger" role="menuitem" id="btn-del-many" type="button" title="Tick several sermons and delete them together"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="7" height="7" rx="1.5"/><path d="M5 7.5l1.5 1.5L9 6"/><rect x="3" y="13" width="7" height="7" rx="1.5"/><path d="M14 7h7M14 16h7"/></svg><span>Delete several…</span></button>
-          </div>
+      <button type="button" class="btn primary" id="btn-new-top" aria-label="New sermon" title="Start a new sermon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>New sermon</span></button>
+      <select id="library" aria-label="Saved sermons" hidden></select>
+      <nav class="tabs" aria-label="Sections">
+        <button type="button" class="tab back" id="tab-binder" title="Back to the binder: every sermon, and the overview of your preaching"><svg class="tab-ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span class="tab-tx">Binder</span></button>
+        <div class="tabs-in" role="tablist" aria-label="Sections">
+          <button class="tab" role="tab" id="tab-sermons" aria-selected="false" aria-controls="view-sermons" tabindex="-1" data-view="sermons"><svg class="tab-ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h3M8 17.5h6"/></svg><span class="tab-tx">Sermons</span></button>
+          <button class="tab" role="tab" id="tab-dash" aria-selected="false" aria-controls="view-dash" tabindex="-1" data-view="dash"><svg class="tab-ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg><span class="tab-tx">Overview</span></button>
+          <button class="tab" role="tab" id="tab-build" aria-selected="true" aria-controls="view-build" tabindex="0" data-view="build"><svg class="tab-ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/></svg><span class="tab-tx">Write</span></button>
+          <button class="tab" role="tab" id="tab-study" aria-selected="false" aria-controls="view-study" tabindex="-1" data-view="study"><svg class="tab-ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5v-15z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 22H20v-4"/><path d="M9 8h7"/></svg><span class="tab-tx">Study</span></button>
+          <button class="tab" role="tab" id="tab-present" aria-selected="false" aria-controls="view-present" tabindex="-1" data-view="present"><svg class="tab-ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M10 8v4l4-2-4-2z"/><path d="M8 20h8M12 16v4"/></svg><span class="tab-tx">Present</span></button>
+          <button class="tab" role="tab" id="tab-materials" aria-selected="false" aria-controls="view-materials" tabindex="-1" data-view="materials"><svg class="tab-ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/></svg><span class="tab-tx">Materials</span></button>
+          <button class="tab" role="tab" id="tab-analysis" aria-selected="false" aria-controls="view-analysis" tabindex="-1" data-view="analysis"><svg class="tab-ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v16h16"/><path d="M8 15l3-4 3 2 5-6"/></svg><span class="tab-tx">Analysis</span></button>
         </div>
-        </div>
-      </div>
-      <nav class="tabs" role="tablist" aria-label="Sections">
-        <button class="tab" role="tab" id="tab-dash" aria-selected="false" aria-controls="view-dash" tabindex="-1" data-view="dash"><svg class="tab-ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg><span class="tab-tx">Overview</span></button>
-        <button class="tab" role="tab" id="tab-sermons" aria-selected="false" aria-controls="view-sermons" tabindex="-1" data-view="sermons"><svg class="tab-ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h3M8 17.5h6"/></svg><span class="tab-tx">Sermons</span></button>
-        <button class="tab" role="tab" id="tab-build" aria-selected="true" aria-controls="view-build" tabindex="0" data-view="build"><svg class="tab-ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/></svg><span class="tab-tx">Write</span></button>
-        <button class="tab" role="tab" id="tab-study" aria-selected="false" aria-controls="view-study" tabindex="-1" data-view="study"><svg class="tab-ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5v-15z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 22H20v-4"/><path d="M9 8h7"/></svg><span class="tab-tx">Study</span></button>
-        <button class="tab" role="tab" id="tab-present" aria-selected="false" aria-controls="view-present" tabindex="-1" data-view="present"><svg class="tab-ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M10 8v4l4-2-4-2z"/><path d="M8 20h8M12 16v4"/></svg><span class="tab-tx">Present</span></button>
-        <button class="tab" role="tab" id="tab-materials" aria-selected="false" aria-controls="view-materials" tabindex="-1" data-view="materials"><svg class="tab-ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/></svg><span class="tab-tx">Materials</span></button>
-        <button class="tab" role="tab" id="tab-analysis" aria-selected="false" aria-controls="view-analysis" tabindex="-1" data-view="analysis"><svg class="tab-ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v16h16"/><path d="M8 15l3-4 3 2 5-6"/></svg><span class="tab-tx">Analysis</span></button>
       </nav>
       <span class="hdr-title" id="hdr-title"></span>
       <div class="spacer"></div>
-      <div class="hdr-tools">
-        <button type="button" class="est-pill" id="est-pill"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M10 2h4"/></svg><span id="est-tx"></span><span class="est-l"> to preach</span></button>
-        <button class="icon-btn" id="btn-settings" aria-label="Settings" title="Settings"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" stroke="currentColor" stroke-width="1.8"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg><span class="tool-l">Settings</span></button>
-        <button class="icon-btn" id="btn-theme" aria-label="Toggle light or dark mode" title="Light / dark">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="5" stroke="currentColor" stroke-width="1.8"/><path d="M12 7a5 5 0 0 0 0 10z" fill="currentColor"/></svg><span class="tool-l">Light or dark</span>
-        </button>
+      <div class="acct" id="acct">
+        <span class="sync-pill" id="sync" data-state="off" role="status">Saved on this device</span>
+        <div class="menu-wrap">
+          <button type="button" class="acct-btn" id="btn-acct" aria-haspopup="menu" aria-expanded="false" aria-controls="acct-menu" aria-label="Account and settings" title="Account and settings"><span class="acct-av" id="acct-av" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span><span class="acct-name" id="acct-name">Your binder</span><svg class="acct-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+          <div class="menu" id="acct-menu" role="menu" aria-label="Account and settings" hidden>
+            <div class="acct-who" id="acct-who" hidden></div>
+            <button class="menu-item" role="menuitem" id="btn-settings" type="button" title="Settings"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" stroke="currentColor" stroke-width="1.8"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg><span>Settings</span></button>
+            <button class="menu-item" role="menuitem" id="btn-theme" type="button" title="Light / dark"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="5" stroke="currentColor" stroke-width="1.8"/><path d="M12 7a5 5 0 0 0 0 10z" fill="currentColor"/></svg><span class="tool-l">Light or dark</span></button>
+            <div class="menu-sep" role="separator"></div>
+            <button class="menu-item" role="menuitem" id="btn-import" type="button" title="Bring in sermons from a folder or files"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 10v6M9 13l3 3 3-3"/></svg><span>Import sermons</span></button>
+            <button class="menu-item danger" role="menuitem" id="btn-del-many" type="button" title="Tick several sermons and delete them together"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="7" height="7" rx="1.5"/><path d="M5 7.5l1.5 1.5L9 6"/><rect x="3" y="13" width="7" height="7" rx="1.5"/><path d="M14 7h7M14 16h7"/></svg><span>Delete several…</span></button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -1883,7 +1965,22 @@ body[data-view="sermons"] .tagbar,body[data-view="sermons"] #btn-collapse,body[d
 
 <main class="wrap" id="main" tabindex="-1">
   <div class="sermon-bar" id="sermon-bar">
-    <div class="sb-head"><h1 class="sb-title" id="sb-title"></h1><button class="icon-btn hdr-toggle" id="btn-collapse" aria-expanded="true" aria-controls="tagbar" title="Hide sermon details" aria-label="Hide sermon details"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 15l6-6 6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+    <div class="sb-head">
+      <h1 class="sb-title" id="sb-title"><button type="button" class="sermon-card" id="sermon-card" aria-haspopup="dialog" aria-controls="sp-modal" title="Switch to another sermon (Ctrl+K)"><span class="sc-t" id="sc-title">Untitled sermon</span><svg class="sc-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></h1>
+      <button type="button" class="est-pill" id="est-pill"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M10 2h4"/></svg><span id="est-tx"></span><span class="est-l"> to preach</span></button>
+      <div class="menu-wrap">
+        <button class="btn" id="btn-sermon" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="sermon-menu" aria-label="More sermon actions" title="More sermon actions"><svg class="more-dots" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg><span class="more-l">More</span> <svg class="more-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+        <div class="menu" id="sermon-menu" role="menu" aria-label="Sermon actions" hidden>
+          <button class="menu-item" role="menuitem" id="btn-versions" type="button" title="Earlier versions of this sermon: read, compare, and restore"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/></svg><span>Versions…</span></button>
+          <button class="menu-item" role="menuitem" id="btn-blog" type="button" title="Post this sermon to your Ghost blog, tagged Sermon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg><span>Post to the blog</span></button>
+          <button class="menu-item" role="menuitem" id="btn-new" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6M9 14h6"/></svg><span>New blank sermon</span></button>
+          <div class="menu-sep" role="separator"></div>
+          <button class="menu-item danger" role="menuitem" id="btn-del" type="button" title="Delete the sermon that is open now"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg><span>Delete this sermon</span></button>
+        </div>
+      </div>
+      <button class="icon-btn hdr-toggle" id="btn-collapse" aria-expanded="true" aria-controls="tagbar" title="Hide sermon details" aria-label="Hide sermon details"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 15l6-6 6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
+    <div class="sc-m" id="sc-meta"></div>
     <div class="tagbar" id="tagbar"></div>
   </div>
   <div class="subtabs" id="subtabs" role="tablist" aria-label="Build sections" hidden>
@@ -2290,6 +2387,7 @@ body[data-view="sermons"] .tagbar,body[data-view="sermons"] #btn-collapse,body[d
       <div class="dash-head">
         <div class="dash-titles"><h1>Preaching overview</h1><div class="hint" id="dash-sub">Reading your sermons…</div></div>
         <div class="spacer"></div>
+        <button type="button" class="btn continue" id="dash-continue" hidden><span class="continue-k">Continue</span><span class="continue-t"></span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
         <div class="dash-filters">
           <label>Period <select id="dash-range"><option value="all">All time</option><option value="12m">Last 12 months</option><option value="6m">Last 6 months</option><option value="ytd">This year</option><option value="last">Last year</option></select></label>
           <label>Service <select id="dash-svc"><option value="all">All services</option></select></label>
@@ -2333,6 +2431,7 @@ body[data-view="sermons"] .tagbar,body[data-view="sermons"] #btn-collapse,body[d
       <div class="dash-head">
         <div class="dash-titles"><h1>Sermons</h1><div class="hint" id="sv-sub">Reading your sermons…</div></div>
         <div class="spacer"></div>
+        <button type="button" class="btn continue" id="sv-continue" hidden><span class="continue-k">Continue</span><span class="continue-t"></span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
         <div class="dash-filters"><input type="search" id="sv-q" placeholder="Search title, text, series, topic…" aria-label="Search sermons"></div>
       </div>
       <div class="subtabs" id="sv-tabs" role="tablist" aria-label="Ways to see your sermons">
@@ -2710,7 +2809,7 @@ $("#btn-theme").onclick = () => {
 };
 function themeLabel() {
   const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches, b = $("#btn-theme"), to = dark ? "Switch to light" : "Switch to dark";
-  b.querySelector(".tool-l").textContent = to; b.title = to; b.setAttribute("aria-label", to);
+  b.querySelector(".tool-l").textContent = to; b.title = to;
 }
 themeLabel(); try { matchMedia("(prefers-color-scheme: dark)").addEventListener("change", themeLabel); } catch {}
 
@@ -3465,7 +3564,7 @@ const logosA = (ref, attrs, text) => { const href = logosLink(ref); return href 
 const refChip = (ref, cls) => { const lg = logosA(ref, { class: "lgo" }); const a = el("a", { href: bgLink(ref), target: "_blank", rel: "noopener", title: `Open ${ref} on Bible Gateway`, text: ref }); return el("span", { class: "chip refchip" + (cls ? " " + cls : "") }, a, lg); };
 function renderTags() {
   const bar = $("#tagbar"); bar.replaceChildren();
-  $("#sb-title").textContent = S.meta.title || "Untitled sermon"; updateSermonCard();
+  updateSermonCard();
   $("#hdr-title").textContent = [S.meta.title || "Untitled sermon", S.meta.when ? new Date(S.meta.when).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : ""].filter(Boolean).join(" · ");
   const m = S.meta;
   const chip = (k, v, cls = "") => v ? bar.append(el("span", { class: "chip " + cls }, el("b", { text: k }), v)) : null;
@@ -4081,7 +4180,11 @@ $("#btn-new").onclick = () => newSermon();
 $("#btn-new-top").onclick = () => newSermon();
 /* ---- the sermon card and the sermon panel: find any sermon, or start one ---- */
 const sermonLine = r => { const m = (r && r.meta) || {}; return [m.text, m.when ? new Date(m.when).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : ""].filter(Boolean).join(" · "); };
-function updateSermonCard() { if (!S) return; $("#sc-title").textContent = (S.meta && S.meta.title) || "Untitled sermon"; $("#sc-meta").textContent = sermonLine(S) || "Not dated yet"; }
+function updateSermonCard() {   // the open sermon's name: at the top of its own pages, and on the way back to it from the binder
+  if (!S) return; const t = (S.meta && S.meta.title) || "Untitled sermon";
+  $("#sc-title").textContent = t; $("#sc-meta").textContent = sermonLine(S) || "Not dated yet";
+  for (const b of document.querySelectorAll(".btn.continue")) { b.hidden = false; b.querySelector(".continue-t").textContent = t; b.title = `Back to “${t}”, where you left it`; }
+}
 const sp = { open: false, q: "", tag: "", idx: 0, rows: [], cache: new Map() };
 const spNorm = t => String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9: ]+/g, " ").replace(/\s+/g, " ").trim();
 function spHay(r) {   // what can be searched on a sermon, worked out once per version of it
@@ -4148,8 +4251,14 @@ function openSermons(q) {
   $("#sp-modal").hidden = false; spRender(); $("#sp-q").focus(); $("#sp-q").select();
   const cur = sp.rows.findIndex(x => x.r.id === S.id); if (!sp.q && cur > 0) { sp.idx = 0; }
 }
-function closeSermons(refocus) { sp.open = false; $("#sp-modal").hidden = true; if (refocus) $("#sermon-card").focus(); }
-async function spOpen(id) { if (S && id === S.id) { closeSermons(); return; } closeSermons(); await openSermonById(id); }
+function closeSermons(refocus) { sp.open = false; $("#sp-modal").hidden = true; if (refocus) shellFocus(); }
+/* From the binder, choosing a sermon goes into it. Inside a sermon, choosing another keeps the screen he is on. */
+async function spOpen(id) {
+  closeSermons();
+  if (shellModeOf(view) === "binder") { if (S && id === S.id) continueSermon(); else await svOpen(id); return; }
+  if (S && id === S.id) return;
+  await openSermonById(id);
+}
 function spCreate() {
   const q = sp.q.trim(), ref = q ? normalizeRef(q) : null; closeSermons();
   newSermon(ref ? "" : q.slice(0, 120), ref || "");
@@ -4276,7 +4385,7 @@ $("#del-go").onclick = async () => {
 function openRec(r) {
   if (S && S !== r) flushPending();   // the sermon being left keeps its last few seconds of changes
   S = r; S.manual = S.manual || {}; S.meta = { ...blank().meta, ...S.meta }; S.meta.more = cleanMore(S.meta.more);
-  lastSig.set(S, sigStr(S)); verLocalOpen();
+  lastSig.set(S, sigStr(S)); verLocalOpen(); rememberPlace();
   undoStack = []; redoStack = []; clearTimeout(burstT); burstT = 0; burstKind = ""; updateHist();
   cur = 0; loadForm(); loadEditor(); S.transcript = plainFromHtml(S.html); rebuild(); renderEditStats(); renderMediaPanel(); renderBindings(); renderTags(); renderAnalysis(); if (view === "present") renderPresent(); if (view === "materials") renderMaterials(); if (view === "build" && buildSub === "slides") renderSlidesTab(); listenReset();
   if (mdOn) $("#md-src").value = mdDocument();
@@ -9665,9 +9774,22 @@ function watchCurrent() {
 }
 let syncKnown; const syncSettled = new Promise(r => { syncKnown = r; });   // resolves once we know whether the account is reachable
 async function startSync() { try { await startSyncInner(); } finally { syncKnown(); } }
+/* The account block names whoever is signed in, when the page is told: the hosted site passes a name and address, and on
+   Claude the name comes only if the page has been granted profiles. Otherwise it is simply "Your binder". */
+async function acctWho(user) {
+  let name = "", email = "";
+  try { const h = window.claude && claude.hosted; if (h) { name = h.name || ""; email = h.email || ""; } } catch {}
+  if (!name && user && typeof user.me === "function") { try { const me = await user.me(); name = (me && me.name) || ""; email = email || (me && me.email) || ""; } catch {} }
+  name = String(name).trim(); email = String(email || "").trim();
+  $("#acct-name").textContent = name || "Your binder";
+  if (name) $("#acct-av").textContent = name.charAt(0).toUpperCase();
+  const who = $("#acct-who"); who.hidden = !(name || email); who.replaceChildren(...[name ? el("b", { text: name }) : null, email ? el("span", { text: email }) : null].filter(Boolean));
+  $("#btn-acct").title = name ? `${name}: account and settings` : "Account and settings";
+}
 async function startSyncInner() {
   if (!(window.claude && window.claude.use)) { setSync("off"); return; }
   const [db, user, assets] = await Promise.all([claude.use("db"), claude.use("user"), claude.use("assets")]).catch(() => [null, null, null]);
+  acctWho(user);
   if (!db || !user) { setSync("off"); return; }
   try { userId = await user.id(); } catch { userId = null; }
   if (!userId) { setSync("off"); return; }
@@ -13078,6 +13200,26 @@ function thBindOnce() {
 /* Build holds three sections: Details, Edit manuscript (the editor, still its own view inside), and Bindings */
 let buildSub = "details"; try { buildSub = localStorage.getItem("pb-build-sub") || "details"; } catch {}
 if (!["details", "edit", "slides", "listen", "series", "bindings"].includes(buildSub)) buildSub = "details";
+/* Two modes. The binder is every sermon at once: the Sermons views and the Overview. Everything else belongs to the one
+   sermon that is open. The menu shows only the sections of the mode it is in (shellMode), the open sermon is named and
+   chosen at the top of its own pages, and the device remembers the last screen and sermon (pb-last) to open there again. */
+const BINDER_VIEWS = ["sermons", "dash"], shellModeOf = v => BINDER_VIEWS.includes(v) ? "binder" : "sermon";
+const placeAtStart = (() => { try { const j = JSON.parse(localStorage.getItem("pb-last") || "null"); return j && typeof j === "object" ? { view: String(j.view || ""), id: String(j.id || "") } : null; } catch { return null; } })();
+let lastBinderView = placeAtStart && BINDER_VIEWS.includes(placeAtStart.view) ? placeAtStart.view : "sermons", lastSermonView = null, placeLive = false;
+function shellMode(mode) {
+  document.body.dataset.mode = mode;
+  for (const t of document.querySelectorAll(".tab[role=tab]")) t.hidden = (shellModeOf(t.dataset.view) === "binder") !== (mode === "binder");
+  $("#tab-binder").hidden = mode === "binder";
+}
+function rememberPlace() { if (!placeLive || !S) return; try { localStorage.setItem("pb-last", JSON.stringify({ view: shellModeOf(view) === "binder" ? view : lastSermonView || "build", id: S.id })); } catch {} }
+const goBinder = () => setView(lastBinderView);
+/* back into the open sermon, at the screen it was left on (or its manuscript, or its details while nothing is written) */
+function continueSermon() {
+  const v = lastSermonView || ((S.transcript || plainFromHtml(S.html || "")).trim() ? "edit" : "build");
+  if (v === "build") goBuild("details"); else if (["edit", "slides", "listen", "series", "bindings"].includes(v)) goBuild(v); else setView(v);
+}
+const shellFallback = () => [$("#sermon-card"), $("#btn-acct")].find(e => e.offsetParent !== null) || $("#btn-acct");
+const shellFocus = () => { try { shellFallback().focus({ preventScroll: true }); } catch {} };
 function goBuild(sub) { buildSub = sub; try { localStorage.setItem("pb-build-sub", sub); } catch {} setView(sub === "edit" ? "edit" : "build"); }
 function setView(v) {
   const was = view;
@@ -13086,10 +13228,12 @@ function setView(v) {
   if (buildSub === "series" && !(S && tagsOf(S.meta).length)) buildSub = "details";
   if (v === "build" && buildSub === "edit") buildSub = "details";
   if (v === "edit") buildSub = "edit";
-  view = v; document.body.dataset.view = v; requestAnimationFrame(measureHeader);
+  view = v; document.body.dataset.view = v; shellMode(shellModeOf(v)); requestAnimationFrame(measureHeader);
+  if (shellModeOf(v) === "binder") lastBinderView = v; else lastSermonView = v === "build" && buildSub !== "details" ? buildSub : v;
+  rememberPlace();
   if (v !== "edit") $("#sel-pop").hidden = true;
   const top = v === "edit" ? "build" : v;
-  for (const t of document.querySelectorAll(".tab")) { const on = t.dataset.view === top; t.setAttribute("aria-selected", String(on)); t.tabIndex = on ? 0 : -1; }
+  for (const t of document.querySelectorAll(".tab[role=tab]")) { const on = t.dataset.view === top; t.setAttribute("aria-selected", String(on)); t.tabIndex = on ? 0 : -1; }
   for (const id of ["dash", "sermons", "build", "study", "edit", "present", "materials", "analysis"]) $("#view-" + id).hidden = id !== v;
   $("#subtabs").hidden = top !== "build";
   for (const b of document.querySelectorAll("#subtabs .subtab")) { const on = b.dataset.sub === buildSub; b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1; }
@@ -13109,7 +13253,9 @@ function setView(v) {
   if (was !== v && was) window.scrollTo(0, 0);   // each section opens at its top, not where the last one was left
 }
 const openTab = v => v === "build" ? goBuild(buildSub) : setView(v);
-document.querySelectorAll(".tab").forEach(t => t.onclick = () => openTab(t.dataset.view));
+document.querySelectorAll(".tab[role=tab]").forEach(t => t.onclick = () => openTab(t.dataset.view));
+$("#tab-binder").onclick = goBinder;
+for (const b of document.querySelectorAll(".btn.continue")) b.onclick = continueSermon;
 document.querySelectorAll("#subtabs .subtab").forEach(b => b.onclick = () => goBuild(b.dataset.sub));
 $("#subtabs").addEventListener("keydown", e => {
   const tabs = [...document.querySelectorAll("#subtabs .subtab")].filter(b => !b.hidden), i = tabs.indexOf(document.activeElement); if (i < 0) return;
@@ -13118,13 +13264,14 @@ $("#subtabs").addEventListener("keydown", e => {
 });
 /* tabs: arrow keys, Home and End move between sections, as in any tab list */
 $(".tabs").addEventListener("keydown", e => {
-  const tabs = [...document.querySelectorAll(".tab")], i = tabs.indexOf(document.activeElement); if (i < 0) return;
+  const tabs = [...document.querySelectorAll(".tab[role=tab]")].filter(t => !t.hidden), i = tabs.indexOf(document.activeElement); if (i < 0) return;
   const to = { ArrowRight: (i + 1) % tabs.length, ArrowDown: (i + 1) % tabs.length, ArrowLeft: (i - 1 + tabs.length) % tabs.length, ArrowUp: (i - 1 + tabs.length) % tabs.length, Home: 0, End: tabs.length - 1 }[e.key];
   if (to == null) return; e.preventDefault(); tabs[to].focus(); openTab(tabs[to].dataset.view);
 });
 /* Sermon menu */
-(() => {
-  const btn = $("#btn-sermon"), menu = $("#sermon-menu"), items = () => [...menu.querySelectorAll(".menu-item")].filter(b => b.offsetParent !== null);
+/* A button that opens a menu: arrow keys, Home and End move through it, Escape closes it and gives the button the focus back */
+function menuWire(btn, menu) {
+  const wrap = btn.closest(".menu-wrap"), items = () => [...menu.querySelectorAll(".menu-item")].filter(b => b.offsetParent !== null);
   const set = (open, focus) => { menu.hidden = !open; btn.setAttribute("aria-expanded", String(open)); if (open && focus === "first") items()[0]?.focus(); if (open && focus === "last") items().pop()?.focus(); if (!open && focus) btn.focus(); };
   btn.addEventListener("click", () => set(menu.hidden, "first"));
   btn.addEventListener("keydown", e => { if (e.key === "ArrowDown") { e.preventDefault(); set(true, "first"); } else if (e.key === "ArrowUp") { e.preventDefault(); set(true, "last"); } });
@@ -13138,8 +13285,10 @@ $(".tabs").addEventListener("keydown", e => {
     else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); set(false, true); }
     else if (e.key === "Tab") set(false, false);
   });
-  document.addEventListener("click", e => { if (!menu.hidden && !e.target.closest(".menu-wrap")) set(false, false); });
-})();
+  document.addEventListener("click", e => { if (!menu.hidden && !wrap.contains(e.target)) set(false, false); });
+}
+menuWire($("#btn-sermon"), $("#sermon-menu"));   // this sermon: versions, the blog, delete
+menuWire($("#btn-acct"), $("#acct-menu"));       // the binder and the person: Settings, light or dark, import, the account
 /* skip link */
 $("#skip-link").addEventListener("click", e => { e.preventDefault(); $("#main").focus(); });
 /* dialogs: focus moves in when one opens, stays inside while it is open, and goes back to where it was when it closes */
@@ -13151,7 +13300,7 @@ $("#skip-link").addEventListener("click", e => { e.preventDefault(); $("#main").
     const vis = () => [...m.querySelectorAll(FOCUSABLE)].filter(e => e.offsetParent !== null);
     new MutationObserver(() => {
       if (!m.hidden) { back = lastOut; const card = m.querySelector(".modal-card"); if (card && !card.hasAttribute("tabindex")) card.tabIndex = -1; setTimeout(() => { if (!m.contains(document.activeElement)) (vis()[0] || card).focus(); }, 0); }
-      else if (back) { const t = document.contains(back) && back.offsetParent !== null ? back : $("#btn-sermon"); try { t.focus({ preventScroll: true }); } catch {} back = null; }   // never scroll: the editor would jump to wherever its caret landed
+      else if (back) { const t = document.contains(back) && back.offsetParent !== null ? back : shellFallback(); try { t.focus({ preventScroll: true }); } catch {} back = null; }   // never scroll: the editor would jump to wherever its caret landed
     }).observe(m, { attributes: true, attributeFilter: ["hidden"] });
     m.addEventListener("keydown", e => {
       if (e.key !== "Tab") return; const f = vis(); if (!f.length) return;
@@ -13163,14 +13312,22 @@ $("#skip-link").addEventListener("click", e => { e.preventDefault(); $("#main").
 })();
 
 /* ---------------- boot ---------------- */
+shellMode(shellModeOf((location.hash || "").slice(1) || (placeAtStart && placeAtStart.view) || "build"));   // the right menu from the first paint
 (async () => {
   idb = await openDB(); await lastRestore();
   const all = (await store.all()).sort((a, b) => b.updatedAt - a.updatedAt);
-  S = all[0] || exampleRec();
+  // the sermon he was last in on this device, if it is still here; otherwise the one changed most recently
+  let left = placeAtStart && placeAtStart.id ? all.find(r => r.id === placeAtStart.id) : null;
+  if (left && left.example && all.some(r => !r.example)) left = null;   // the example never comes before his own sermons
+  S = left || all[0] || exampleRec();
   if (!all.length) await store.put(S);
   openRec(S); await refreshLibrary(); startSync();
   if (!idb) syncSettled.then(() => { if (!cdb) toast("This browser is not keeping sermons between visits. Open Pulpit Binder in Claude while signed in so they are saved to your account."); });
-  const h = (location.hash || "").slice(1); if (h === "build" || !h) goBuild(buildSub); else setView(["dash", "sermons", "study", "edit", "slides", "listen", "bindings", "series", "present", "materials", "analysis"].includes(h) ? h : "build");
+  // a link to a screen wins; otherwise the screen he left, unless that was inside a sermon that is gone, and then the binder
+  let h = (location.hash || "").slice(1);
+  if (!h && placeAtStart && placeAtStart.view) h = shellModeOf(placeAtStart.view) === "sermon" && placeAtStart.id && !left ? "sermons" : placeAtStart.view;
+  placeLive = true;
+  if (h === "build" || !h) goBuild(buildSub); else setView(["dash", "sermons", "study", "edit", "slides", "listen", "bindings", "series", "present", "materials", "analysis"].includes(h) ? h : "build");
 })();
 if (window.claude && window.claude.use) {
   claude.use("sample").then(s => { sample = s; if (!s) { $("#btn-ai").hidden = true; $("#btn-suggest").hidden = true; $("#btn-ao").hidden = true; } renderSuggestions(); matSaveState(); }).catch(() => { $("#btn-ai").hidden = true; $("#btn-suggest").hidden = true; });

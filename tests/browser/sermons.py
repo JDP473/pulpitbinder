@@ -103,6 +103,9 @@ async def start(page, seed, hash="#sermons"):
     await page.goto("https://x.test/" + hash); await page.reload(); await page.wait_for_timeout(1200)
 async def tab(page, name):
     await page.click("#svt-" + name); await page.wait_for_timeout(250)
+async def to(page, v):   # to a binder section from wherever: inside a sermon the way there is Binder
+    if not await page.is_visible("#tab-" + v): await page.click("#tab-binder")
+    await page.click("#tab-" + v)
 async def wide(page): return await page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
 iso = lambda d: d.isoformat()
 
@@ -133,7 +136,7 @@ async def functional(b):
     title = await page.text_content(".sm-sun .sm-e:not(.plan) .t >> nth=0")
     await page.click(".sm-sun .sm-e:not(.plan) >> nth=0"); await page.wait_for_timeout(700)
     check("a sermon opens from the grid, in the manuscript", [await page.evaluate("document.body.dataset.view"), await page.input_value("#m-title")], ["edit", title])
-    await page.click("#tab-sermons"); await page.wait_for_timeout(500)
+    await to(page, "sermons"); await page.wait_for_timeout(500)
     # by series
     await tab(page, "series")
     names = await page.evaluate("[...document.querySelectorAll('.sv-g .g-t b')].map(b => b.textContent)")
@@ -220,7 +223,7 @@ async def functional(b):
     check("in its series, with the passage as a Scripture section", [await page.evaluate("[...document.querySelectorAll('#tagbar .chip')].some(c => c.textContent.includes('Walking in the Light'))"), await page.evaluate("document.querySelector('#editor .pb-scripture').dataset.ref")], [True, "Romans 12:1-2"])
     await page.click("#tab-study"); await page.wait_for_timeout(400)
     check("the planning note is in the study notes", "From the plan: Tie it to the congregation's work day." in await page.evaluate("[...document.querySelectorAll('#st-notes textarea')].map(t => t.value).join('|')"))
-    await page.click("#tab-sermons"); await page.wait_for_timeout(1800)
+    await to(page, "sermons"); await page.wait_for_timeout(1800)
     check("the plan gave way to the sermon", await page.evaluate("(() => { const s = [...document.querySelectorAll('.pl-slot')].filter(s => s.textContent.includes('A Living Sacrifice')); return s.length === 1 && s[0].querySelector('.chip').textContent === 'Sermon'; })()"))
     # change and remove
     await page.click(".pl-slot.planned:has-text('Salt and Light') >> text=Change"); await page.wait_for_timeout(200)
@@ -232,8 +235,8 @@ async def functional(b):
     check("a mid-week service can be given a place", await page.evaluate("[...document.querySelectorAll('.pl-slot.open .k')].some(k => k.textContent.startsWith('Wednesday Bible Study'))"))
     await page.click(".sv-seg .chip >> text=Wednesday Bible Study"); await page.wait_for_timeout(250)
     # 4. Claude's ideas from the Overview
-    await page.click("#tab-dash"); await page.wait_for_timeout(900); await page.click("#btn-dash-ai"); await until(page, "!!document.querySelector('#dash-ai-out .idea')")
-    await page.click("#tab-sermons"); await page.wait_for_timeout(1800)
+    await to(page, "dash"); await page.wait_for_timeout(900); await page.click("#btn-dash-ai"); await until(page, "!!document.querySelector('#dash-ai-out .idea')")
+    await to(page, "sermons"); await page.wait_for_timeout(1800)
     check("Claude's ideas from the Overview are offered", await page.evaluate("[...document.querySelectorAll('.pl-side .panel')].filter(p => p.querySelector('h2').textContent.startsWith('From Claude')).flatMap(p => [...p.querySelectorAll('.pl-item b')].map(b => b.textContent))"), ["Do This in Remembrance", "What Does the Lord Require?"])
     await page.click(".pl-item:has-text('Do This in Remembrance') >> text=Keep this idea"); await page.wait_for_timeout(300)
     check("a kept idea moves to Ideas for later", await page.evaluate("(() => { const p = [...document.querySelectorAll('.pl-side .panel')].find(p => p.querySelector('h2').textContent === 'Ideas for later'); return [...p.querySelectorAll('.pl-item b')].map(b => b.textContent); })()"), ["Do This in Remembrance"])
@@ -363,13 +366,13 @@ async def listview(b):
     await page.click(".sl-m .sl-a:has-text('Bulletin')"); await page.wait_for_timeout(700)
     check("a materials link opens that sermon's Materials", [await page.evaluate("document.body.dataset.view"), await page.input_value("#m-title")], ["materials", again["meta"]["title"]])
     check("at that part of the page", await page.evaluate("(() => { const r = document.querySelector('#mat-bulletin').getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight * 0.6; })()"))
-    await page.click("#tab-sermons"); await page.wait_for_timeout(900)
+    await to(page, "sermons"); await page.wait_for_timeout(900)
     check("coming back, the list is as it was left", [await page.get_attribute("#svt-list", "aria-selected"), await page.input_value("#sl-svc"), await page.get_attribute(".sl-tog", "aria-expanded")], ["true", "gospel meeting", "true"])
     await page.click(".sl-tog"); await page.wait_for_timeout(100)
     check("the arrow closes it again", [await page.get_attribute(".sl-tog", "aria-expanded"), await page.locator(".sl tr.sl-more:not([hidden])").count()], ["false", 0])
     await page.click(".sl tr.sl-r .sl-go .sl-a:has-text('Slides')"); await page.wait_for_timeout(600)
     check("Slides on a row opens that sermon's slides", [await page.evaluate("document.body.dataset.view"), await page.get_attribute("#sub-slides", "aria-selected"), await page.input_value("#m-title")], ["build", "true", again["meta"]["title"]])
-    await page.click("#tab-sermons"); await page.wait_for_timeout(900)
+    await to(page, "sermons"); await page.wait_for_timeout(900)
     await page.click(".sl .sl-title"); await page.wait_for_timeout(600)
     check("the title opens the manuscript", await page.evaluate("document.body.dataset.view"), "edit")
     check("no errors on the page", errs, [])
@@ -408,7 +411,7 @@ async def shots(b):
         await page.click("#pl-add"); await page.wait_for_timeout(250); await page.screenshot(path=str(OUT / f"sermons_dialog_{tag}.png")); await page.click("#pl-cancel")
         if tag in ("light", "phone"):
             await page.click("#pl-series-btn"); await page.wait_for_timeout(250); await page.screenshot(path=str(OUT / f"sermons_series_dialog_{tag}.png")); await page.click("#ps-cancel")
-        check(f"{tag}: seven sections, none cut off", await page.evaluate("(() => { const t = [...document.querySelectorAll('.tab')]; return t.length === 7 && t.every(b => { const r = b.getBoundingClientRect(), x = b.querySelector('.tab-tx'); return r.width > 0 && x.scrollWidth <= b.clientWidth + 1; }); })()"))
+        check(f"{tag}: the binder's two sections, none cut off", await page.evaluate("(() => { const t = [...document.querySelectorAll('.tabs .tab')].filter(b => !b.hidden); return t.length === 2 && t.every(b => { const r = b.getBoundingClientRect(), x = b.querySelector('.tab-tx'); return r.width > 0 && x.scrollWidth <= b.clientWidth + 1; }); })()"))
         check(f"{tag}: no errors", errs, [])
         await ctx.close()
 

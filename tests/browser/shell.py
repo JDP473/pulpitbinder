@@ -25,13 +25,19 @@ async def main():
       await page.goto("https://x.test/#build"); await page.wait_for_timeout(1200)
       print(w, "title", await page.evaluate("[document.querySelector('#sb-title').textContent, getComputedStyle(document.querySelector('.sb-head')).display]"))
       # every section from the navigation
-      for v in ["dash", "study", "present", "materials", "analysis", "build"]:
+      for v in ["study", "present", "materials", "analysis", "build"]:
         await page.click(f"#tab-{v}"); await page.wait_for_timeout(250)
+      # out to the binder and back: inside a sermon the menu has no Overview or Sermons, and in the binder none of the sermon's
+      shown = lambda: page.evaluate("[document.body.dataset.mode, [...document.querySelectorAll('.tabs .tab')].filter(t => !t.hidden).map(t => t.textContent.trim()), getComputedStyle(document.querySelector('#sermon-bar')).display !== 'none']")
+      print(w, "in a sermon", await shown())
+      await page.click("#tab-binder"); await page.wait_for_timeout(300); print(w, "in the binder", await shown())
+      await page.click("#tab-dash"); await page.wait_for_timeout(300); await page.click("#tab-sermons"); await page.wait_for_timeout(300)
+      await page.click("#sv-continue"); await page.wait_for_timeout(300)
       print(w, "back on", await page.evaluate("document.body.dataset.view"), "edit side panel width", await page.evaluate("Math.round(document.querySelector('#view-edit .sg-col, .sg-col') ? 0 : 0)"))
       if w == 1440:
         await page.click("#btn-collapse"); await page.wait_for_timeout(150); print(w, "chips hidden", await page.evaluate("getComputedStyle(document.querySelector('#tagbar')).display === 'none'")); await page.click("#btn-collapse")
       # settings: open from the navigation, AI pane, choose Claude drawing and the most careful setting
-      await page.click("#btn-settings"); await page.wait_for_timeout(300)
+      await page.click("#btn-acct"); await page.click("#btn-settings"); await page.wait_for_timeout(300)
       print(w, "settings open", await page.evaluate("[!document.querySelector('#settings').hidden, document.body.classList.contains('set-open')]"))
       await page.click("#set-tab-ai"); await page.wait_for_timeout(200)
       print(w, "picture options", await page.evaluate("[...document.querySelectorAll('#set-img .ai-opt b')].map(b => b.textContent)"), "claude", await page.evaluate("document.querySelector('#ai-claude-st').textContent"))
@@ -49,9 +55,9 @@ async def main():
         await page.screenshot(path=str(OUT / f"shell_draw_{w}.png"))
         await page.click("#mk-add"); await page.wait_for_timeout(300)
       # Escape closes settings; switching sections closes it too
-      await page.click("#btn-settings"); await page.wait_for_timeout(200); await page.keyboard.press("Escape"); await page.wait_for_timeout(150)
+      await page.click("#btn-acct"); await page.click("#btn-settings"); await page.wait_for_timeout(200); await page.keyboard.press("Escape"); await page.wait_for_timeout(150)
       print(w, "escape closes", await page.evaluate("document.querySelector('#settings').hidden"))
-      await page.click("#btn-settings"); await page.wait_for_timeout(200); await page.click("#tab-present"); await page.wait_for_timeout(250)
+      await page.click("#btn-acct"); await page.click("#btn-settings"); await page.wait_for_timeout(200); await page.click("#tab-present"); await page.wait_for_timeout(250)
       print(w, "nav closes", await page.evaluate("[document.querySelector('#settings').hidden, document.body.dataset.view]"))
       await page.screenshot(path=str(OUT / f"shell_present_{w}.png"))
       print(w, "errors", errs, "scrollW", await page.evaluate("[document.documentElement.scrollWidth, innerWidth]"))

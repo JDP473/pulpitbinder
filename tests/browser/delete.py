@@ -67,7 +67,7 @@ LOCAL_IDS = "new Promise(res => { const q = indexedDB.open('pulpit-binder', 2); 
 CLOUD_KEYS = "[...window.__store.keys()].filter(k => !k.includes('/_')).sort()"
 
 async def menu(page, item):
-    await page.click("#btn-sermon"); await page.click(item); await page.wait_for_timeout(300)
+    await page.click("#btn-acct" if item == "#btn-del-many" else "#btn-sermon"); await page.click(item); await page.wait_for_timeout(300)
 
 async def main():
     phone, dark = "phone" in sys.argv, "dark" in sys.argv

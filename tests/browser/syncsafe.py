@@ -194,7 +194,7 @@ async def main():
         await other.close()
 
         # 6. a sermon with a slide picture, opened while uploads are refused: the text goes up at once, the picture once there is room
-        await page.evaluate("""async () => { localStorage.setItem('__upfail', '1');
+        await page.evaluate("""async () => { localStorage.setItem('__upfail', '1'); localStorage.setItem('pb-last', JSON.stringify({ view: 'edit', id: 'pics' }));   // the sermon he opens next
           const c = document.createElement('canvas'); c.width = 64; c.height = 36; c.getContext('2d').fillRect(0, 0, 64, 36);
           const b = await new Promise(r => c.toBlob(r, 'image/png'));
           await new Promise(res => { const q = indexedDB.open('pulpit-binder'); q.onsuccess = () => { const tx = q.result.transaction('sermons', 'readwrite');
