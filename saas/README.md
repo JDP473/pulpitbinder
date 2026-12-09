@@ -61,3 +61,11 @@ python3 ../tests/browser/hosted_pictures.py   # a picture key in Account, chosen
 ```
 
 The image builds from the repository root: `docker build -f saas/Dockerfile .`
+
+## Deploying
+
+sermon.freely.church runs on Coolify as the application `pulpit-binder`, built from `saas/Dockerfile` on the `main` branch.
+
+- A push to `main` deploys on its own. GitHub tells Coolify through a webhook on this repository (push events, JSON), signed with the secret kept on the application's Webhooks page in Coolify. The two secrets must be the same; neither is kept in this repository.
+- A deploy can also be started by hand from the application in Coolify.
+- After a merge, the application's Deployments list shows the new commit within a minute or so, and `/api/health` answers once it is up.
