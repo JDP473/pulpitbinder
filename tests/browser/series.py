@@ -10,6 +10,12 @@ recs = [rec(1, "The Lord Is My Shepherd", "Psalms series", "2026-09-06T10:00", "
         rec(3, "A Table Before Me", "Psalms series", "2026-09-20T10:00", "<p>You prepare a table before me.</p>"),
         rec(4, "Unrelated", "", "2026-09-27T10:00", "<p>Other.</p>"),
         rec(5, "Comfort Ye", "Comfort", "2026-10-04T10:00", "<p>Comfort, comfort my people.</p>")]
+fails = []
+def check(w, name, got, want=True):
+  ok = got == want
+  print(("ok   " if ok else "FAIL ") + f"{w}: {name}", "" if ok else f"got {got!r} want {want!r}")
+  if not ok: fails.append(f"{w}: {name}")
+ALL = ['The Lord Is My Shepherd', 'Still Waters', 'A Table Before Me', 'Comfort Ye']
 async def main():
   async with async_playwright() as p:
     b = await p.chromium.launch()
@@ -24,22 +30,27 @@ async def main():
       await page.evaluate("""recs => new Promise(res => { const q = indexedDB.open('pulpit-binder', 2); q.onupgradeneeded = () => { const d = q.result; if (!d.objectStoreNames.contains('sermons')) d.createObjectStore('sermons', { keyPath: 'id' }); if (!d.objectStoreNames.contains('kv')) d.createObjectStore('kv', { keyPath: 'k' }); }; q.onsuccess = () => { const tx = q.result.transaction('sermons','readwrite'); const st = tx.objectStore('sermons'); st.clear(); recs.forEach(r => st.put(r)); tx.oncomplete = res; }; })""", recs)
       await page.reload(); await page.wait_for_timeout(900)
       # open sermon 2 (Psalms series, Comfort)
-      await page.select_option("#library", "s2"); await page.wait_for_timeout(500)
+      async def open_sermon(title):   # through the sermon list, as he would
+        await page.click("#sermon-card"); await page.wait_for_timeout(250)
+        await page.click(f"#sp-modal .sp-item:has-text('{title}')"); await page.wait_for_timeout(500)
+      await open_sermon("Still Waters")
       vis = lambda: page.evaluate("!document.querySelector('#sub-series').hidden")
-      print(w, "tab visible", await vis())
+      check(w, "a tagged sermon shows the Series tab", await vis())
       await page.click("#sub-series"); await page.wait_for_timeout(500)
       st = lambda: page.evaluate("[location.hash, [...document.querySelectorAll('#ser-list .ser-item b')].map(b=>b.textContent), document.querySelector('#ser-count').textContent, (document.querySelector('#ser-read .ser-head h3')||{}).textContent, (document.querySelector('.ser-doc')||{}).innerText]")
-      print(w, "all", await st())
-      await page.click("#ser-tags .chip:has-text('Comfort')"); await page.wait_for_timeout(300); print(w, "comfort", await st())
-      await page.click("#ser-tags .chip:has-text('All')"); await page.click("#ser-list .ser-item:has-text('Table')"); await page.wait_for_timeout(300); print(w, "pick", await st())
+      a = await st(); check(w, "every sermon sharing a tag is listed, oldest first", a[:4], ["#series", ALL, "4 sermons", "The Lord Is My Shepherd"]); check(w, "and the first one is shown without its slide marks", a[4], "He leads\n\nThe shepherd goes before the sheep.\n\nHe restores my soul.")
+      await page.click("#ser-tags .chip:has-text('Comfort')"); await page.wait_for_timeout(300); check(w, "one tag narrows the list", (await st())[1:3], [["Still Waters", "Comfort Ye"], "2 sermons"])
+      await page.click("#ser-tags .chip:has-text('All')"); await page.click("#ser-list .ser-item:has-text('Table')"); await page.wait_for_timeout(300); check(w, "picking a sermon shows it", (await st())[3:], ["A Table Before Me", "You prepare a table before me."])
       await page.screenshot(path=str(OUT / f"series_{w}.png"), full_page=w < 500)
       await page.click("#ser-read .btn:has-text('Open this sermon')"); await page.wait_for_timeout(500)
-      print(w, "opened", await page.evaluate("[document.body.dataset.view, location.hash, document.querySelector('#editor').innerText.slice(0,40), document.querySelector('#library').selectedOptions[0].text]"))
-      await page.select_option("#library", "s4"); await page.wait_for_timeout(400); print(w, "untagged hides tab", not await vis())
-      await page.select_option("#library", "s1"); await page.wait_for_timeout(300); await page.click("#sub-series"); await page.wait_for_timeout(300)
+      check(w, "Open this sermon opens it in the editor", await page.evaluate("[document.body.dataset.view, location.hash, document.querySelector('#editor').innerText.trim().slice(0,30), document.querySelector('#sc-title').textContent]"), ["edit", "#edit", "You prepare a table before me.", "A Table Before Me"])
+      await open_sermon("Unrelated"); check(w, "a sermon with no tag has no Series tab", not await vis())
+      await open_sermon("The Lord Is My Shepherd"); await page.click("#sub-series"); await page.wait_for_timeout(300)
       # remove the tag while on the series tab -> goes back to details
       await page.click("#sub-details"); await page.wait_for_timeout(200)
-      await page.click("#tag-pills .tag-x"); await page.wait_for_timeout(200); print(w, "removed tag, tab hidden", not await vis())
-      print(w, "scrollW", await page.evaluate("[document.documentElement.scrollWidth, innerWidth]"), "errors", errs)
+      await page.click("#tag-pills .tag-x"); await page.wait_for_timeout(200); check(w, "removing the last tag hides the tab", not await vis())
+      check(w, "no sideways scroll", await page.evaluate("document.documentElement.scrollWidth <= innerWidth")); check(w, "no page errors", errs, [])
       await ctx.close()
 asyncio.run(main())
+if fails: print("FAILED:", ", ".join(fails)); raise SystemExit(1)
+print("ALL PASSED")
