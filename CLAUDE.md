@@ -9,6 +9,7 @@ Owner: Jarred Pettijohn, pulpit minister at Bridge Creek church of Christ, also 
 - Leave `capabilities` out of publishes so the current set carries forward: sample, downloads, db, user, assets, and mcp (Firecrawl `firecrawl_scrape`; Canva `generate-image`, `get-generate-image-job`, `search-designs`, `create-design`, `get-create-design-async-job`, `read-design`, `edit-design`, `export-design`; Pulpit Live `live_open`, `live_slide`, `live_show`, `live_close`, `ghost_check`, `ghost_post`).
 - Pulpit Live is the Cloudflare Worker `pulpit-live` (source in `live/worker.js`). Deploy it only with Jarred's go-ahead. It keeps the Ghost Admin key as the secret `GHOST_ADMIN_KEY`; never put that key in the page or the repo.
 - Order of work: edit, syntax-check the script, run the relevant browser test, commit, publish, push.
+- sermon.freely.church (the hosted version, `saas/`) is the Coolify application `pulpit-binder`. A push to `main` deploys it through a GitHub webhook; after a merge, check in Coolify that the new commit deployed, and deploy by hand if it did not.
 
 Syntax check:
 ```bash
