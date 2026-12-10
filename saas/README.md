@@ -42,7 +42,7 @@ The same names as freely.church, so its Google client, mail server, and Stripe a
 | `PLATFORM_OWNER_EMAIL` | yes | The owner; counts once that address is confirmed |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | for Google | Add `https://sermon.freely.church/api/auth/google/callback` to the client's redirect URIs |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | for email | Sign-in links, password resets, thank-you notes |
-| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | for giving | The webhook secret is for this site's own endpoint, `https://sermon.freely.church/api/stripe/webhook` |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | for giving | The webhook secret is for this site's own endpoint, `https://sermon.freely.church/api/stripe/webhook`. Support shows (in the page headers, on the public page, on the Account page, and in the app's account menu) only when both are set. |
 | `ANTHROPIC_API_KEY` | optional | The key the owner lends |
 | `KEY_SECRET` | optional | Encrypts preachers' keys; otherwise one is made in `DATA_DIR` |
 | `STORAGE_MB` | optional | File storage per preacher, 2048 by default |
@@ -58,6 +58,7 @@ APP_URL=http://localhost:3000 PLATFORM_OWNER_EMAIL=you@example.com npm start
 npm test                                  # the server, against stand-ins for Anthropic and the picture services
 python3 ../tests/browser/hosted.py        # the whole site in Chromium
 python3 ../tests/browser/hosted_pictures.py   # a picture key in Account, chosen in Settings, painting a slide
+python3 ../tests/browser/hosted_support.py    # the Support button, with giving set up and without
 ```
 
 The image builds from the repository root: `docker build -f saas/Dockerfile .`

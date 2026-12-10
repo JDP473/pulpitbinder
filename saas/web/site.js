@@ -245,7 +245,7 @@
             h("span", {}, h("b", { text: `${money(s.amount, s.currency)} a month` }), s.cancelAtPeriodEnd ? h("span", { class: "muted", text: ` · ends ${day(s.currentPeriodEnd)}` }) : null),
             h("button", { class: "btn", type: "button", text: "Change or cancel", onclick: async () => { location.href = (await api("POST", "/api/support/mine/portal", { subscriptionId: s.id })).url; } }))))
             : h("p", { class: "muted", style: "margin-bottom:14px", text: "Pulpit Binder is free. If you are able, a gift helps keep it that way for every preacher." }),
-          h("a", { class: "btn primary", href: "/support", text: subs.length ? "Give again" : "Give" })));
+          h("a", { class: "btn primary", href: "/support", text: subs.length ? "Give again" : "Support Pulpit Binder" })));
       }).catch(() => {});
     }
 

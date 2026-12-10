@@ -73,6 +73,17 @@ html[data-auth="in"] .when-out, html:not([data-auth="in"]) .when-in, html:not([d
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .give-btn { color: #f39ab9; } }
 .hide-sm { display: none; }
 @media (min-width: 640px) { .hide-sm { display: inline-flex; } }
+.show-sm { display: inline; }
+@media (min-width: 640px) { .show-sm { display: none; } }
+/* On a phone the header keeps Support beside the main button, so both and the name fit on one row. */
+@media (max-width: 639px) {
+  .top .actions { gap: 4px; }
+  .top .actions .btn { padding: 0 12px; font-size: 14px; min-height: 40px; white-space: nowrap; }
+  .top .actions .give-btn { padding: 0 8px; }
+  .brand { gap: 8px; font-size: 15px; white-space: nowrap; }
+  .brand svg { width: 28px; height: 28px; }
+  .brand small { display: none; }
+}
 
 label { display: block; font-weight: 600; font-size: 14px; margin: 0 0 6px; }
 input[type="text"], input[type="email"], input[type="password"], input[type="search"], input:not([type]) {

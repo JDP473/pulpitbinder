@@ -326,6 +326,7 @@
     const icon = d => `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
     const ICONS = {
       "Share this sermon…": '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>',
+      "Support Pulpit Binder": '<path d="M12 20.5s-7.5-4.4-7.5-10.1A4.2 4.2 0 0 1 12 7.9a4.2 4.2 0 0 1 7.5 2.5c0 5.7-7.5 10.1-7.5 10.1z"/>',
       "Account": '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
       "Site admin": '<path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/>',
       "Sign out": '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/>'
@@ -337,7 +338,10 @@
     if (first) first.before(share); else menu.append(share);
     // The account, and signing out, sit with Settings in the account menu (the sermon menu on a page that has none).
     const acct = document.getElementById("acct-menu") || menu;
-    acct.append(sep(), item("Account", () => { location.href = "/account"; }));
+    acct.append(sep());
+    // Giving shows only where the site can take it (both Stripe settings in place).
+    if (boot.support) { const give = item("Support Pulpit Binder", () => { location.href = "/support"; }); give.id = "btn-support"; acct.append(give); }
+    acct.append(item("Account", () => { location.href = "/account"; }));
     if (boot.owner) acct.append(item("Site admin", () => { location.href = "/admin"; }));
     acct.append(item("Sign out", signOut));
     const css = document.createElement("style");
