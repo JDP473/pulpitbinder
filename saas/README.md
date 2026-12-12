@@ -21,6 +21,10 @@ From the More menu, "Share this sermon…" sends a sermon to another preacher by
 
 Shares are matched by email address, so a preacher sees one only once their address is confirmed (Google sign-in, an emailed sign-in link, or "Confirm my email"). The link in the share email counts: opening it signed in with that address confirms it.
 
+## Moving sermons in
+
+"Export all sermons" in the account menu saves one .zip: every sermon as the app keeps it (`pulpit-binder-backup.json`), the slide pictures, PDF pages, and recordings it uses (`files/`), Settings and planned sermons, and each manuscript as Markdown (`Sermons/`). Choosing that .zip under Import sermons, here or on Claude, brings it all back and sends it up to the signed-in account, pictures and recordings included. This is how a binder moves from the Claude artifact to this site. Sermons already in the account are left alone unless the backup's copy is newer, so choosing the same file twice changes nothing. The Pulpit Live link is not carried over, and earlier versions of a sermon are not in the file.
+
 ## Claude
 
 Each preacher pastes an Anthropic API key in Account. It is encrypted at rest (AES-256-GCM, with `KEY_SECRET` or a key made once in `DATA_DIR`). The owner can set `ANTHROPIC_API_KEY` and lend it from `/admin` to the preachers they choose; a preacher's own key is always used first. Every request is logged by model and key, so the admin page shows what the shared key costs.

@@ -1451,7 +1451,7 @@ body[data-view="edit"] .subtabs{position:sticky;top:calc(env(safe-area-inset-top
 .ai-opt input{margin-top:3px;accent-color:var(--accent);width:18px;height:18px}
 .ai-opt-t{display:flex;flex-direction:column;gap:2px}
 .ai-later{background:var(--sunk);border-style:dashed}
-.ai-later .hint a{color:var(--accent)}
+.ai-later .hint a,#exp-done .hint a{color:var(--accent)}
 .ai-list{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:6px}
 .ai-list li{display:flex;flex-direction:column;padding:8px 10px;border-radius:8px;background:var(--surface);border:1px solid var(--line);font-size:14px}
 @media (max-width:700px){body.set-open .tab[aria-selected="true"]{color:var(--muted)}body.set-open .tab[aria-selected="true"]::before{display:none}body.set-open #btn-settings{color:var(--accent);border-color:var(--accent)}}
@@ -1955,6 +1955,7 @@ body.sb-collapsed .sc-m{display:block}
             <button class="menu-item" role="menuitem" id="btn-theme" type="button" title="Light / dark"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="5" stroke="currentColor" stroke-width="1.8"/><path d="M12 7a5 5 0 0 0 0 10z" fill="currentColor"/></svg><span class="tool-l">Light or dark</span></button>
             <div class="menu-sep" role="separator"></div>
             <button class="menu-item" role="menuitem" id="btn-import" type="button" title="Bring in sermons from a folder or files"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 10v6M9 13l3 3 3-3"/></svg><span>Import sermons</span></button>
+            <button class="menu-item" role="menuitem" id="btn-export-all" type="button" title="Save every sermon, with its slides and recordings, in one file"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg><span>Export all sermons</span></button>
             <button class="menu-item danger" role="menuitem" id="btn-del-many" type="button" title="Tick several sermons and delete them together"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="7" height="7" rx="1.5"/><path d="M5 7.5l1.5 1.5L9 6"/><rect x="3" y="13" width="7" height="7" rx="1.5"/><path d="M14 7h7M14 16h7"/></svg><span>Delete several…</span></button>
           </div>
         </div>
@@ -2567,13 +2568,13 @@ body.sb-collapsed .sc-m{display:block}
   <div class="modal-card imp-card">
     <h2 id="imp-title">Bring in sermons</h2>
     <div id="imp-pick" class="imp-step">
-      <p class="hint" style="margin:0">Choose a folder and every manuscript (.md, .txt, .docx, .html), slide deck (.pptx or .pdf), and recording in it becomes a sermon. Files with the same name in a folder go together, so <b>Psalm 23.docx</b> and <b>Psalm 23.pptx</b> are one sermon. The title, text, date and time, service, place, and speaker are filled in from what each file says. Everything is read in your browser.</p>
+      <p class="hint" style="margin:0">Choose a folder and every manuscript (.md, .txt, .docx, .html), slide deck (.pptx or .pdf), and recording in it becomes a sermon. Files with the same name in a folder go together, so <b>Psalm 23.docx</b> and <b>Psalm 23.pptx</b> are one sermon. The title, text, date and time, service, place, and speaker are filled in from what each file says. Everything is read in your browser. A backup made with <b>Export all sermons</b> (a .zip) brings back every sermon in it, with its slides, pictures, and recordings.</p>
       <div class="drop" id="imp-drop" tabindex="0" role="button" aria-label="Drop a folder here, or press Enter to choose one"><strong>Drop a folder here</strong><div class="hint">or choose one below</div></div>
       <label class="fav" for="imp-tags"><input type="checkbox" id="imp-tags" checked> <span>Use subfolder names as tags</span></label>
       <label class="fav" for="imp-skip"><input type="checkbox" id="imp-skip" checked> <span>Skip anything already imported</span></label>
       <div class="sc-pop-row"><button type="button" class="btn primary" id="imp-folder">Choose a folder</button><button type="button" class="btn" id="imp-files">Choose files</button><div class="spacer"></div><button type="button" class="btn ghost" id="imp-close">Close</button></div>
       <input type="file" id="imp-in-folder" webkitdirectory multiple hidden>
-      <input type="file" id="imp-in-files" multiple hidden accept=".md,.markdown,.txt,.text,.docx,.html,.htm,.pptx,.pdf,audio/*,video/*">
+      <input type="file" id="imp-in-files" multiple hidden accept=".md,.markdown,.txt,.text,.docx,.html,.htm,.pptx,.pdf,.zip,audio/*,video/*">
     </div>
     <div id="imp-run" class="imp-step" hidden>
       <div class="prog" aria-hidden="true"><i id="imp-bar"></i></div>
@@ -2581,6 +2582,22 @@ body.sb-collapsed .sc-m{display:block}
       <div class="sc-pop-row"><div class="spacer"></div><button type="button" class="btn" id="imp-stop">Stop after this one</button></div>
     </div>
     <div id="imp-done" class="imp-step" hidden></div>
+  </div>
+</div>
+<div class="modal" id="exp-modal" hidden role="dialog" aria-modal="true" aria-labelledby="exp-title">
+  <div class="modal-card imp-card">
+    <h2 id="exp-title">Export all sermons</h2>
+    <div id="exp-pick" class="imp-step">
+      <p class="hint" style="margin:0">One .zip file with every sermon in your binder: the details, manuscript, Scripture, study, materials, slides and their pictures, and Claude's analysis, along with your Settings and planned sermons. Each manuscript is also in it as a Markdown file you can open anywhere. Earlier versions of a sermon are not included.</p>
+      <p class="hint" style="margin:0" id="exp-where"></p>
+      <label class="fav" for="exp-rec"><input type="checkbox" id="exp-rec" checked> <span>Include recordings (the file will be larger)</span></label>
+      <div class="sc-pop-row"><div class="spacer"></div><button type="button" class="btn ghost" id="exp-close">Close</button><button type="button" class="btn primary" id="exp-go">Export</button></div>
+    </div>
+    <div id="exp-run" class="imp-step" hidden>
+      <div class="prog" aria-hidden="true"><i id="exp-bar"></i></div>
+      <div class="hint" id="exp-now" aria-live="polite"></div>
+    </div>
+    <div id="exp-done" class="imp-step" hidden></div>
   </div>
 </div>
 <div class="modal" id="pl-modal" hidden role="dialog" aria-modal="true" aria-labelledby="pl-title">
@@ -5341,8 +5358,8 @@ function splitFrontMatter(src) {
   if (!Object.keys(fm).some(k => DETAIL_KEYS[k])) return { fm: null, body: src };
   return { fm, body: src.slice(m[0].length) };
 }
-function mdFrontMatter() {
-  const m = S.meta, q = v => /^[A-Za-z0-9(][^#"'\\\n]*$/.test(v) && !/:(\s|$)/.test(v) && !/\s$/.test(v) ? v : JSON.stringify(v);
+function mdFrontMatter(m = S.meta) {
+  const q = v => /^[A-Za-z0-9(][^#"'\\\n]*$/.test(v) && !/:(\s|$)/.test(v) && !/\s$/.test(v) ? v : JSON.stringify(v);
   const rows = [["title", m.title], ["text", m.text], ["date", (m.when || "").replace("T", " ")], ["service", m.service], ["place", m.place], ["speaker", m.speaker], ["tags", m.series], ["pace", m.wpm]];
   const also = (m.more || []).map(d => `  - ${(d.when || "").replace("T", " ")} | ${d.service || ""} | ${d.place || ""}`);
   return "---\n" + rows.filter(([, v]) => v !== "" && v != null).map(([k, v]) => `${k}: ${q(String(v))}`).join("\n") + (also.length ? "\nalso:\n" + also.join("\n") : "") + "\n---\n\n";
@@ -5906,8 +5923,18 @@ function openImport() { if (impBusy) { $("#import-modal").hidden = false; return
 const closeImport = () => { $("#import-modal").hidden = true; };   // an import in progress keeps going; Import in the header brings its progress back
 async function impRun(entries, fromFolder) {
   const opts = { tags: $("#imp-tags").checked, skipDone: $("#imp-skip").checked };
+  // a backup from Export all sermons is restored first; any other files go on to be imported as usual
+  const zips = entries.filter(e => extOf(e.path) === "zip"), restored = [];
+  if (zips.length) {
+    impBusy = true; impStop = false; impStep("run"); $("#imp-bar").style.width = "0%";
+    for (const z of zips) {
+      try { restored.push(await bkRestore(z.file, (x, f) => { $("#imp-now").textContent = x; if (f != null) $("#imp-bar").style.width = `${f * 100}%`; })); }
+      catch (e) { console.warn("restore", z.path, e); restored.push({ name: z.path, error: (e && e.message) || String(e) }); }
+    }
+    impBusy = false; entries = entries.filter(e => extOf(e.path) !== "zip");
+  }
   const { groups, skipped } = impGroups(entries, fromFolder);
-  if (!groups.length) { impStep("done"); impSummary({ made: [], dupes: [], failed: [], skipped, stopped: false, total: 0 }); return; }
+  if (!groups.length) { impStep("done"); impSummary({ made: [], dupes: [], failed: [], skipped, stopped: false, total: 0, restored }); return; }
   impBusy = true; impStop = false; impStep("run");
   const have = new Set((await store.all()).map(r => r.importKey).filter(Boolean)), made = [], dupes = [], failed = [], now = x => { $("#imp-now").textContent = x; };
   for (let i = 0; i < groups.length; i++) {
@@ -5924,12 +5951,13 @@ async function impRun(entries, fromFolder) {
   if (made.length && S && S.example) { const ex = S.id; await store.del(ex); openRec(made[0].rec); }
   await refreshLibrary();
   if (made.length && cdb) { made.forEach(r => queueCloud(r.rec)); flushCloud(); }
-  impStep("done"); impSummary({ made, dupes, failed, skipped, stopped, total: groups.length });
+  impStep("done"); impSummary({ made, dupes, failed, skipped, stopped, total: groups.length, restored });
 }
 function impSummary(r) {
   const box = $("#imp-done"); box.replaceChildren();
   const n = r.made.length, withSlides = r.made.filter(x => x.rec.slides.length).length, withRec = r.made.filter(x => x.rec.media && x.rec.media.file).length;
-  box.append(el("p", { class: "imp-head" }, el("b", { text: n ? `${n} sermon${n === 1 ? "" : "s"} imported` : "Nothing new was imported" }), r.stopped ? " (stopped early)" : ""));
+  for (const b of r.restored || []) box.append(bkSummary(b));
+  if (n || !(r.restored || []).length || r.failed.length || r.skipped.length) box.append(el("p", { class: "imp-head" }, el("b", { text: n ? `${n} sermon${n === 1 ? "" : "s"} imported` : "Nothing new was imported" }), r.stopped ? " (stopped early)" : ""));
   const bits = []; if (withSlides) bits.push(`${withSlides} with slides`); if (withRec) bits.push(`${withRec} with a recording`);
   const guessed = r.made.filter(x => x.notes.some(t => /file's date|from the day/.test(t))).length;
   if (bits.length) box.append(el("div", { class: "hint", text: bits.join(", ") + "." }));
@@ -5962,6 +5990,185 @@ $("#imp-stop").onclick = () => { impStop = true; $("#imp-now").textContent = "St
 $("#imp-close").onclick = closeImport;
 $("#import-modal").addEventListener("click", e => { if (e.target.id === "import-modal") closeImport(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#import-modal").hidden) closeImport(); });
+
+/* ---------------- Export all sermons, and bring a backup back ---------------- */
+/* One .zip holds the whole binder: pulpit-binder-backup.json (every sermon as the app keeps it, Settings, planned sermons),
+   files/ (slide pictures, PDF pages, recordings, the Bible file), and Sermons/ (each manuscript as Markdown, to read
+   anywhere). Pictures already in the account are fetched from its file storage, so the file stands on its own: choosing it
+   under Import sermons, here or on sermon.freely.church, brings everything back and sends it up to that account. */
+const BK_NAME = "pulpit-binder-backup.json";
+const BK_EXT = { "image/png": ".png", "image/jpeg": ".jpg", "image/webp": ".webp", "image/gif": ".gif", "image/svg+xml": ".svg", "application/pdf": ".pdf", "audio/mpeg": ".mp3", "audio/mp4": ".m4a", "audio/wav": ".wav", "audio/ogg": ".ogg", "audio/webm": ".weba", "video/mp4": ".mp4", "video/quicktime": ".mov", "video/webm": ".webm", "text/markdown": ".md", "text/plain": ".txt" };
+const bkSafe = t => String(t || "").replace(/[\\/:*?"<>|\u0000-\u001f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 80);
+async function bkExport(opts, now) {
+  if (!window.JSZip) throw new Error("The zip writer did not load. Check your connection and reload.");
+  flushPending();
+  now("Gathering your sermons…", 0);
+  await syncSettled;
+  for (let i = 0; cdb && !cloudReady && i < 60; i++) await new Promise(r => setTimeout(r, 250));   // the account's list, once it has arrived
+  const locals = new Map();
+  for (const r of await store.all()) if (!r.example && !gone.has(r.id)) locals.set(r.id, r);
+  if (S && !S.example && !gone.has(S.id)) locals.set(S.id, S);
+  const ids = [...new Set([...locals.keys(), ...cloudMetas.keys()])].filter(id => !gone.has(id));
+  const zip = new JSZip(), byAsset = new Map(), byBlob = new WeakMap(), out = { count: 0, failed: [], missing: 0, files: 0 };
+  const put = (b, type) => { const p = `files/${++out.files}${BK_EXT[(type || "").split(";")[0]] || ""}`; zip.file(p, b, { binary: true, compression: /^(image\/(png|jpeg|webp|gif)|audio|video)/.test(type || "") ? "STORE" : "DEFLATE" }); return p; };
+  const pack = async v => {
+    if (v instanceof Blob) { let p = byBlob.get(v); if (!p) { p = put(v, v.type); byBlob.set(v, p); } return { pbFile: p, type: v.type || "" }; }
+    if (Array.isArray(v)) { const a = []; for (const x of v) a.push(await pack(x)); return a; }
+    if (v && typeof v === "object") {
+      if (typeof v.asset === "string" && v.asset) {   // a file in the account's storage
+        if (!byAsset.has(v.asset)) {
+          let e = null;
+          try { const r = await fetch("/_blob/" + encodeURIComponent(v.asset)); if (!r.ok) throw new Error(String(r.status)); const b = await r.blob(); e = { p: put(b, b.type), type: b.type || "" }; }
+          catch (err) { console.warn("export file", v.asset, err); out.missing++; }
+          byAsset.set(v.asset, e);
+        }
+        const e = byAsset.get(v.asset); return e ? { pbFile: e.p, type: e.type } : null;
+      }
+      const o = {}; for (const [k, x] of Object.entries(v)) o[k] = await pack(x); return o;
+    }
+    return v;
+  };
+  const sermons = [], names = new Set();
+  for (let i = 0; i < ids.length; i++) {
+    const id = ids[i], c = cloudMetas.get(id); let r = locals.get(id);
+    now(`${i + 1} of ${ids.length}: ${(r && r.meta && r.meta.title) || (c && c.title) || "Untitled sermon"}`, i / ids.length * 0.8);
+    if (cdb && c && (!r || (!unsent(r) && c.updatedAt !== r.syncedAt))) { try { r = (await pullRecord(id, true)) || r; } catch (e) { console.warn("export", id, e); } }
+    if (!r || r.cloudOnly) { out.failed.push((c && c.title) || "Untitled sermon"); continue; }
+    const { syncedAt, syncedSig, base, picsPending, transcript, cloudOnly, ...keep } = r;
+    if (!opts.recordings && keep.media && keep.media.file) keep.media = { ...keep.media, file: null };
+    sermons.push(await pack(keep)); out.count++;
+    const m = { ...blank().meta, ...(r.meta || {}) };
+    let name = [m.when ? m.when.slice(0, 10) : "", bkSafe(m.title) || "Untitled sermon"].filter(Boolean).join(" "), k = 2;
+    while (names.has(name.toLowerCase())) name = name.replace(/ \(\d+\)$/, "") + ` (${k++})`;
+    names.add(name.toLowerCase());
+    zip.file(`Sermons/${name}.md`, mdFrontMatter(m) + htmlToMd(r.html || ""));
+  }
+  let bible = null;
+  if (settings.bible && settings.bible.n) {
+    now("Adding your Bible file…", 0.8);
+    try {
+      const src = await bibleLoad(), md = src ? bibleMd(src.order, src.books) : "";
+      if (md) bible = { pbFile: put(new Blob([md], { type: "text/markdown" }), "text/markdown"), type: "text/markdown", name: settings.bible.name || "Bible.md", ver: settings.bible.ver || settings.defVer };
+    } catch (e) { console.warn("export bible", e); }
+  }
+  const { live, bible: _b, ...prefs } = settings;
+  zip.file(BK_NAME, JSON.stringify({ kind: "pulpit-binder-backup", v: 1, exportedAt: new Date().toISOString(), from: HOSTED ? location.host : "claude", settings: prefs, plan, bible, sermons }));
+  zip.file("README.txt", `Pulpit Binder backup, made ${new Date().toLocaleString()}\r\n\r\n${out.count} sermon${out.count === 1 ? "" : "s"}. Each manuscript is in the Sermons folder as a Markdown file.\r\n\r\nTo bring everything back, with slides, pictures, and recordings, open Pulpit Binder (in Claude, or at sermon.freely.church), choose Import sermons, and pick this .zip file as it is, without unzipping it.\r\n`);
+  const blob = await zip.generateAsync({ type: "blob", mimeType: "application/zip", compression: "DEFLATE", compressionOptions: { level: 6 } }, md => now(`Packing the file… ${Math.round(md.percent)}%`, 0.8 + md.percent / 500));
+  return { ...out, blob, name: `pulpit-binder-backup-${ymdLocal(Date.now())}.zip` };
+}
+async function bkRestore(file, now) {
+  if (!window.JSZip) throw new Error("The zip reader did not load. Check your connection and reload.");
+  now(`Opening ${file.name}…`, 0);
+  const zip = await JSZip.loadAsync(file);
+  const jf = zip.file(BK_NAME) || zip.file(/(^|\/)pulpit-binder-backup\.json$/)[0];
+  if (!jf) throw new Error("This .zip is not a Pulpit Binder backup. Make one with Export all sermons.");
+  const root = jf.name.slice(0, jf.name.length - BK_NAME.length);
+  let bk = null; try { bk = JSON.parse(await jf.async("string")); } catch {}
+  if (!bk || bk.kind !== "pulpit-binder-backup" || !Array.isArray(bk.sermons)) throw new Error("The list of sermons in this backup could not be read.");
+  const out = { name: file.name, added: [], updated: [], same: 0, failed: [], missing: 0, settings: false, plans: 0, bible: false };
+  const unpack = async v => {
+    if (Array.isArray(v)) { const a = []; for (const x of v) a.push(await unpack(x)); return a; }
+    if (v && typeof v === "object") {
+      if (typeof v.pbFile === "string") { const f = zip.file(root + v.pbFile); if (!f) { out.missing++; return null; } return new Blob([await f.async("arraybuffer")], { type: v.type || "application/octet-stream" }); }
+      const o = {}; for (const [k, x] of Object.entries(v)) o[k] = await unpack(x); return o;
+    }
+    return v;
+  };
+  const locals = new Map((await store.all()).map(r => [r.id, r]));
+  for (let i = 0; i < bk.sermons.length; i++) {
+    const src = bk.sermons[i], title = (src && src.meta && src.meta.title) || "Untitled sermon";
+    now(`Restoring ${i + 1} of ${bk.sermons.length}: ${title}`, i / bk.sermons.length);
+    if (!src || typeof src.id !== "string" || !/^[\w-]{1,40}$/.test(src.id)) { out.failed.push({ name: title, why: "it was not saved properly in the backup" }); continue; }
+    const mine = S && S.id === src.id ? S : locals.get(src.id), cm = cloudMetas.get(src.id);
+    const have = Math.max(mine && !mine.example ? mine.updatedAt || 0 : 0, cm ? cm.updatedAt || 0 : 0), exists = !!((mine && !mine.example) || cm);
+    if (gone.has(src.id) || (exists && have >= (+src.updatedAt || 0))) { out.same++; continue; }   // what is here is the same or newer
+    try {
+      const got = await unpack(src), b = blank();
+      const rec = { ...b, ...got, meta: { ...b.meta, ...(got.meta || {}) }, example: false, updatedAt: +src.updatedAt || Date.now() };
+      for (const k of ["syncedAt", "syncedSig", "base", "picsPending", "cloudOnly"]) delete rec[k];
+      rec.transcript = plainFromHtml(rec.html || "");
+      if (cm) rec.syncedAt = cm.updatedAt;   // the account's older copy is replaced by this one
+      if (!(await store.put(rec)) && idb) throw new Error("this browser would not save it");
+      (exists ? out.updated : out.added).push(rec);
+    } catch (e) { console.warn("restore", src.id, e); out.failed.push({ name: title, why: (e && e.message) || String(e) }); }
+    await new Promise(r => setTimeout(r, 0));
+  }
+  // Settings come along when the backup's are newer; the Pulpit Live link and the Bible file are this binder's own
+  if (bk.settings && typeof bk.settings === "object" && (+bk.settings.updatedAt || 0) > (settings.updatedAt || 0)) {
+    const { live, bible, updatedAt, ...prefs } = bk.settings;
+    try { applySettings(prefs); saveSettings(); out.settings = true; } catch (e) { console.warn("restore settings", e); }
+  }
+  if (bk.plan && typeof bk.plan === "object") {
+    const theirs = planNorm(bk.plan);
+    for (const [id, x] of Object.entries(theirs)) { const m = plan[id]; if (!m || x.u > m.u) { plan[id] = x; if (!x.x) out.plans++; } }
+    if (out.plans) planSave();
+  }
+  if (bk.bible && bk.bible.pbFile && !(settings.bible && settings.bible.n)) {
+    try { const f = zip.file(root + bk.bible.pbFile); if (f) { const n = String(bk.bible.name || "Bible").replace(/\.(md|markdown|txt)$/i, "") + ".md"; await bibleImport([new File([await f.async("string")], n, { type: "text/markdown" })], bk.bible.ver); out.bible = true; } }
+    catch (e) { console.warn("restore bible", e); }
+  }
+  now("Finishing…", 1);
+  const recs = [...out.added, ...out.updated];
+  if (recs.length && S) {
+    const back = recs.find(r => r.id === S.id);
+    if (back) { const v = view; openRec(back); setView(v); }
+    else if (S.example && out.added.length) { const ex = S.id; await store.del(ex); openRec(out.added[0]); }
+  }
+  await refreshLibrary();
+  if (view === "sermons") drawSermons();
+  if (recs.length && cdb) { recs.forEach(r => queueCloud(r)); flushCloud(); }
+  return out;
+}
+function bkSummary(b) {
+  const box = el("div", { class: "imp-step", style: "gap:6px" });
+  if (b.error) { box.append(el("p", { class: "imp-head" }, el("b", { text: `${b.name} could not be restored` })), el("div", { class: "hint", style: "color:var(--warn)", text: b.error })); return box; }
+  const n = b.added.length + b.updated.length;
+  box.append(el("p", { class: "imp-head" }, el("b", { text: n ? `${n} sermon${n === 1 ? "" : "s"} restored from the backup` : "Every sermon in the backup is already here" })));
+  const bits = [];
+  if (b.updated.length) bits.push(`${b.updated.length} replaced an older copy here`);
+  if (b.same && n) bits.push(`${b.same} already here and up to date, left alone`);
+  if (b.settings) bits.push("Settings brought in");
+  if (b.plans) bits.push(`${b.plans} planned sermon${b.plans === 1 ? "" : "s"} added`);
+  if (b.bible) bits.push("your Bible file brought in");
+  if (bits.length) box.append(el("div", { class: "hint", text: bits.join(", ").replace(/^./, c => c.toUpperCase()) + "." }));
+  if (n && cdb) box.append(el("div", { class: "hint", text: "They are going up to your account now, with their slides and recordings. Keep this page open until the top says Saved and synced." }));
+  if (b.missing) box.append(el("div", { class: "hint", style: "color:var(--warn)", text: `${b.missing} picture${b.missing === 1 ? " was" : "s were"} missing from the backup and left out.` }));
+  if (b.failed.length) box.append(el("details", { class: "imp-more", open: "" }, el("summary", { text: `${b.failed.length} could not be restored` }), ...b.failed.map(f => el("div", { class: "hint", style: "color:var(--warn)", text: `${f.name}: ${f.why}` }))));
+  return box;
+}
+let expBusy = false;
+const expStep = k => { for (const id of ["pick", "run", "done"]) $("#exp-" + id).hidden = id !== k; };
+function openExport() {
+  if (!expBusy) expStep("pick");
+  $("#exp-where").textContent = HOSTED ? "To bring everything into another binder, open Import sermons there and choose this file." : "To move everything to sermon.freely.church, sign in there, open Import sermons, and choose this file. Your slides, pictures, and recordings go with it.";
+  $("#exp-modal").hidden = false; if (!expBusy) $("#exp-go").focus();
+}
+const closeExport = () => { $("#exp-modal").hidden = true; };   // an export in progress keeps going
+$("#btn-export-all").onclick = openExport;
+$("#exp-close").onclick = closeExport;
+$("#exp-modal").addEventListener("click", e => { if (e.target.id === "exp-modal") closeExport(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#exp-modal").hidden) closeExport(); });
+$("#exp-go").onclick = async () => {
+  if (expBusy) return; expBusy = true; expStep("run"); $("#exp-bar").style.width = "0%";
+  const box = $("#exp-done"), done = (...kids) => { box.replaceChildren(...kids.filter(Boolean), el("div", { class: "sc-pop-row" }, el("div", { class: "spacer" }), el("button", { type: "button", class: "btn primary", id: "exp-ok", text: "Done", onclick: closeExport }))); expStep("done"); $("#exp-ok").focus(); };
+  try {
+    const r = await bkExport({ recordings: $("#exp-rec").checked }, (x, f) => { $("#exp-now").textContent = x; if (f != null) $("#exp-bar").style.width = `${Math.min(100, f * 100)}%`; });
+    $("#exp-now").textContent = "Saving the file…";
+    let saved = false;
+    if (downloads) { try { await downloads.save({ filename: r.name, data: r.blob, mimeType: "application/zip" }); saved = true; } catch (e) { if (e && e.code === "declined") { expBusy = false; done(el("p", { class: "imp-head" }, el("b", { text: "The file was not saved" })), el("div", { class: "hint", text: "Nothing was changed. Choose Export all sermons again when you are ready." })); return; } console.warn("export save", e); } }
+    if (!saved) { const a = el("a", { href: URL.createObjectURL(r.blob), download: r.name }); document.body.append(a); a.click(); a.remove(); saved = true; }
+    const mb = r.blob.size / 1048576;
+    done(el("p", { class: "imp-head" }, el("b", { text: `${r.count} sermon${r.count === 1 ? "" : "s"} saved in ${r.name}` }), ` (${mb < 1 ? "under 1" : Math.round(mb)} MB)`),
+      HOSTED ? null : el("div", { class: "hint" }, "Next: sign in at ", el("a", { href: "https://sermon.freely.church/app", target: "_blank", rel: "noopener", text: "sermon.freely.church" }), ", open Import sermons from the account menu, and choose this file. Sermons already there are left alone unless the backup's copy is newer."),
+      r.missing ? el("div", { class: "hint", style: "color:var(--warn)", text: `${r.missing} picture${r.missing === 1 ? "" : "s"} could not be fetched from your account and ${r.missing === 1 ? "was" : "were"} left out.` }) : null,
+      r.failed.length ? el("details", { class: "imp-more", open: "" }, el("summary", { text: `${r.failed.length} could not be read from your account` }), ...r.failed.map(t => el("div", { class: "hint", style: "color:var(--warn)", text: t }))) : null);
+  } catch (e) {
+    console.warn("export", e);
+    done(el("p", { class: "imp-head" }, el("b", { text: "The export could not be finished" })), el("div", { class: "hint", style: "color:var(--warn)", text: (e && e.message) || String(e) }));
+  }
+  expBusy = false;
+};
 
 /* the Markdown view: the whole manuscript, with its details, as text. Edits apply to the manuscript as you type. */
 let mdOn = false, mdT = 0;
@@ -6815,6 +7022,7 @@ async function bibleLoad() {   // from this device, or from the account's files 
   return bibleLoading;
 }
 setTimeout(() => { bibleLoad(); }, 0);
+const bibleMd = (order, books) => order.map(b => `# ${b}\n` + books[b].map((x, q) => (q === 0 || books[b][q - 1][0] !== x[0] ? `\n## Chapter ${x[0]}\n\n` : "") + `${x[1]} ${x[2]}`).join("\n")).join("\n\n");
 async function bibleImport(files, ver) {   // one file holding the whole Bible, or many: a file to a book or to a chapter, in folders or not
   const all = [...files].map(f => ({ f, path: f.webkitRelativePath || f.name })).filter(x => /\.(md|markdown|txt)$/i.test(x.path)).sort((a, b) => a.path.localeCompare(b.path, undefined, { numeric: true }));
   if (!all.length) throw new Error("No .md or .txt files were found there.");
@@ -6835,7 +7043,7 @@ async function bibleImport(files, ver) {   // one file holding the whole Bible, 
   await kv.put({ k: "bible-src", ...bibleSrc, at: Date.now() });
   settings.bible = { name: bibleSrc.name, ver, n, books: order.length, asset: "" }; saveSettings(); cacheDeck = null;
   // one plain Markdown copy goes to the account's files, so your other devices can use it
-  if (cassets) { const md = raw || order.map(b => `# ${b}\n` + kept[b].map((x, q) => (q === 0 || kept[b][q - 1][0] !== x[0] ? `\n## Chapter ${x[0]}\n\n` : "") + `${x[1]} ${x[2]}`).join("\n")).join("\n\n"); upBlob(new Blob([md], { type: "text/markdown" })).then(r => { if (r && r.asset && settings.bible) { settings.bible.asset = r.asset; saveSettings(); } }).catch(() => {}); }
+  if (cassets) { const md = raw || bibleMd(order, kept); upBlob(new Blob([md], { type: "text/markdown" })).then(r => { if (r && r.asset && settings.bible) { settings.bible.asset = r.asset; saveSettings(); } }).catch(() => {}); }
   return { ...bibleSrc, files: all.length, used };
 }
 async function bibleRemove() { bibleSrc = null; await kv.del("bible-src"); settings.bible = null; saveSettings(); cacheDeck = null; }

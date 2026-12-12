@@ -74,7 +74,7 @@ dataRoutes.get('/db/events', (c) => {
 
 dataRoutes.post('/assets', async (c) => {
   const user = c.get('user');
-  rateLimit(`asset:${user.id}`, 600, 60 * 60000);
+  rateLimit(`asset:${user.id}`, 5000, 60 * 60000);
   const len = Number(c.req.header('content-length') || 0);
   if (len > MAX_ASSET) throw new HttpError(413, 'That file is larger than 25 MB.', 'quota_or_state');
   const buf = Buffer.from(await c.req.arrayBuffer());
