@@ -113,7 +113,8 @@ A change to the deck (`deckEdited`) updates the manuscript, its cues, and the sl
 - PowerPoint: parsed with JSZip into a model (boxes, images, lines, tables, placeholders inherited from layout and master, theme colors) and drawn as HTML.
 - PDF export: rendered page images via pdf.js, for exact appearance.
 - Reordering (Slides tab, `moveSlide(from, to)`): thumbnails in deck order, moved by mouse drag, a held-then-dragged finger, the arrow buttons, or Alt with an arrow key. Numbered slide cues and pins follow their slide; a cue spanning several slides grows to cover the run they now sit in; "next slide" cues stay relative. One undo step per move.
-- Made slides: `made` is quote, scripture, keyverse, statement, points, point, blanks, question, art, or photo, styled from `deckTheme()`.
+- Made slides: `made` is quote, scripture, keyverse, statement, points, point, blanks, question, title, infographic, bigref, define, contrast, outline, refs, blank, art, or photo, styled from `deckTheme()`.
+- Slide themes: a theme is colors, typefaces, a background style, and optional choices (`TH_OPTS` for the lists, `TH_NUMS` for the sliders); a theme that sets none of them looks as themes always have. `thLayers()` describes a background as layers, drawn as CSS by `themeBg()` and on a canvas by `thPaintBg()`, so the slide, the saved backgrounds, and the PowerPoint agree. `thApply()` puts a theme on a slide as classes and variables; `made()` in the PowerPoint writer reads the same choices. `PRESETS` is the library, and themes a person saves live in `settings.myThemes`. A new choice has to be added in all three places (stylesheet, `thApply`, `made`). Test: `node tests/browser/themeopts.js`.
 
 ## Integrations
 

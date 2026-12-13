@@ -194,11 +194,11 @@ main{padding-block:18px 40px}
 .sel-pop button{display:inline-flex;align-items:center;gap:6px;font:600 13px var(--f-ui);padding:6px 11px;border-radius:8px;border:0;background:var(--ink);color:var(--bg);box-shadow:0 6px 18px rgba(0,0,0,.25);cursor:pointer}
 @media (pointer:coarse){.sel-pop button{padding:9px 14px;font-size:14px}}
 /* slides made in the app: colors come from the deck, set on each slide */
-.slide.made .mk{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:2.6cqw;padding:6cqw 8cqw}
-.slide.made .mk-text{font-family:var(--mk-body,var(--f-read));line-height:1.38;text-wrap:pretty}
+.slide.made .mk{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:2.6cqw;padding:6cqw var(--mk-px,8cqw)}
+.slide.made .mk-text{font-family:var(--mk-body,var(--f-read));line-height:var(--mk-lh,1.38);text-wrap:pretty}
 .slide.made-quote .mk-text{font-weight:600;text-align:center;text-wrap:balance}
 .slide.made-quote .mk::before{content:"\201C";font-family:var(--f-read);font-size:14cqw;line-height:.5;opacity:.3;text-align:center;height:5cqw}
-.slide.made .mk-ref{font:700 2.3cqw/1 var(--f-ui);letter-spacing:.1em;text-transform:uppercase}
+.slide.made .mk-ref{font:700 2.3cqw/1 var(--mk-label,var(--f-ui));letter-spacing:.1em;text-transform:uppercase}
 .slide.made-scripture .mk-ref{align-self:flex-end}
 /* a passage in context: the verses on this slide at full strength in the middle, their neighbors dimmed above and below */
 .slide.made .mk.mk-ctx{padding:0;display:block;overflow:hidden;-webkit-mask-image:linear-gradient(to bottom,transparent 2%,#000 16%,#000 78%,transparent 90%);mask-image:linear-gradient(to bottom,transparent 2%,#000 16%,#000 78%,transparent 90%)}
@@ -223,24 +223,24 @@ main{padding-block:18px 40px}
 .slide.made mark.hl-yellow{background:#fff0a6}.slide.made mark.hl-green{background:#d4f2d0}.slide.made mark.hl-blue{background:#d6e6ff}.slide.made mark.hl-pink{background:#fbd9e8}
 .slide.made .vn{font:700 .52em/1 var(--f-ui);vertical-align:.7em;margin:0 .18em 0 .05em}
 .slide.made-statement .mk-text,.slide.made-question .mk-text,.slide.made-keyverse .mk-text,.slide.made-blanks .mk-text{text-align:center;text-wrap:balance}
-.slide.made-statement .mk-text{font-weight:700;line-height:1.15;font-family:var(--mk-head,var(--f-read))}
+.slide.made-statement .mk-text{font-weight:var(--mk-hw,700);line-height:1.15;font-family:var(--mk-head,var(--f-read))}
 .slide.made-statement .mk-ref,.slide.made-keyverse .mk-ref,.slide.made-blanks .mk-ref{align-self:center}
-.slide.made .mk-kicker{font:700 2.2cqw/1 var(--f-ui);letter-spacing:.14em;text-transform:uppercase;text-align:center}
-.slide.made .mk-title{font:700 5.2cqw/1.15 var(--mk-head,var(--f-read));text-wrap:balance}
+.slide.made .mk-kicker{font:700 2.2cqw/1 var(--mk-label,var(--f-ui));letter-spacing:.14em;text-transform:uppercase;text-align:center}
+.slide.made .mk-title{--fs:5.2cqw;font:var(--mk-hw,700) calc(var(--fs)*var(--mk-hs,1))/1.15 var(--mk-head,var(--f-read));text-wrap:balance}
 .slide.made .mk-num,.slide.made-point .mk-text,.slide.made-quote .mk-text{font-family:var(--mk-head,var(--f-read))}
-.slide.made .mk-hdr{position:absolute;left:0;top:0;width:100%;height:58%;object-fit:cover;max-width:none}
-.slide.made .mk-hdr-fade{position:absolute;left:0;right:0;top:28%;height:31%;background:linear-gradient(to bottom,transparent,var(--mk-bg))}
+.slide.made .mk-hdr{position:absolute;left:0;top:0;width:100%;height:var(--mk-hdrh,58%);object-fit:cover;max-width:none}
+.slide.made .mk-hdr-fade{position:absolute;left:0;right:0;top:calc(var(--mk-hdrh,58%) - 30%);height:31%;background:linear-gradient(to bottom,transparent,var(--mk-bg))}
 .slide.made-title .mk{justify-content:center;text-align:center;z-index:1}
 .slide.made-title .mk.has-hdr{justify-content:flex-end;padding-bottom:7cqw}
-.slide.made-title .mk-title{font-size:7cqw;line-height:1.08}
-.slide.made-title .mk-title.is-sec{font-size:5.6cqw}
+.slide.made-title .mk-title{--fs:7cqw;line-height:1.08}
+.slide.made-title .mk-title.is-sec{--fs:5.6cqw}
 .slide.made-title .mk-kicker{font-size:2cqw}
 .slide.made-title .mk-ref{align-self:center;font-size:2.4cqw}
-.slide.made .mk-points{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:1.6cqw;font:500 3.6cqw/1.3 var(--f-ui)}
+.slide.made .mk-points{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:1.6cqw;font:500 calc(3.6cqw*var(--mk-ts,1))/1.3 var(--mk-label,var(--f-ui))}
 .slide.made .mk-points li{display:flex;gap:1.6cqw;align-items:baseline}
 .slide.made .mk-points li::before{content:"";flex:none;width:1.4cqw;height:1.4cqw;border-radius:50%;background:var(--acc);transform:translateY(-.3cqw)}
-.slide.made .mk-num{font:700 8cqw/1 var(--f-read)}
-.slide.made-point .mk-text{font-weight:700;line-height:1.15;text-wrap:balance}
+.slide.made .mk-num{font:var(--mk-hw,700) calc(8cqw*var(--mk-hs,1))/1 var(--f-read)}
+.slide.made-point .mk-text{font-weight:var(--mk-hw,700);line-height:1.15;text-wrap:balance}
 .slide.made .mk-blank{display:inline-block;border-bottom:.35cqw solid;min-width:6cqw;line-height:1}
 .slide.made .mk-fill{border-bottom:.35cqw solid;font-weight:700}
 .slide.made .mk-img{position:absolute;max-width:none}
@@ -248,11 +248,48 @@ main{padding-block:18px 40px}
 .slide.made .mk-img.contain{left:10%;right:10%;top:6%;bottom:20%;width:80%;height:74%;object-fit:contain}
 .slide.made .mk-shade{position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.72),rgba(0,0,0,.05) 65%)}
 .slide.made .mk.mk-bottom{justify-content:flex-end;z-index:1}
-.slide.made .mk-sec{position:absolute;bottom:2.3cqw;max-width:60%;z-index:2;font:600 1.7cqw/1.2 var(--f-ui);letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.78}
+.slide.made .mk-sec{position:absolute;bottom:2.3cqw;max-width:60%;z-index:2;font:600 1.7cqw/1.2 var(--mk-label,var(--f-ui));letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.78}
 .slide.made .mk-sec.p-tl,.slide.made .mk-sec.p-tc,.slide.made .mk-sec.p-tr{bottom:auto;top:2.3cqw}
 .slide.made .mk-sec.p-left,.slide.made .mk-sec.p-tl{left:4cqw}.slide.made .mk-sec.p-right,.slide.made .mk-sec.p-tr{right:4cqw;text-align:right}.slide.made .mk-sec.p-center,.slide.made .mk-sec.p-tc{left:20%;width:60%;text-align:center}
 .slide.made-art .mk-cap{text-align:center;font-family:var(--f-ui);font-weight:600}
 .slide.made-photo .mk-cap,.slide.made .mk-cap.on-pic{font-weight:700;line-height:1.15;text-wrap:balance;text-align:left;font-family:var(--f-read)}
+/* what a theme can change beyond its colors: set as classes and variables on the slide by renderMade */
+.slide.made .mk-bgpic{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;max-width:none}
+.slide.made .mk-bgshade{position:absolute;inset:0}
+.slide.made .mk-frame{position:absolute;inset:2.4cqw;border:.18cqw solid;opacity:.7;pointer-events:none}
+.slide.made .mk-frame i{position:absolute;inset:.7cqw;border:.1cqw solid}
+.slide.made .mk-title,.slide.made-statement .mk-text,.slide.made-point .mk-text,.slide.made-contrast .mk-text{color:var(--mk-hc,inherit);letter-spacing:var(--mk-hsp,normal)}
+.slide.made.th-caps .mk-title,.slide.made-statement.th-caps .mk-text,.slide.made-point.th-caps .mk-text,.slide.made-contrast.th-caps .mk-text{text-transform:uppercase}
+/* more kinds of slide: a passage to turn to, a word and its meaning, a contrast, the outline, a list of passages */
+.slide.made-bigref .mk,.slide.made-define .mk,.slide.made-contrast .mk{text-align:center}
+.slide.made-bigref .mk-title{--fs:9.5cqw;line-height:1.05}
+.slide.made-define .mk-title{--fs:8cqw;line-height:1.05}
+.slide.made .mk-sub{font:500 2.6cqw/1.3 var(--mk-body,var(--f-read));opacity:.8}
+.slide.made .mk-say{font:italic 500 2.8cqw/1.2 var(--mk-body,var(--f-read))}
+.slide.made-define .mk-text{text-wrap:balance}
+.slide.made-define .mk-ref{align-self:center}
+.slide.made-contrast .mk-text{font-family:var(--mk-head,var(--f-read));font-weight:var(--mk-hw,700);line-height:1.15;text-wrap:balance}
+.slide.made-contrast .mk-dim{opacity:.5}
+.slide.made-contrast .mk-gap{margin-top:1.8cqw}
+.slide.made .mk-ol{display:flex;flex-direction:column;gap:1.5cqw;font:500 3.4cqw/1.25 var(--mk-body,var(--f-read))}
+.slide.made .mk-oi{display:flex;gap:1.8cqw;align-items:baseline}
+.slide.made .mk-oi b{flex:none;min-width:1.9em;font-family:var(--mk-head,var(--f-read))}
+.slide.made .mk-oi.off{opacity:.42}
+.slide.made .mk-refs .mk-oi b{min-width:30%;white-space:nowrap;font-family:var(--mk-label,var(--f-ui));font-weight:700}
+.slide.made .mk-rule{flex:none;width:9cqw;height:.45cqw;border-radius:.3cqw;align-self:center}
+.slide.made-points .mk-rule,.slide.made-outline .mk-rule,.slide.made-refs .mk-rule,.slide.made.th-al-left .mk-rule{align-self:flex-start}
+.slide.made.th-al-left .mk,.slide.made.th-al-left .mk-text,.slide.made.th-al-left .mk-kicker,.slide.made.th-al-left.made-quote .mk::before{text-align:left}
+.slide.made.th-al-left .mk-ref{align-self:flex-start}
+.slide.made.th-al-center .mk,.slide.made.th-al-center .mk-text,.slide.made.th-al-center .mk-kicker{text-align:center}
+.slide.made.th-al-center .mk-ref{align-self:center}
+.slide.made.th-v-top .mk{justify-content:flex-start}
+.slide.made.th-v-bottom .mk{justify-content:flex-end}
+.slide.made.th-sh-soft .mk,.slide.made.th-sh-soft .mk-sec,.slide.made.th-sh-soft .mk-ref{text-shadow:0 .15cqw .7cqw rgba(0,0,0,.5)}
+.slide.made.th-sh-strong .mk,.slide.made.th-sh-strong .mk-sec,.slide.made.th-sh-strong .mk-ref{text-shadow:0 .2cqw 1cqw rgba(0,0,0,.85),0 0 .3cqw rgba(0,0,0,.6)}
+.slide.made.th-bu-dash .mk-points li::before{width:1.8cqw;height:.36cqw;border-radius:0;transform:translateY(-1cqw)}
+.slide.made.th-bu-square .mk-points li::before{border-radius:0}
+.slide.made.th-bu-none .mk-points li::before{display:none}
+.slide.made.th-noq.made-quote .mk::before{display:none}
 .mk-err{padding:16px;text-align:center;line-height:1.45;grid-auto-flow:row}
 .hd-box{display:flex;flex-direction:column;gap:6px;border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:13px}
 .hd-box.warn{border-color:var(--warn)}
@@ -509,6 +546,31 @@ li .st-more{display:inline;margin:0}
 @media (pointer:coarse){.nx-opt{padding:13px 12px}}
 /* slide themes */
 .th-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:8px}
+.th-thumb{display:flex;flex-direction:column;justify-content:center;gap:3px;height:58px;padding:0 12px;border-radius:6px;overflow:hidden;border:1px solid var(--line);container-type:inline-size;background-size:cover;background-position:center}
+.th-thumb b{font-size:17px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.th-thumb span{display:flex;align-items:center;gap:6px;font-size:10.5px;line-height:1;white-space:nowrap;overflow:hidden}
+.th-thumb i{flex:none;width:18px;height:3px;border-radius:2px}
+.th-lib{border:1px solid var(--line);border-radius:10px;padding:0 12px}
+.th-lib>summary{cursor:pointer;padding:10px 0;font-weight:600;font-size:14px}
+.th-lib[open]{padding-bottom:12px}
+.th-lib .th-cats{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.th-cats button{font:600 12.5px var(--f-ui);border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:5px 11px;cursor:pointer}
+.th-cats button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.th-lib .th-list{grid-template-columns:repeat(auto-fill,minmax(min(46%,150px),1fr))}
+.th-lib .th-card{padding:7px;gap:4px;position:relative}
+.th-lib .th-card b{font:600 12.5px var(--f-ui)}
+.th-lib .th-thumb{height:46px;padding:0 9px}.th-lib .th-thumb b{font-size:14px}
+.th-x{position:absolute;right:3px;top:3px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font:700 13px/1 var(--f-ui);cursor:pointer}
+.th-sec{border-top:1px solid var(--line)}
+.th-sec>summary{cursor:pointer;padding:10px 0;font-weight:600;font-size:13.5px}
+.th-sec[open]{padding-bottom:12px}
+.th-sec-in{display:flex;flex-direction:column;gap:10px}
+.th-rng{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;align-items:center;font-size:13px;color:var(--muted)}
+.th-rng input{grid-column:1/-1;width:100%;margin:0;accent-color:var(--accent)}
+.th-rng output{font-variant-numeric:tabular-nums}
+.th-tools{display:flex;flex-wrap:wrap;gap:6px}
+.th-con{font-size:12.5px;color:var(--muted)}.th-con.warn{color:var(--warn,#b45309)}
+.th-want{display:flex;gap:8px;flex-wrap:wrap}.th-want input{flex:1 1 220px;min-width:0}
 .th-card{display:flex;flex-direction:column;gap:5px;text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:10px 12px;cursor:pointer;color:var(--ink)}
 .th-card:hover{border-color:var(--muted)}
 .th-card[aria-checked="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
@@ -521,6 +583,7 @@ li .st-more{display:inline;margin:0}
 @media (max-width:900px){.th-grid{grid-template-columns:minmax(0,1fr)}}
 .th-edit,.th-right{display:flex;flex-direction:column;gap:12px;min-width:0}
 .th-cols{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.th-col button{font:inherit;font-size:11.5px;border:0;background:none;color:var(--accent);padding:0;cursor:pointer;text-decoration:underline}
 .th-col{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);cursor:pointer}
 .th-col input{width:44px;flex:none}
 .th-pic{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:12px}
@@ -1253,7 +1316,7 @@ input.brand-color{width:72px;height:var(--ctl);padding:2px;cursor:pointer}
 
 /* infographics */
 .slide.made .mk.ig-wrap{justify-content:center;gap:3.4cqw}
-.slide.made .ig-title{text-align:center;font-size:4.6cqw}
+.slide.made .ig-title{text-align:center;--fs:4.6cqw}
 .slide.made .ig-row{display:flex;gap:2.2cqw;align-items:stretch;position:relative}
 .slide.made .ig-cell{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:1.4cqw;position:relative}
 .slide.made .ig-card{border-radius:1.4cqw;padding:2.2cqw 1.8cqw;flex:1;width:100%;display:flex;flex-direction:column;gap:.8cqw;text-align:center;justify-content:center}
@@ -2281,8 +2344,10 @@ body.sb-collapsed .sc-m{display:block}
       <nav class="jump" id="mat-jump" aria-label="On this page" hidden></nav>
       <div class="panel" id="mat-theme">
         <div class="bind-head"><h2>Slide theme</h2><div class="spacer"></div><span class="hint">The look of the slides made here, drawn from this sermon's text</span></div>
-        <div class="mat-act"><button type="button" class="btn primary" id="th-ai">Suggest themes with Claude</button><button type="button" class="btn" id="th-local">Themes from my slides and branding</button></div>
+        <div class="th-want"><input type="text" id="th-want" maxlength="160" aria-label="The look you have in mind, for Claude" placeholder="A look you have in mind (optional), for example: navy and gold, classic"><button type="button" class="btn primary" id="th-ai">Suggest themes with Claude</button><button type="button" class="btn" id="th-local">Themes from my slides and branding</button></div>
         <div class="hint" id="th-status" aria-live="polite"></div>
+        <details class="th-lib" id="th-lib"><summary id="th-lib-sum">Preset library</summary><div class="th-cats" id="th-cats" role="group" aria-label="Kinds of preset"></div><div class="th-list" id="th-lib-list"></div><div class="hint" id="th-lib-hint"></div></details>
+        <div class="set-h">This sermon's themes</div>
         <div class="th-list" id="th-list" role="radiogroup" aria-label="Themes"></div>
         <div class="th-grid">
           <div class="th-edit" id="th-edit"></div>
@@ -4747,7 +4812,7 @@ function liveDyn(i) {
   const th = s.theme || { bg: "#1c2433", fg: "#f3f1ea", accent: "#e2b55e" }, u = x => ({ k: x.k, h: madeTextHtml(x.t) });
   const pc = presenterColumn(s, i, null, 40), B = (pc && pc.b) || null, A = (pc && pc.a) || null;
   const nv = presenterNav(s, i), nav = nv ? { first: nv.first, jump: nv.jump || undefined, secs: pc && pc.run ? pc.run.secs : nv.secs, rows: [{ items: BIBLE.map(b => b.name), at: nv.bi, from: nv.fromBi }, { items: Array.from({ length: nv.n }, (_, k) => String(k + 1)), at: nv.ch - 1, from: nv.fromCh - 1 }] } : undefined;
-  const near = n => ({ nav, bk: s.pr ? s.pr.book : undefined, run: pc && pc.run ? { key: pc.run.key, secs: pc.run.secs } : undefined, kind: "ctx", g: (s.sc ? s.sc.id : s.ref) + "|" + (s.ver || ""), aspect: slideAspect(s), bg: themeBg(th), fg: th.fg, accent: th.accent, family: FONTS[th.body] ? th.body : "Literata", size: s.ctx.size || 4,
+  const near = n => ({ nav, bk: s.pr ? s.pr.book : undefined, run: pc && pc.run ? { key: pc.run.key, secs: pc.run.secs } : undefined, kind: "ctx", g: (s.sc ? s.sc.id : s.ref) + "|" + (s.ver || ""), aspect: slideAspect(s), bg: (b => b.length < 700 ? b : th.bg)(themeBg(th)), fg: th.fg, accent: th.accent, family: FONTS[th.body] ? th.body : "Literata", size: s.ctx.size || 4,
     b: B ? B.map(u) : (s.ctx.b || []).slice(-n).map(u), f: s.ctx.f.map(u), a: A ? A.map(u) : (s.ctx.a || []).slice(0, n).map(u), ref: s.ref ? (s.ver ? `${s.ref} · ${s.ver}` : s.ref) : "", sec: secTagFor(i) });
   const all = near(SC_CTX_N); return JSON.stringify(all).length < 90000 ? all : near(8);   // the whole section, so the viewer can scroll between any two slides; a very long one sends the verses near the screen
 }
@@ -6556,7 +6621,7 @@ function normSettings(j, base) {
   const dp = typeof j.defPlace === "string" ? j.defPlace : base.defPlace;
   return { ...base, defVer: cleanVer(j.defVer) || base.defVer, favs: favs.length ? favs : base.favs, claudeFallback: j.claudeFallback !== false,
     services: services && services.length ? services : base.services, places, defPlace: places.find(p => sameName(p, dp)) || "",
-    speaker: typeof j.speaker === "string" ? cleanStr(j.speaker, 80) : base.speaker, wpm: cleanWpm(j.wpm) || base.wpm, aiTier: AI_TIERS[j.aiTier] ? j.aiTier : base.aiTier, imgService: AI_SERVICES[j.imgService] && AI_SERVICES[j.imgService].where === "here" && AI_SERVICES[j.imgService].kind === "image" ? j.imgService : base.imgService, brand: j.brand ? cleanBrand(j.brand, base.brand) : base.brand, live: j.live === null ? null : j.live && /^[a-z0-9][a-z0-9-]{2,31}$/.test(j.live.code || "") && /^[0-9a-f]{16,64}$/.test(j.live.secret || "") ? { code: j.live.code, secret: j.live.secret } : base.live || null, bible: j.bible === null ? null : j.bible && typeof j.bible === "object" && j.bible.n ? { name: cleanStr(j.bible.name, 80), ver: cleanVer(j.bible.ver) || base.defVer, n: +j.bible.n || 0, books: +j.bible.books || 0, asset: /^[\w-]{1,80}$/.test(j.bible.asset || "") ? j.bible.asset : "" } : base.bible || null, secTag: SEC_TAGS[j.secTag] ? j.secTag : base.secTag || "right", updatedAt: +j.updatedAt || 0 };
+    speaker: typeof j.speaker === "string" ? cleanStr(j.speaker, 80) : base.speaker, wpm: cleanWpm(j.wpm) || base.wpm, aiTier: AI_TIERS[j.aiTier] ? j.aiTier : base.aiTier, imgService: AI_SERVICES[j.imgService] && AI_SERVICES[j.imgService].where === "here" && AI_SERVICES[j.imgService].kind === "image" ? j.imgService : base.imgService, brand: j.brand ? cleanBrand(j.brand, base.brand) : base.brand, live: j.live === null ? null : j.live && /^[a-z0-9][a-z0-9-]{2,31}$/.test(j.live.code || "") && /^[0-9a-f]{16,64}$/.test(j.live.secret || "") ? { code: j.live.code, secret: j.live.secret } : base.live || null, bible: j.bible === null ? null : j.bible && typeof j.bible === "object" && j.bible.n ? { name: cleanStr(j.bible.name, 80), ver: cleanVer(j.bible.ver) || base.defVer, n: +j.bible.n || 0, books: +j.bible.books || 0, asset: /^[\w-]{1,80}$/.test(j.bible.asset || "") ? j.bible.asset : "" } : base.bible || null, secTag: SEC_TAGS[j.secTag] ? j.secTag : base.secTag || "right", myThemes: Array.isArray(j.myThemes) ? j.myThemes.filter(t => t && typeof t === "object" && t.my).slice(0, 24) : base.myThemes || [], updatedAt: +j.updatedAt || 0 };
 }
 try { const j = JSON.parse(localStorage.getItem("pb-settings") || "null"); if (j && typeof j === "object") settings = normSettings(j, settings); } catch {}
 const svcByName = n => settings.services.find(s => sameName(s.name, n));
@@ -8089,33 +8154,56 @@ function ctxScroll(box, from) {
 const secTagPos = () => { const v = S.mat && S.mat.secTag; return SEC_TAGS[v] ? v : SEC_TAGS[settings.secTag] ? settings.secTag : "right"; };
 const secTagText = t => { t = String(t || "").replace(/\s+/g, " ").trim(); return t.length > 64 ? t.slice(0, 62).trimEnd() + "…" : t; };
 function secTagFor(i) {
-  const s = S.slides[i], pos = secTagPos(); if (!s || !s.made || s.made === "title" || pos === "off") return null;
+  const s = S.slides[i], pos = secTagPos(); if (!s || !s.made || s.made === "title" || s.made === "blank" || pos === "off") return null;
   for (let k = i - 1; k >= 0; k--) { const p = S.slides[k]; if (p && p.made === "title" && !p.hidden) { const text = p.section ? secTagText(p.title) : ""; return text ? { text, pos } : null; } }
   return null;
 }
 function renderMade(box, s, sec, pres, nav) {
   const th = s.theme || { bg: "#1c2433", fg: "#f3f1ea", accent: "#e2b55e" };
-  box.classList.add("made", "made-" + s.made); box.style.background = themeBg(th); box.style.color = th.fg; box.style.setProperty("--mk-bg", th.bg);
-  if (th.head) box.style.setProperty("--mk-head", fontStack(th.head)); if (th.body) box.style.setProperty("--mk-body", fontStack(th.body));
+  box.classList.add("made", "made-" + s.made); const { hs, ts } = thApply(box, th, s);
+  const black = s.made === "blank" && s.tone === "black"; if (black) box.style.background = "#000";
+  const covered = black || ((s.made === "photo" || s.made === "art") && !!s.img);   // a picture slide's own picture covers the theme's background
+  if (th.bgImg && !covered) { const u = blobURL(th.bgImg); if (u) { const sh = el("div", { class: "mk-bgshade" }); sh.style.background = rgba(th.bg, thNum(th.bgDim, "bgDim", 0.55)); box.prepend(el("img", { class: "mk-bgpic", src: u, alt: "" }), sh); } }
   const wrap = el("div", { class: "mk" });
+  const rule = () => { if (th.rule !== "on") return; const r = el("div", { class: "mk-rule" }); r.style.background = th.accent; wrap.append(r); };
   const refLine = () => { if (!s.ref) return; const r = el("div", { class: "mk-ref", text: s.ver ? `${s.ref} · ${s.ver}` : s.ref }); r.style.color = th.accent; wrap.append(r); };
-  const textBlock = (html, size, cls = "") => { const d = el("div", { class: "mk-text " + cls }); d.innerHTML = html; d.style.fontSize = size + "cqw"; d.querySelectorAll(".vn").forEach(v => { v.style.color = th.accent; }); wrap.append(d); return d; };
+  const textBlock = (html, size, cls = "", big) => { const d = el("div", { class: "mk-text " + cls }); d.innerHTML = html; d.style.fontSize = +(size * (big ? hs : ts)).toFixed(3) + "cqw"; d.querySelectorAll(".vn").forEach(v => { v.style.color = th.accent; }); wrap.append(d); return d; };
   const w = words(scPlainText(s.text || "")).length;
   switch (s.made) {
-    case "statement": textBlock(esc(s.text || ""), fitSize(w, true)); refLine(); break;
+    case "statement": textBlock(esc(s.text || ""), fitSize(w, true), "", true); refLine(); break;
     case "title": {   // a title or section slide, with the theme's header picture when there is one
       const pic = s.noImg ? null : (s.img || th.img); if (pic) { box.append(el("img", { class: "mk-hdr", src: blobURL(pic), alt: "" }), el("div", { class: "mk-hdr-fade" })); wrap.classList.add("has-hdr"); }
       if (s.kicker) { const k = el("div", { class: "mk-kicker", text: s.kicker }); k.style.color = th.accent; wrap.append(k); }
-      wrap.append(el("div", { class: "mk-title" + (s.section ? " is-sec" : ""), text: s.title || "" }));
+      wrap.append(el("div", { class: "mk-title" + (s.section ? " is-sec" : ""), text: s.title || "" })); rule();
       if (s.ref) { const r = el("div", { class: "mk-ref", text: s.ref }); r.style.color = th.accent; wrap.append(r); }
       break;
     }
     case "question": { const k = el("div", { class: "mk-kicker", text: s.kicker || "Ask yourself" }); k.style.color = th.accent; wrap.append(k); textBlock(esc(s.text || ""), fitSize(w) * 1.15); break; }
     case "points": {
-      const t = el("div", { class: "mk-title", text: s.title || "" }); wrap.append(t);
+      const t = el("div", { class: "mk-title", text: s.title || "" }); wrap.append(t); rule();
       const ul = el("ul", { class: "mk-points" }); (s.points || []).filter(Boolean).forEach(p => { const li = el("li", { text: p }); ul.append(li); }); ul.style.setProperty("--acc", th.accent); wrap.append(ul); refLine(); break;
     }
-    case "point": { const n = el("div", { class: "mk-num", text: s.num || "" }); n.style.color = th.accent; if (s.num) wrap.append(n); textBlock(esc(s.text || ""), fitSize(w, true)); break; }
+    case "point": { const n = el("div", { class: "mk-num", text: s.num || "" }); n.style.color = th.accent; if (s.num) wrap.append(n); textBlock(esc(s.text || ""), fitSize(w, true), "", true); break; }
+    case "bigref": {
+      if (s.kicker) { const k = el("div", { class: "mk-kicker", text: s.kicker }); k.style.color = th.accent; wrap.append(k); }
+      wrap.append(el("div", { class: "mk-title", text: s.title || "" })); rule(); if (s.sub) wrap.append(el("div", { class: "mk-sub", text: s.sub })); break;
+    }
+    case "define": {
+      wrap.append(el("div", { class: "mk-title", text: s.word || "" })); if (s.say) { const y = el("div", { class: "mk-say", text: s.say }); y.style.color = th.accent; wrap.append(y); } rule();
+      if (s.text) textBlock(esc(s.text), fitSize(words(s.text).length) * 0.9); refLine(); break;
+    }
+    case "contrast": {
+      const part = (label, t, dim) => { if (!t) return; if (label) { const k = el("div", { class: "mk-kicker" + (dim ? " mk-dim" : wrap.children.length ? " mk-gap" : ""), text: label }); if (!dim) k.style.color = th.accent; wrap.append(k); } textBlock(esc(t), fitSize(words(t).length, true) * (dim ? 0.6 : 0.9), dim ? "mk-dim" : label || !wrap.children.length ? "" : "mk-gap", true); };
+      part(s.ka, s.a, true); part(s.kb, s.b, false); break;
+    }
+    case "outline": case "refs": {
+      if (s.title) { wrap.append(el("div", { class: "mk-title", text: s.title })); rule(); }
+      const items = s.items || [], ol = el("div", { class: "mk-ol" + (s.made === "refs" ? " mk-refs" : "") }); ol.style.fontSize = +((items.length <= 4 ? 3.6 : items.length <= 6 ? 3 : 2.5) * ts).toFixed(3) + "cqw";
+      items.forEach((it, i) => { const m = s.made === "refs" ? [0, it.r, it.t] : String(it).match(OL_NUM) || [0, (i + 1) + ".", String(it)], n = el("b", { text: m[1] }); n.style.color = th.accent;
+        ol.append(el("div", { class: "mk-oi" + (s.made === "outline" && s.on >= 0 && s.on !== i ? " off" : "") }, n, m[2] ? el("span", { text: m[2] }) : null)); });
+      wrap.append(ol); break;
+    }
+    case "blank": break;
     case "blanks": textBlock(blanksHtml(s.text || "", !!s.reveal, th.accent), fitSize(words((s.text || "").replace(/[[\]]/g, "")).length)); refLine(); break;
     case "infographic": {
       const items = s.items || [], ink = th.fg, cardBg = rgba(th.fg, 0.09), lay = s.layout || "steps";
@@ -8168,6 +8256,7 @@ function renderMade(box, s, sec, pres, nav) {
       refLine(); break;
     }
   }
+  if (th.frame && !covered) { const f = el("div", { class: "mk-frame" }); f.style.color = th.accent; if (th.frame === "double") f.append(el("i")); box.append(f); }
   box.append(wrap);
   if (sec && sec.text && s.made !== "title") { const t = el("div", { class: "mk-sec p-" + (SEC_TAGS[sec.pos] ? sec.pos : "right"), text: sec.text }); if ((s.made === "photo" || s.made === "art") && s.img) { t.style.color = "#fff"; t.style.textShadow = "0 0 .6cqw rgba(0,0,0,.7)"; t.style.opacity = "1"; } box.append(t); }
 }
@@ -8181,14 +8270,22 @@ const KINDS = {
   statement: { name: "Big idea", icon: "!", desc: "Boiled down to one short line in large type.", ai: true, for: ["text", "scripture"] },
   points: { name: "Summary points", icon: "≡", desc: "A short title with two to four points.", ai: true, for: ["text", "scripture"] },
   point: { name: "Main point", icon: "Ⅱ", desc: "The outline number and the point it belongs to.", for: ["text"] },
+  outline: { name: "Sermon outline", icon: "☰", desc: "The main points in order, with the one you have reached standing out.", for: ["text", "scripture"] },
+  contrast: { name: "Not this, but this", icon: "≠", desc: "A contrast in two lines: what it is not, dimmed, and what it is, large.", ai: true, for: ["text", "scripture"] },
+  define: { name: "Word study", icon: "α", desc: "One word, large, with what it means underneath.", ai: true, for: ["text", "scripture"] },
+  bigref: { name: "Turn to", icon: "➜", desc: "Only the reference, large, while everyone finds the place.", for: ["text", "scripture"] },
+  refs: { name: "Scripture list", icon: "⁑", desc: "Other passages on the same point, each with a short note.", ai: true, for: ["text", "scripture"] },
   title: { name: "Sermon title", icon: "T", desc: "The title and text, with the theme's header picture. Good as the first slide.", for: ["text", "scripture"] },
   section: { name: "Section header", icon: "§", desc: "Opens a new division or main point, large, with the header picture.", for: ["text", "scripture"] },
   blanks: { name: "Fill in the blank", icon: "_", desc: "Key words blanked, then revealed on the next click. Good with sermon notes.", ai: true, for: ["text", "scripture"] },
   infographic: { name: "Infographic", icon: "▥", desc: "The idea as a picture you can read at a glance: steps, a timeline, big numbers, or two sides.", ai: true, for: ["text", "scripture"] },
   question: { name: "Reflection question", icon: "?", desc: "A question for the congregation to take home.", ai: true, for: ["text", "scripture"] },
   art: { name: "Illustration", icon: "✎", desc: "A picture of the idea, full-screen, with an optional line over it. Choose who paints it in Settings.", canva: true, for: ["text", "scripture"] },
-  photo: { name: "Photo", icon: "▣", desc: "A picture from your device, with an optional line of text over it.", for: ["text", "scripture"] }
+  photo: { name: "Photo", icon: "▣", desc: "A picture from your device, with an optional line of text over it.", for: ["text", "scripture"] },
+  blank: { name: "Blank slide", icon: "□", desc: "Nothing but the background, or a black screen, to rest the eyes during prayer or a story.", for: ["text", "scripture"] }
 };
+const mkLines = t => String(t || "").split("\n").map(x => x.trim()).filter(Boolean);
+const OL_NUM = /^((?:[IVXLC]+|\d+|[A-Z])[.)])\s+(.*)$/;   // a line of an outline that begins with its own number
 let mk = null;   // {src, kind, draft, busy}
 const mkModal = $("#mk-modal");
 function openPicker(src, edit) {
@@ -8293,6 +8390,13 @@ async function chooseKind(key) {
   else if (key === "point") { const o = outlinePointAt(s.target); mk.draft = { ...base, made: "point", num: o.num, text: o.text || s.text.split(/\s+/).slice(0, 9).join(" ") }; }
   else if (key === "photo") mk.draft = { ...base, made: "photo", img: null, caption: s.kind === "scripture" ? "" : (words(s.text).length <= 14 ? s.text : ""), ref: s.kind === "scripture" ? s.ref : "", ver: s.kind === "scripture" ? s.ver : "" };
   else if (key === "infographic") mk.draft = { ...base, made: "infographic", layout: "steps", title: "", info: "" };
+  else if (key === "bigref") mk.draft = { ...base, made: "bigref", kicker: "Turn with me to", ttl: s.kind === "scripture" ? s.ref : S.meta.text || "", sub: s.kind === "scripture" ? s.ver || "" : "" };
+  else if (key === "define") mk.draft = { ...base, made: "define", word: "", say: "", text: "", ref: s.kind === "scripture" ? s.ref : "" };
+  else if (key === "contrast") mk.draft = { ...base, made: "contrast", ka: "Not", kb: "But", a: "", b: "" };
+  else if (key === "outline") { const pts = (() => { try { return outlineModel().items.filter(i => i.lv === 2); } catch { return []; } })(), here = outlinePointAt(s.target).text;
+    mk.draft = { ...base, made: "outline", ttl: S.meta.title || "", list: pts.map(i => `${i.num || ""} ${i.text}`.trim()).join("\n"), on: here ? pts.findIndex(i => i.text === here) : -1 }; }
+  else if (key === "refs") mk.draft = { ...base, made: "refs", ttl: "See also", list: "" };
+  else if (key === "blank") mk.draft = { ...base, made: "blank", tone: "theme" };
   else if (key === "art") mk.draft = { ...base, made: "art", img: null, style: "painterly", prompt: "", caption: "", ref: s.kind === "scripture" ? s.ref : "", ver: s.kind === "scripture" ? s.ver : "" };
   else { mk.draft = { ...base, made: key, text: "", ref: s.kind === "scripture" ? s.ref : "", ver: s.kind === "scripture" ? s.ver : "" }; }
   renderMkFields(); renderMkPreview();
@@ -8305,6 +8409,9 @@ const AI_ASK = {
   question: `Write one reflection question (under 18 words) the congregation can carry home from this, addressed to "you". Return JSON {"text": "..."}`,
   infographic: `Turn this into an infographic slide that a listener can take in at a glance. Choose the layout that fits the content best: "steps" (a process or ordered progression, 3 to 5 items), "timeline" (events in order, 3 to 6 items), "stats" (2 to 4 big figures; use only numbers that appear in the text or are plainly true), or "compare" (two contrasting sides, each with a heading and 2 to 4 points). Use the preacher's wording where possible, with labels of 1 to 4 words and details under 12 words. Do not add doctrine or claims the text does not make. Return JSON {"layout":"steps|timeline|stats|compare","title":"2 to 6 words, or empty","items":[{"label":"...","detail":"..."}]} for steps, timeline and stats, or {"layout":"compare","title":"...","left":{"head":"...","points":["..."]},"right":{"head":"...","points":["..."]}} for compare.`,
   blanks: `Copy the single most important sentence from this text word for word (shorten only if it is over 25 words), and wrap the 1 to 3 key words a listener would write in their notes in double square brackets, like "Faith is [[walking]] by the light you have." Return JSON {"text": "..."}`,
+  define: `Choose the one word or short term in this text that most deserves explaining to the congregation. Give the word as he uses it, a short line to set under it (the Greek or Hebrew word behind it in plain English letters with its language, such as "charis, Greek", only if you are sure of it; otherwise leave it empty), and its meaning in one plain sentence of at most 22 words. Return JSON {"word": "...", "say": "...", "text": "..."}`,
+  contrast: `Find the central contrast in this text and state it in two short parallel lines of 3 to 9 words each, in the preacher's own wording where possible: first what it is not, then what it is. Do not begin either line with "Not" or "But"; the slide adds those. Return JSON {"a": "...", "b": "..."}`,
+  refs: `List 3 to 5 other passages of Scripture that speak directly to the point of this text, each with a note of 3 to 8 words saying what it adds. Use only passages you are certain of, with book, chapter, and verse; do not repeat the passage itself. Give a title of 2 to 4 words. Return JSON {"title": "...", "items": [{"ref": "...", "note": "..."}]}`,
   art: null
 };
 async function askClaude(fresh) {
@@ -8325,12 +8432,15 @@ async function askClaude(fresh) {
         : infoText((Array.isArray(r.items) ? r.items : []).slice(0, IG_MAX[lay]).map(i => ({ h: String(i.label || "").slice(0, 40), t: String(i.detail || "").slice(0, 110) })), lay);
       if (!d.info.trim()) throw { code: "empty" };
     }
+    else if (key === "define") { d.word = String(r.word || "").slice(0, 40); d.say = String(r.say || "").slice(0, 60); d.text = String(r.text || "").slice(0, 220); if (!d.word) throw { code: "empty" }; }
+    else if (key === "contrast") { d.a = String(r.a || "").slice(0, 120); d.b = String(r.b || "").slice(0, 120); if (!d.a && !d.b) throw { code: "empty" }; }
+    else if (key === "refs") { d.ttl = String(r.title || d.ttl || "").slice(0, 60); d.list = (Array.isArray(r.items) ? r.items : []).slice(0, 6).map(i => [String(i.ref || "").slice(0, 40), String(i.note || "").slice(0, 80)].filter(Boolean).join(" | ")).filter(Boolean).join("\n"); if (!d.list) throw { code: "empty" }; }
     else if (key === "art") { d.prompt = String(r.prompt || "").slice(0, 600); if (!d.caption) d.caption = String(r.caption || "").slice(0, 80); if (!d.prompt) throw { code: "empty" }; }
     else d.text = String(r.text || "").slice(0, 300);
   } catch (e) {
     if (mk && mk.kind === key) toast(e && e.code === "not_granted" ? "Claude wasn't allowed for this page." : e && e.code === "rate_limited" ? "Too many requests right now. Try again in a minute." : "Claude didn't finish that. Try again, or type it yourself.");
     if (mk && key === "art" && !d.prompt) d.prompt = srcPlain().slice(0, 300);
-    if (mk && key !== "art" && !d.text && !d.points) { if (key === "points") { d.title = ""; d.points = srcPlain().match(/[^.!?]+[.!?]+/g)?.slice(0, 3).map(x => x.trim()) || []; } else d.text = key === "blanks" ? srcPlain().split(/(?<=[.!?])\s/)[0] : srcPlain().split(/(?<=[.!?])\s/)[0].slice(0, 120); }
+    if (mk && !["art", "define", "contrast", "refs"].includes(key) && !d.text && !d.points) { if (key === "points") { d.title = ""; d.points = srcPlain().match(/[^.!?]+[.!?]+/g)?.slice(0, 3).map(x => x.trim()) || []; } else d.text = key === "blanks" ? srcPlain().split(/(?<=[.!?])\s/)[0] : srcPlain().split(/(?<=[.!?])\s/)[0].slice(0, 120); }
   }
   if (!mk || mk.kind !== key) return;
   mk.busy = false; $("#mk-again").disabled = false; $("#mk-add").disabled = false;
@@ -8355,6 +8465,12 @@ function draftSlides() {
   if (d.made === "title") return [{ made: "title", section: !!d.section, kicker: d.kicker || "", title: d.ttl || "", ref: d.ref || "", img: d.pic === "own" ? d.img : null, noImg: d.pic === "none", theme: d.theme, notes: "", body: [d.kicker, d.ref].filter(Boolean) }].filter(x => x.title || x.kicker);
   if (d.made === "points") return [{ ...d, title: d.title || title(d.points && d.points[0]), body: (d.points || []).filter(Boolean) }];
   if (d.made === "infographic") { const items = infoItems(d.info, d.layout); return items.length ? [{ made: "infographic", layout: d.layout, title: d.title || "", items, theme: d.theme, notes: "", ref: "", body: items.map(i => i.t ? `${i.h}: ${i.t}` : i.h || (i.pts || []).join("; ")) }] : []; }
+  if (d.made === "bigref") return (d.ttl || "").trim() ? [{ made: "bigref", kicker: d.kicker || "", title: d.ttl.trim(), sub: d.sub || "", theme: d.theme, notes: "", body: [d.kicker, d.sub].filter(Boolean) }] : [];
+  if (d.made === "define") return (d.word || "").trim() ? [{ made: "define", word: d.word.trim(), say: d.say || "", text: d.text || "", ref: d.ref || "", ver: "", theme: d.theme, notes: "", title: d.word.trim(), body: [d.say, d.text].filter(Boolean) }] : [];
+  if (d.made === "contrast") return (d.a || d.b || "").trim() ? [{ made: "contrast", ka: d.ka || "", kb: d.kb || "", a: d.a || "", b: d.b || "", theme: d.theme, notes: "", title: title(d.b || d.a), body: [d.a, d.b].filter(Boolean) }] : [];
+  if (d.made === "outline") { const items = mkLines(d.list).slice(0, 8); return items.length ? [{ made: "outline", title: d.ttl || "", items, on: d.on >= 0 && d.on < items.length ? d.on : -1, theme: d.theme, notes: "", body: items }] : []; }
+  if (d.made === "refs") { const items = mkLines(d.list).slice(0, 6).map(l => { const [r, ...t] = l.split("|"); return { r: r.trim(), t: t.join("|").trim() }; }).filter(i => i.r); return items.length ? [{ made: "refs", title: d.ttl || "", items, theme: d.theme, notes: "", body: items.map(i => i.t ? `${i.r}: ${i.t}` : i.r) }] : []; }
+  if (d.made === "blank") return [{ made: "blank", tone: d.tone === "black" ? "black" : "theme", theme: d.theme, notes: "", title: "Blank slide", body: [] }];
   if (d.made === "photo") return d.img ? [{ ...d, title: d.caption || "Photo", body: d.caption ? [d.caption] : [] }] : [];
   if (d.made === "art") return d.img || d.svg ? [{ made: "art", img: d.img || null, svg: d.img ? "" : d.svg || "", caption: d.caption, ref: d.ref, ver: d.ver, theme: d.theme, notes: "", canva: d.link || "", hdUrl: d.hdUrl || "", media: d.media || "", title: d.caption || "Illustration", body: d.caption ? [d.caption] : [] }] : [];
   return [{ ...d, title: title(d.text), body: [String(d.text || "").replace(/\[\[|\]\]/g, "")] }];
@@ -8419,6 +8535,17 @@ function renderMkFields() {
       field("End at", en, "The last verse the slides come to. Later verses stay below it, dimmed, and Present passes over them.");
     } } }
   else if (k === "keyverse") { const sel = el("select", { id: "mk-f-vi" }); const book = bookOf(mk.src.ref); scUnits(mk.src.d).forEach((u, i) => sel.append(el("option", { value: String(i), text: `${unitRef(book, u, u)}: ${scPlainText(u.t).slice(0, 60)}…` }))); sel.value = String(d.vi); sel.onchange = () => { d.vi = +sel.value; renderMkPreview(); }; field("Verse", sel); }
+  else if (k === "bigref") { field("Small line above (optional)", tx("mk-f-kick", d.kicker, v => d.kicker = v, "Turn with me to")); field("Passage", tx("mk-f-ttl", d.ttl, v => d.ttl = v, "Psalm 119:105")); field("Line below (optional)", tx("mk-f-sub", d.sub, v => d.sub = v, "for example, the translation, or the page in the pew Bibles")); }
+  else if (k === "define") { field("Word", tx("mk-f-word", d.word, v => d.word = v, "grace")); field("Small line under it (optional)", tx("mk-f-say", d.say, v => d.say = v, "charis, Greek")); field("What it means", ta("mk-f-text", d.text, 3, v => d.text = v)); field("Reference (optional)", tx("mk-f-ref", d.ref, v => d.ref = v, "Ephesians 2:8")); }
+  else if (k === "contrast") { field("Label for the first line (optional)", tx("mk-f-ka", d.ka, v => d.ka = v, "Not")); field("What it is not", ta("mk-f-a", d.a, 2, v => d.a = v)); field("Label for the second line (optional)", tx("mk-f-kb", d.kb, v => d.kb = v, "But")); field("What it is", ta("mk-f-b", d.b, 2, v => d.b = v)); }
+  else if (k === "outline") {
+    field("Title (optional)", tx("mk-f-ttl", d.ttl, v => d.ttl = v));
+    field("Points", ta("mk-f-list", d.list, 6, v => { d.list = v; const n = mkLines(v).length, sel = $("#mk-f-on"); if (sel && sel.options.length !== n + 1) renderMkFields(); }), "One point per line, up to eight. A line that begins with its own number, such as II., keeps it.");
+    const on = el("select", { id: "mk-f-on" }); on.append(el("option", { value: "-1", text: "None, show them all alike" })); mkLines(d.list).slice(0, 8).forEach((t, i) => on.append(el("option", { value: String(i), text: t.length > 50 ? t.slice(0, 48) + "…" : t })));
+    on.value = String(d.on >= 0 && d.on < on.options.length - 1 ? d.on : -1); on.onchange = () => { d.on = +on.value; renderMkPreview(); }; field("The point you have reached", on, "It stands out and the others are dimmed. Make the slide again at each point to show where you are.");
+  }
+  else if (k === "refs") { field("Title (optional)", tx("mk-f-ttl", d.ttl, v => d.ttl = v, "See also")); field("Passages", ta("mk-f-list", d.list, 6, v => d.list = v), "One per line, as Reference | short note. Up to six. Check each one before you preach it."); }
+  else if (k === "blank") { const sel = el("select", { id: "mk-f-tone" }); [["theme", "The theme's background"], ["black", "A black screen"]].forEach(([v, t]) => sel.append(el("option", { value: v, text: t }))); sel.value = d.tone === "black" ? "black" : "theme"; sel.onchange = () => { d.tone = sel.value; renderMkPreview(); }; field("What the screen shows", sel); }
   else if (k === "photo") {
     const inp = el("input", { type: "file", id: "mk-f-img", accept: "image/*" });
     inp.onchange = async () => { const file = inp.files[0]; if (!file) return; try { d.img = await shrinkImage(file); renderMkPreview(); } catch { toast("Couldn't read that picture. Try a JPEG or PNG."); } };
@@ -8661,7 +8788,7 @@ function slideTarget(idx) {   // the first block of the paragraph that brings th
 function slideWords(s) {
   if (!s.made) return [s.title, ...(s.body || [])].filter(Boolean).join("\n");
   if (s.made === "points") return [s.title, ...(s.points || [])].filter(Boolean).join("\n");
-  if (s.made === "infographic") return [s.title, ...(s.body || [])].filter(Boolean).join("\n");
+  if (["infographic", "bigref", "define", "contrast", "outline", "refs", "blank"].includes(s.made)) return [s.made === "contrast" || s.made === "blank" ? "" : s.title, ...(s.body || [])].filter(Boolean).join("\n");
   if (s.made === "title") return [s.kicker, s.title].filter(Boolean).join("\n");
   if (s.made === "photo" || s.made === "art") return s.caption || "";
   return scPlainText(String(s.text || "").replace(/\[\[|\]\]/g, ""));
@@ -8688,6 +8815,12 @@ function draftFromSlide(s, src) {
     case "point": return ["point", { ...base, made: "point", num: s.num || "", text: s.text || "" }];
     case "title": return [s.section ? "section" : "title", { ...base, made: "title", section: !!s.section, kicker: s.kicker || "", ttl: s.title || "", ref: s.ref || "", pic: s.img ? "own" : s.noImg ? "none" : "theme", img: s.img || null }];
     case "infographic": return ["infographic", { ...base, made: "infographic", layout: s.layout || "steps", title: s.title || "", info: infoText(s.items, s.layout || "steps") }];
+    case "bigref": return ["bigref", { ...base, made: "bigref", kicker: s.kicker || "", ttl: s.title || "", sub: s.sub || "" }];
+    case "define": return ["define", { ...base, made: "define", word: s.word || "", say: s.say || "", text: s.text || "", ref: s.ref || "" }];
+    case "contrast": return ["contrast", { ...base, made: "contrast", ka: s.ka || "", kb: s.kb || "", a: s.a || "", b: s.b || "" }];
+    case "outline": return ["outline", { ...base, made: "outline", ttl: s.title || "", list: (s.items || []).join("\n"), on: s.on >= 0 ? s.on : -1 }];
+    case "refs": return ["refs", { ...base, made: "refs", ttl: s.title || "", list: (s.items || []).map(i => i.t ? `${i.r} | ${i.t}` : i.r).join("\n") }];
+    case "blank": return ["blank", { ...base, made: "blank", tone: s.tone === "black" ? "black" : "theme" }];
     case "photo": return ["photo", { ...base, made: "photo", img: s.img || null, caption: s.caption || "", ...rv }];
     case "art": return ["art", { ...base, made: "art", img: s.img || null, svg: s.svg || "", style: "painterly", prompt: "", caption: s.caption || "", link: s.canva || "", hdUrl: s.hdUrl || "", media: s.media || "", hd: !!s.hd, ...rv }];
   }
@@ -12552,41 +12685,165 @@ const FONT_GROUPS = {
   "Display, best for headings": { "DM Serif Display": "Georgia, serif", "Oswald": '"Arial Narrow", sans-serif', "Bebas Neue": '"Arial Narrow", Impact, sans-serif', "Cinzel": "Georgia, serif", "Abril Fatface": "Georgia, serif", "Anton": 'Impact, "Arial Narrow", sans-serif', "League Spartan": '"Segoe UI", sans-serif', "Archivo Black": '"Arial Black", sans-serif', "Alfa Slab One": "Rockwell, Georgia, serif" }
 };
 const FONTS = Object.fromEntries(Object.values(FONT_GROUPS).flatMap(g => Object.entries(g).map(([f, back]) => [f, `"${f}", ${back}`])));
-const TEXTURES = { plain: "Plain", gradient: "Soft gradient", vignette: "Glow", lines: "Fine lines", dots: "Paper dots" };
+const TEXTURES = { plain: "Plain", gradient: "Soft gradient", vignette: "Glow", top: "Light from above", corner: "Corner light", rise: "Rising light", split: "Two tone", lines: "Fine lines", dots: "Paper dots", grid: "Grid", linen: "Linen" };
+const TEX_ANG = { gradient: 160, split: 115, lines: 135 };   // the background styles that have a direction, and where each starts
+const TEX_PAT = { lines: 1, dots: 1, grid: 1, linen: 1 };     // the ones with a pattern whose strength can be set
+/* what else a theme can set, each with the values it may take; "" is the look a theme has when it says nothing, so themes saved before these existed look as they did */
+const TH_OPTS = {
+  frame: { "": "None", line: "Thin line", double: "Double line" },
+  label: { "": "Plain sans serif", body: "Same as body text", head: "Same as headings" },
+  hw: { "": "Bold", semi: "Semibold", regular: "Regular" },
+  hcase: { "": "As typed", upper: "ALL CAPITALS" },
+  hsp: { "": "Normal", tight: "Tight", wide: "Wide", wider: "Extra wide" },
+  lh: { "": "Normal", tight: "Tight", open: "Open" },
+  align: { "": "Each slide's own", left: "Left", center: "Centered" },
+  valign: { "": "Middle", top: "Upper", bottom: "Lower" },
+  pad: { "": "Normal", narrow: "Narrow", wide: "Wide" },
+  shadow: { "": "None", soft: "Soft", strong: "Strong" },
+  bullet: { "": "Dots", dash: "Dashes", square: "Squares", none: "None" },
+  rule: { "": "No", on: "Yes" },
+  quoteMark: { "": "Show", off: "Hide" }
+};
+const TH_NUMS = { ang: [0, 360], pat: [0.3, 3], bgDim: [0, 0.92], hs: [0.75, 1.3], ts: [0.75, 1.3], hdrH: [0.4, 1] };
+const TH_HW = { semi: 600, regular: 400 }, TH_HSP = { tight: -0.02, wide: 0.05, wider: 0.12 }, TH_LH = { tight: 1.2, open: 1.6 }, TH_PAD = { narrow: 5, wide: 12 };
+const TH_TEXT_KINDS = ["statement", "title", "question", "point", "blanks", "quote", "scripture", "keyverse", "bigref", "define", "contrast"];   // the kinds whose words a theme may line up left or centered, upper or lower
+const thNum = (v, k, d) => { const [a, b] = TH_NUMS[k]; v = parseFloat(v); return isFinite(v) ? Math.max(a, Math.min(b, v)) : d; };
 const fontStack = f => FONTS[f] || FONTS.Literata;
 const hexOf = c => { const r = stHex(c); return "#" + r.map(v => Math.max(0, Math.min(255, v)).toString(16).padStart(2, "0")).join(""); };
-const rgba = (c, a) => { const [r, g, b] = stHex(c); return `rgba(${r},${g},${b},${a})`; };
-function themeBg(th) {
-  const bg = th.bg || "#1c2433", bg2 = th.bg2 || stMix(th.fg || "#ffffff", bg, 0.14);
+const rgba = (c, a) => { const [r, g, b] = stHex(c); return `rgba(${r},${g},${b},${+(+a).toFixed(3)})`; };
+/* A background is a few layers over the background color, top one first: straight and round gradients, stripes, and dots.
+   The slide draws them as CSS and the saved pictures (and the PowerPoint) draw the same layers on a canvas, so the two agree. */
+function thLayers(th) {
+  const bg = th.bg || "#1c2433", fg = th.fg || "#ffffff", bg2 = th.bg2 || stMix(fg, bg, 0.14), k = thNum(th.pat, "pat", 1), ang = thNum(th.ang, "ang", TEX_ANG[th.tex] || 0);
+  const lin = (a, ...stops) => ({ k: "lin", ang: a, stops }), rad = (cx, cy, rx, ry, ...stops) => ({ k: "rad", cx, cy, rx, ry, stops });
+  const str = (a, alpha, w, gap) => ({ k: "str", ang: a, color: rgba(fg, Math.min(0.6, alpha * k)), w, gap });
   switch (th.tex) {
-    case "gradient": return `linear-gradient(160deg, ${bg2}, ${bg} 72%)`;
-    case "vignette": return `radial-gradient(ellipse at 50% 38%, ${bg2}, ${bg} 74%)`;
-    case "lines": return `repeating-linear-gradient(135deg, ${rgba(th.fg || "#fff", 0.045)} 0 0.15cqw, transparent 0.15cqw 1.4cqw), linear-gradient(160deg, ${bg2}, ${bg} 80%)`;
-    case "dots": return `radial-gradient(${rgba(th.fg || "#fff", 0.07)} 0.09cqw, transparent 0.12cqw) 0 0 / 1.1cqw 1.1cqw, ${bg}`;
-    default: return bg;
+    case "gradient": return [lin(ang, [0, bg2], [0.72, bg])];
+    case "vignette": return [rad(0.5, 0.38, 0.957, 0.727, [0, bg2], [0.74, bg])];
+    case "top": return [rad(0.5, -0.08, 0.78, 1.05, [0, bg2], [1, bg])];
+    case "corner": return [rad(0, 0, 0.85, 1.25, [0, bg2], [1, bg])];
+    case "rise": return [lin(0, [0, bg2], [0.62, bg])];
+    case "split": return [lin(ang, [0, bg2], [0.36, bg2], [0.36, bg])];
+    case "lines": return [str(ang, 0.045, 0.15, 1.4), lin(160, [0, bg2], [0.8, bg])];
+    case "dots": return [{ k: "dot", color: rgba(fg, Math.min(0.6, 0.07 * k)), r: 0.09, gap: 1.1 }];
+    case "grid": return [str(90, 0.06, 0.1, 4), str(180, 0.06, 0.1, 4), lin(160, [0, bg2], [0.8, bg])];
+    case "linen": return [str(90, 0.035, 0.08, 0.5), str(180, 0.035, 0.08, 0.5), lin(160, [0, bg2], [0.8, bg])];
+    default: return [];
   }
 }
-/* a theme Claude or a person typed, made safe and readable: hex colors, known fonts, enough contrast */
-function cleanTheme(t, base = {}) {
+function themeBg(th) {
+  const pc = v => +(v * 100).toFixed(2) + "%", st = a => a.map(([at, c]) => `${c} ${pc(at)}`).join(", ");
+  const css = thLayers(th).map(l => l.k === "lin" ? `linear-gradient(${l.ang}deg, ${st(l.stops)})` : l.k === "rad" ? `radial-gradient(ellipse ${pc(l.rx)} ${pc(l.ry)} at ${pc(l.cx)} ${pc(l.cy)}, ${st(l.stops)})`
+    : l.k === "str" ? `repeating-linear-gradient(${l.ang}deg, ${l.color} 0 ${l.w}cqw, transparent ${l.w}cqw ${l.gap}cqw)` : `radial-gradient(${l.color} ${l.r}cqw, transparent ${+(l.r * 1.33).toFixed(3)}cqw) 0 0 / ${l.gap}cqw ${l.gap}cqw`);
+  return [...css, th.bg || "#1c2433"].join(", ");
+}
+function thPaintBg(x, W, H, th) {
+  x.fillStyle = hexOf(th.bg || "#1c2433"); x.fillRect(0, 0, W, H);
+  const u = W / 100, grad = (g, stops) => { stops.forEach(([at, c]) => g.addColorStop(Math.max(0, Math.min(1, at)), c)); return g; };
+  for (const l of thLayers(th).reverse()) {
+    if (l.k === "lin" || l.k === "str") {   // CSS's gradient line: through the middle, as long as the box is deep along that direction
+      const a = l.ang * Math.PI / 180, dx = Math.sin(a), dy = -Math.cos(a), L = Math.abs(W * dx) + Math.abs(H * dy), x0 = W / 2 - dx * L / 2, y0 = H / 2 - dy * L / 2;
+      if (l.k === "lin") { x.fillStyle = grad(x.createLinearGradient(x0, y0, x0 + dx * L, y0 + dy * L), l.stops); x.fillRect(0, 0, W, H); }
+      else { x.save(); x.translate(x0, y0); x.rotate(Math.atan2(dy, dx)); x.fillStyle = l.color; for (let t = 0; t < L; t += l.gap * u) x.fillRect(t, -(W + H), l.w * u, 2 * (W + H)); x.restore(); }
+    } else if (l.k === "rad") { x.save(); x.translate(l.cx * W, l.cy * H); x.scale(l.rx * W, l.ry * H); x.fillStyle = grad(x.createRadialGradient(0, 0, 0, 0, 0, 1), l.stops); x.fillRect(-l.cx / l.rx, -l.cy / l.ry, 1 / l.rx, 1 / l.ry); x.restore(); }
+    else { x.fillStyle = l.color; for (let yy = l.gap * u / 2; yy < H; yy += l.gap * u) for (let xx = l.gap * u / 2; xx < W; xx += l.gap * u) { x.beginPath(); x.arc(xx, yy, l.r * 1.15 * u, 0, 7); x.fill(); } }
+  }
+}
+/* a theme Claude or a person typed, made safe and readable: hex colors, known fonts, known choices, enough contrast.
+   asIs keeps a person's own colors as they set them (a theme they saved), where Claude's are corrected. */
+function cleanTheme(t, base = {}, asIs) {
   const hx = v => /^#?[0-9a-f]{6}$/i.test(String(v || "").trim()) ? "#" + String(v).trim().replace("#", "").toLowerCase() : null;
   const th = { id: t.id || uid(), name: cleanStr(t.name, 40) || base.name || "Theme", mood: cleanStr(t.mood, 160), why: cleanStr(t.why, 200),
     bg: hx(t.bg) || base.bg || "#1c2433", bg2: hx(t.bg2) || base.bg2 || "", fg: hx(t.fg) || base.fg || "#f3f1ea", accent: hx(t.accent) || base.accent || "#e2b55e",
-    head: FONTS[t.head] ? t.head : base.head || "Literata", body: FONTS[t.body] ? t.body : base.body || "Literata", tex: TEXTURES[t.tex] ? t.tex : base.tex || "gradient",
+    head: FONTS[t.head] ? t.head : base.head || "Literata", body: FONTS[t.body] ? t.body : base.body || "Literata", tex: Object.hasOwn(TEXTURES, t.tex) ? t.tex : base.tex || "gradient",
     imagery: cleanStr(t.imagery, 500), img: t.img || null, link: t.link || "", hdUrl: t.hdUrl || "", media: /^M[\w-]{6,40}$/.test(t.media || "") ? t.media : "", hd: !!t.hd, dims: Array.isArray(t.dims) ? t.dims.slice(0, 2) : null };
+  for (const k in TH_OPTS) { const v = t[k] === true ? "on" : typeof t[k] === "string" ? t[k] : ""; if (v && Object.hasOwn(TH_OPTS[k], v)) th[k] = v; else if (base[k]) th[k] = base[k]; }
+  for (const k in TH_NUMS) { const v = thNum(t[k], k, null); if (v != null) th[k] = v; else if (base[k] != null) th[k] = base[k]; }
+  if (hx(t.headC)) th.headC = hx(t.headC); if (t.bgImg) th.bgImg = t.bgImg;
+  for (const k of ["pre", "my", "src"]) if (typeof t[k] === "string" && t[k]) th[k] = t[k].slice(0, 40);
   const bgR = stHex(th.bg), dark = lum(bgR) < 0.35;
-  if (contrast(stHex(th.fg), bgR) < 7) th.fg = dark ? "#f5f2ea" : "#1b1f27";
-  let a = th.accent, g = 0; while (contrast(stHex(a), bgR) < 3 && g++ < 14) a = stMix(a, dark ? "#ffffff" : "#000000", 0.8); th.accent = hexOf(a);
+  if (!asIs) {
+    if (contrast(stHex(th.fg), bgR) < 7) th.fg = dark ? "#f5f2ea" : "#1b1f27";
+    let a = th.accent, g = 0; while (contrast(stHex(a), bgR) < 3 && g++ < 14) a = stMix(a, dark ? "#ffffff" : "#000000", 0.8); th.accent = hexOf(a);
+    if (th.headC && contrast(stHex(th.headC), bgR) < 4.5) delete th.headC;
+  }
   if (!th.bg2) th.bg2 = stMix(th.fg, th.bg, dark ? 0.12 : 0.06);
   return th;
 }
+/* The preset library: looks to start from, by kind. Each row is kind, name, mood, background, second background, text, accent,
+   background style, heading typeface, body typeface, and then anything else the look sets. */
+const TH_CATS = { dark: "Dark and reverent", light: "Light and clean", color: "Color", bold: "Bold and modern", season: "Seasons and occasions", mine: "My themes" };
+const PRESETS = [
+  ["dark", "Lamplight", "Warm and reverent, dark with a gold accent.", "#171310", "#3a2a17", "#f6efe2", "#e2b55e", "vignette", "Cormorant Garamond", "Lora"],
+  ["dark", "Midnight", "Deep blue with light falling from above.", "#0e1626", "#213659", "#eef2f8", "#8fb8e8", "top", "Playfair Display", "Source Serif 4"],
+  ["dark", "Evergreen", "Quiet green with a soft gold.", "#0f1f1a", "#1f3d32", "#f1f4ee", "#c9b36a", "gradient", "Libre Baskerville", "Lora"],
+  ["dark", "Burgundy", "Rich and formal, with a fine border.", "#24090f", "#4a1420", "#f8eee9", "#e0b074", "vignette", "EB Garamond", "EB Garamond", { frame: "line" }],
+  ["dark", "Slate", "Plain and modern, easy on the eyes.", "#1d2229", "#333c47", "#f2f3f5", "#7fd0c3", "gradient", "Inter", "Inter"],
+  ["dark", "Charcoal and gold", "Classic capitals with a gold rule.", "#121212", "#2a2a2a", "#f5f5f0", "#d4af37", "plain", "Cinzel", "Spectral", { hcase: "upper", hsp: "wide", rule: "on", hw: "semi" }],
+  ["dark", "Deep water", "Teal depths with light rising from below.", "#06222b", "#0e4a5a", "#eaf6f7", "#f2c14e", "rise", "Merriweather", "Source Sans 3"],
+  ["dark", "Plum", "Soft purple with light from one corner.", "#1e1226", "#40275a", "#f4eefa", "#e6b3c8", "corner", "DM Serif Display", "Nunito"],
+  ["dark", "Ink", "Black and white, the strongest contrast for a bright room.", "#000000", "#1a1a1a", "#ffffff", "#ffd166", "plain", "Montserrat", "Open Sans"],
+  ["dark", "Walnut", "Warm brown with a woven texture.", "#201711", "#3d2c20", "#f5ecdf", "#d99a5b", "linen", "Bitter", "Bitter"],
+  ["light", "Morning page", "Light, clean, and easy to read in a bright room.", "#f5f1e8", "#ffffff", "#1d2230", "#8a5d0b", "dots", "DM Serif Display", "Source Serif 4"],
+  ["light", "Parchment", "An old page, framed.", "#efe6d2", "#f8f2e4", "#2b2118", "#8b3a1e", "vignette", "EB Garamond", "EB Garamond", { frame: "double" }],
+  ["light", "Clean white", "White, blue, and nothing else.", "#ffffff", "#eef1f5", "#16202c", "#1f5fa8", "plain", "Inter", "Inter"],
+  ["light", "Sky", "Pale blue, open and calm.", "#e8f1f8", "#ffffff", "#12283a", "#1a6aa0", "top", "Raleway", "Open Sans"],
+  ["light", "Linen", "Soft cloth and a quiet green.", "#f2efe9", "#ffffff", "#2a2a28", "#5c6b42", "linen", "Cormorant Garamond", "Lora"],
+  ["light", "Stone", "Gray stone with a brick red accent.", "#e6e4df", "#f4f3f0", "#22252a", "#a0452e", "gradient", "Libre Baskerville", "Source Sans 3"],
+  ["light", "Graph paper", "A teacher's page, good for a class.", "#f7f8fa", "#ffffff", "#1b2430", "#c2410c", "grid", "Work Sans", "Work Sans", { align: "left" }],
+  ["light", "Rose morning", "Warm blush with a deep rose accent.", "#f8ece8", "#fff8f5", "#3a1f24", "#a23b55", "rise", "Playfair Display", "Lato"],
+  ["color", "Navy and gold", "The classic pairing.", "#10244a", "#1d3a72", "#f6f3ea", "#e8c15a", "gradient", "Playfair Display", "Lato"],
+  ["color", "Forest", "Deep green with a glow at the center.", "#1b3a2a", "#2c5a41", "#f3f6ef", "#f0d58a", "vignette", "Merriweather", "Open Sans"],
+  ["color", "Royal", "Purple and gold in capitals.", "#2b1a5a", "#47308a", "#f5f1ff", "#f3c969", "top", "Cinzel", "Raleway", { hcase: "upper", hsp: "wide" }],
+  ["color", "Terracotta", "Baked clay and warm cream.", "#6e2917", "#96401f", "#fff4e8", "#ffd9a0", "gradient", "Abril Fatface", "Lato", { hw: "regular" }],
+  ["color", "Teal", "Two tones of teal with a warm accent.", "#0b4a52", "#136a72", "#effafa", "#ffd27a", "split", "Poppins", "Poppins"],
+  ["color", "Crimson", "Deep red, for the blood and the cross.", "#5c0f1a", "#851a28", "#fff3ee", "#f5c97b", "vignette", "Crimson Pro", "Crimson Pro"],
+  ["color", "Dusk", "Evening sky, blue into violet.", "#2a2f5b", "#6b3f6e", "#fbf3f0", "#ffc98f", "gradient", "Spectral", "Nunito", { ang: 200 }],
+  ["color", "Olive", "Olive green with fine lines.", "#33381f", "#515a2f", "#f6f5e8", "#e7c66b", "lines", "Bitter", "Source Sans 3"],
+  ["bold", "Headline", "Tall capitals, set left, with a red rule.", "#0d0d0d", "#262626", "#ffffff", "#ff5a3c", "plain", "Anton", "Inter", { hcase: "upper", align: "left", rule: "on", hw: "regular", hsp: "wide" }],
+  ["bold", "Signal", "Black and yellow, hard to miss.", "#101820", "#1c2c3a", "#ffffff", "#fee715", "split", "Bebas Neue", "Roboto", { hcase: "upper", hsp: "wide", hw: "regular", hs: 1.15 }],
+  ["bold", "Poster", "Heavy black type on a light page.", "#f4f1ea", "#ffffff", "#111111", "#c81e1e", "plain", "Archivo Black", "Work Sans", { align: "left", hw: "regular", bullet: "square" }],
+  ["bold", "Blueprint", "Blue with a drafting grid.", "#0b2a4a", "#12406e", "#eaf3ff", "#7fd1ff", "grid", "League Spartan", "Inter"],
+  ["bold", "Slab", "Sturdy slab letters with an amber accent.", "#1f2a30", "#34454e", "#f7f4ec", "#f2a541", "lines", "Alfa Slab One", "PT Sans", { hw: "regular" }],
+  ["bold", "Marquee", "Condensed capitals in a warm spotlight.", "#18122b", "#392467", "#fff8f0", "#ffb84c", "corner", "Oswald", "Open Sans", { hcase: "upper", hw: "semi" }],
+  ["season", "The Lord's Supper", "Wine and cream, quiet and framed.", "#1a0a0e", "#3d1420", "#f7ede4", "#c9a66b", "vignette", "Cormorant Garamond", "EB Garamond", { frame: "line" }],
+  ["season", "Resurrection morning", "Light rising on a bright page.", "#fbf4e2", "#ffffff", "#2a2215", "#9a6a0c", "rise", "Playfair Display", "Lora"],
+  ["season", "Gospel meeting", "Strong and plain, for a week of preaching.", "#0f1d3a", "#1d3566", "#ffffff", "#ff7a6b", "split", "Oswald", "Source Sans 3", { hcase: "upper", hw: "semi" }],
+  ["season", "Harvest", "Autumn browns and orange.", "#2a160b", "#5a2d12", "#fbefdc", "#f0a23b", "gradient", "Bitter", "Lora"],
+  ["season", "Winter", "Cold, clear light.", "#e9eef2", "#ffffff", "#1c2a36", "#33607e", "top", "Spectral", "Source Sans 3"],
+  ["season", "Spring", "Fresh green on a light page.", "#eef5e6", "#ffffff", "#1f2d1a", "#456b22", "vignette", "Lora", "Nunito"],
+  ["season", "Comfort", "Gentle gray-blue, for a memorial or a hard week.", "#dfe5ea", "#f3f6f8", "#27323c", "#4f6578", "gradient", "EB Garamond", "EB Garamond"],
+  ["season", "Wedding", "Ivory and sage, framed.", "#f6f1ea", "#ffffff", "#3a3530", "#75683f", "vignette", "Cormorant Garamond", "Cormorant Garamond", { frame: "double", hw: "semi" }],
+  ["season", "Vacation Bible School", "Bright and friendly, for the children.", "#0b5a8f", "#1280c4", "#ffffff", "#ffdd4a", "dots", "Nunito", "Nunito", { pat: 1.6 }]
+];
+const PRESET_THEMES = PRESETS.map(([cat, name, mood, bg, bg2, fg, accent, tex, head, body, more]) => ({ ...cleanTheme({ id: "p-" + name, name, mood, bg, bg2, fg, accent, tex, head, body, ...(more || {}), pre: name }), cat }));
+const presetNamed = n => { const t = PRESET_THEMES.find(x => x.name === n), c = { ...t, id: uid() }; delete c.cat; return c; };
+/* themes a person saved to use again in other sermons: kept with their settings, so they follow them from sermon to sermon */
+const myThemes = () => (Array.isArray(settings.myThemes) ? settings.myThemes : []).filter(t => t && t.my).slice(0, 24).map(t => cleanTheme(t, {}, true));
 /* themes made without Claude: from the deck, from the church's branding, and two classics */
 function localThemes() {
   const out = [], br = brandInfo();
   if (S.slides.some(x => !x.made && x.model)) { const d = deckTheme(true); out.push(cleanTheme({ name: "From your slides", mood: "The colors of the deck you loaded.", bg: hexOf(d.bg), fg: hexOf(d.fg), accent: hexOf(d.accent), tex: "gradient", head: "Literata", body: "Literata" })); }
   if (br.color) out.push(cleanTheme({ name: "Church colors", mood: "Your accent color on a deep, quiet background.", bg: stMix(br.color, "#0e1219", 0.18), fg: "#f5f2ea", accent: stMix(br.color, "#ffffff", 0.75), tex: "vignette", head: "Playfair Display", body: "Source Serif 4" }));
-  out.push(cleanTheme({ name: "Lamplight", mood: "Warm and reverent, dark with a gold accent.", bg: "#171310", bg2: "#3a2a17", fg: "#f6efe2", accent: "#e2b55e", tex: "vignette", head: "Cormorant Garamond", body: "Lora" }));
-  out.push(cleanTheme({ name: "Morning page", mood: "Light, clean, and easy to read in a bright room.", bg: "#f5f1e8", bg2: "#ffffff", fg: "#1d2230", accent: "#8a5d0b", tex: "dots", head: "DM Serif Display", body: "Source Serif 4" }));
+  out.push(presetNamed("Lamplight"), presetNamed("Morning page"));
   return out;
+}
+/* a theme set on one slide: its colors, typefaces, and choices, as variables and classes the stylesheet reads */
+function thApply(box, th, s) {
+  const st = box.style, set = (k, v) => { if (v) st.setProperty(k, String(v)); };
+  st.background = themeBg(th); st.color = th.fg; st.setProperty("--mk-bg", th.bg);
+  if (th.head) st.setProperty("--mk-head", fontStack(th.head)); if (th.body) st.setProperty("--mk-body", fontStack(th.body));
+  set("--mk-label", th.label === "head" ? fontStack(th.head) : th.label === "body" ? fontStack(th.body) : "");
+  set("--mk-hc", th.headC); set("--mk-hw", TH_HW[th.hw]); set("--mk-hsp", TH_HSP[th.hsp] ? TH_HSP[th.hsp] + "em" : "");
+  const hs = thNum(th.hs, "hs", 1), ts = thNum(th.ts, "ts", 1); if (hs !== 1) set("--mk-hs", hs); if (ts !== 1) set("--mk-ts", ts);
+  set("--mk-hdrh", th.hdrH ? +(thNum(th.hdrH, "hdrH", 0.58) * 100).toFixed(1) + "%" : "");
+  const ctx = s.made === "scripture" && s.look === "context" && s.ctx && s.ctx.f && s.ctx.f.length;   // a passage in context keeps its own layout
+  if (ctx) return { hs: 1, ts: 1 };
+  set("--mk-lh", TH_LH[th.lh]); set("--mk-px", TH_PAD[th.pad] ? TH_PAD[th.pad] + "cqw" : "");
+  const cl = []; if (th.hcase === "upper") cl.push("th-caps"); if (th.shadow) cl.push("th-sh-" + th.shadow); if (th.bullet) cl.push("th-bu-" + th.bullet); if (th.quoteMark === "off") cl.push("th-noq");
+  if (TH_TEXT_KINDS.includes(s.made)) { if (th.align) cl.push("th-al-" + th.align); if (th.valign) cl.push("th-v-" + th.valign); }
+  if (cl.length) box.classList.add(...cl);
+  return { hs, ts };
 }
 const thM = () => { const m = matM(); m.themes = Array.isArray(m.themes) ? m.themes : []; return m; };
 const curTheme = () => { const m = thM(); return m.themes.find(t => t.id === m.themeSel) || m.themes[0] || null; };
@@ -12612,28 +12869,115 @@ function themeSamples(th) {
 }
 /* the samples after the section header carry its name, as the slides under one do */
 function sampleSec(list, i) { const pos = secTagPos(), h = list.slice(0, i).reverse().find(x => x.made === "title"); const text = h && h.section && list[i].made !== "title" && pos !== "off" ? secTagText(h.title) : ""; return text ? { text, pos } : null; }
-function renderThemePanel() {
+/* a small picture of a theme: its background, its name in its heading typeface, and its accent beside its body typeface */
+function thThumb(t) {
+  const d = el("span", { class: "th-thumb" }); d.style.background = themeBg(t); d.style.color = t.fg;
+  if (t.bgImg) { const u = blobURL(t.bgImg), sh = rgba(t.bg, thNum(t.bgDim, "bgDim", 0.55)); if (u) d.style.background = `linear-gradient(${sh}, ${sh}), url("${u}") center / cover`; }
+  const b = el("b", { text: t.name }); b.style.fontFamily = fontStack(t.head); b.style.fontWeight = String(TH_HW[t.hw] || 700); if (t.headC) b.style.color = t.headC; if (t.hcase === "upper") b.style.textTransform = "uppercase";
+  const i = el("i"); i.style.background = t.accent; const sp = el("span", {}, i, t.body); sp.style.fontFamily = fontStack(t.body);
+  d.append(b, sp); return d;
+}
+const thTrim = list => { const m = thM(), keep = t => t.id === m.themeSel || (m.slideTheme && m.slideTheme.id === t.id); while (list.length > 12) { let i = list.length - 1; while (i > 0 && keep(list[i])) i--; list.splice(i, 1); } return list; };
+/* a look from the library joins this sermon's themes as a copy, to be changed freely; choosing it again finds the copy */
+function thAdd(t) {
+  const m = thM(), key = t.my ? "my" : "pre", had = m.themes.find(x => x[key] && x[key] === t[key]);
+  if (had) m.themeSel = had.id; else { const c = { ...t, id: uid() }; delete c.cat; m.themeSel = c.id; m.themes = thTrim([c, ...m.themes]); }
+  save(); renderThemePanel();
+}
+let thCat = "dark", thOpen = { colors: true };
+function renderThLib() {
+  const cats = $("#th-cats"), list = $("#th-lib-list"), my = myThemes(); cats.replaceChildren(); list.replaceChildren();
+  if (thCat === "mine" && !my.length) thCat = "dark";
+  $("#th-lib-sum").textContent = `Preset library: ${PRESET_THEMES.length} looks to start from${my.length ? `, and ${my.length} of your own` : ""}`;
+  Object.entries(TH_CATS).forEach(([k, name]) => { if (k === "mine" && !my.length) return; cats.append(el("button", { type: "button", "aria-pressed": String(k === thCat), text: name, onclick: () => { thCat = k; renderThLib(); } })); });
+  (thCat === "mine" ? my : PRESET_THEMES.filter(t => t.cat === thCat)).forEach(t => {
+    const card = el("button", { type: "button", class: "th-card", title: t.mood || t.name, "aria-label": `Add the theme ${t.name}`, onclick: () => thAdd(t) }, thThumb(t));
+    if (thCat !== "mine") { list.append(card); return; }
+    const w = el("span", {}, card, el("button", { type: "button", class: "th-x", text: "×", title: "Remove from my themes", "aria-label": `Remove ${t.name} from my themes`, onclick: () => { settings.myThemes = (settings.myThemes || []).filter(x => x.my !== t.my); saveSettings(); renderThemePanel(); toast(`${t.name} removed from your themes`); } }));
+    w.style.cssText = "position:relative;display:grid"; list.append(w);
+  });
+  $("#th-lib-hint").textContent = thCat === "mine" ? "Themes you saved. Choose one to add it to this sermon." : "Choose a look to add it to this sermon's themes, then change anything about it below.";
+}
+function renderThList() {
   const m = thM(), list = $("#th-list"); list.replaceChildren();
-  if (!m.themes.length) m.themes = localThemes();
-  if (!m.themes.some(t => t.id === m.themeSel)) m.themeSel = m.themes[0] && m.themes[0].id;
   m.themes.forEach(t => {
     const on = t.id === m.themeSel, used = m.slideTheme && m.slideTheme.id === t.id;
-    const sw = el("span", { class: "th-sw" }, ...[t.bg, t.bg2, t.fg, t.accent].map(c => { const i = el("i"); i.style.background = c; return i; }));
     list.append(el("button", { type: "button", class: "th-card", role: "radio", "aria-checked": String(on), onclick: () => { m.themeSel = t.id; save(); renderThemePanel(); } },
-      sw, el("span", { class: "th-ct" }, el("b", { text: t.name }), used ? el("span", { class: "chip accent", text: "In use" }) : null), t.mood ? el("span", { class: "hint", text: t.mood }) : null,
+      thThumb(t), el("span", { class: "th-ct" }, el("b", { text: t.name }), used ? el("span", { class: "chip accent", text: "In use" }) : null), t.mood ? el("span", { class: "hint", text: t.mood }) : null,
       el("span", { class: "th-fonts", text: `${t.head} · ${t.body}` })));
   });
-  const th = curTheme(); const ed2 = $("#th-edit"), prev = $("#th-prev"); ed2.replaceChildren(); prev.replaceChildren();
-  if (!th) return;
-  // the look
-  const color = (label, key) => { const i = el("input", { type: "color", id: "th-" + key, class: "brand-color", "aria-label": label }); i.value = hexOf(th[key]); i.oninput = () => { th[key] = i.value; thChanged(true); }; return el("label", { class: "th-col", for: "th-" + key }, i, el("span", { text: label })); };
-  const sel = (label, key, opts) => { const s = el("select", { id: "th-" + key, class: "sm" }, ...Object.entries(opts).map(([v, t]) => el("option", { value: v, text: typeof t === "string" ? t : v }))); s.value = th[key]; s.onchange = () => { th[key] = s.value; thChanged(true); }; return el("div", { class: "field" }, el("label", { for: "th-" + key, text: label }), s); };
-  const fontSel = (label, key) => { const s = el("select", { id: "th-" + key, class: "sm" }, ...Object.entries(FONT_GROUPS).map(([g, fs]) => el("optgroup", { label: g }, ...Object.keys(fs).map(f => { const o = el("option", { value: f, text: f }); o.style.fontFamily = FONTS[f]; return o; })))); s.value = th[key]; s.style.fontFamily = fontStack(th[key]); s.onchange = () => { th[key] = s.value; thChanged(true); }; return el("div", { class: "field" }, el("label", { for: "th-" + key, text: label }), s); };
+}
+/* how well the words stand out from the background, as a person changes the colors */
+function thContrast() {
+  const th = curTheme(), c = $("#th-con"); if (!th || !c) return;
+  const r = contrast(stHex(th.fg), stHex(th.bg)), low = r < 4.5 && !th.bgImg;
+  c.textContent = `Text on background: ${r.toFixed(1)} to 1.${low ? " That is hard to read from the back of the room." : r >= 7 ? " Easy to read." : ""}`; c.classList.toggle("warn", low);
+}
+function renderThPrev() {
+  const m = thM(), th = curTheme(), prev = $("#th-prev"); prev.replaceChildren(); if (!th) return;
+  themeSamples(th).forEach((sl, i, all) => { const f = el("div", { class: "slide" }); f.style.aspectRatio = String(S.aspect || 16 / 9); renderMade(f, sl, sampleSec(all, i)); prev.append(el("figure", { class: "th-fig" }, f, el("figcaption", { class: "hint", text: sl.label }))); });
+  const made = S.slides.filter(x => x.made).length, inUse = m.slideTheme && m.slideTheme.id === th.id;
+  $("#th-use").textContent = inUse ? "In use for new slides" : "Use for new slides"; $("#th-use").disabled = false;
+  $("#th-restyle").textContent = made ? `Restyle the ${made} slide${made === 1 ? "" : "s"} made here` : "Restyle slides made here"; $("#th-restyle").disabled = !made;
+  const sc = [...ed.querySelectorAll(".pb-scripture")].map(readSc).find(d => d.texts[d.ver]);
+  $("#th-add-sc").textContent = sc ? `Add Scripture slides for ${sc.ref}` : "Add Scripture slides"; $("#th-add-sc").disabled = !sc;
+  $("#th-save").hidden = !downloads; $("#th-ai").hidden = !sample; $("#th-want").hidden = !sample;
+  thContrast();
+}
+function renderThemePanel() {
+  const m = thM();
+  if (!m.themes.length) m.themes = localThemes();
+  if (!m.themes.some(t => t.id === m.themeSel)) m.themeSel = m.themes[0] && m.themes[0].id;
+  renderThLib(); renderThList();
+  const th = curTheme(); const ed2 = $("#th-edit"); ed2.replaceChildren();
+  if (!th) { $("#th-prev").replaceChildren(); return; }
+  // each control changes the theme and redraws the samples; only a choice that changes which controls show redraws the controls
+  const setv = (key, v, full) => { if (v === "" || v == null) delete th[key]; else th[key] = v; thChanged(full ? true : "prev"); };
+  const color = (label, key, from) => {
+    const i = el("input", { type: "color", id: "th-" + key, class: "brand-color", "aria-label": label }), clear = from ? el("button", { type: "button", text: "Match text", hidden: th[key] ? null : "" }) : null; i.value = hexOf(th[key] || th[from]);
+    i.oninput = () => { th[key] = i.value; if (clear) clear.hidden = false; thChanged("prev"); };
+    if (clear) clear.onclick = e => { e.preventDefault(); delete th[key]; i.value = hexOf(th[from]); clear.hidden = true; thChanged("prev"); };
+    return el("label", { class: "th-col", for: "th-" + key }, i, el("span", {}, label, clear ? " " : null, clear));
+  };
+  const sel = (label, key, opts, full) => { const s = el("select", { id: "th-" + key, class: "sm" }, ...Object.entries(opts).map(([v, t]) => el("option", { value: v, text: t }))); s.value = th[key] || ""; s.onchange = () => setv(key, s.value, full); return el("div", { class: "field" }, el("label", { for: "th-" + key, text: label }), s); };
+  const opt = (label, key) => sel(label, key, TH_OPTS[key]);
+  const fontSel = (label, key) => { const s = el("select", { id: "th-" + key, class: "sm" }, ...Object.entries(FONT_GROUPS).map(([g, fs]) => el("optgroup", { label: g }, ...Object.keys(fs).map(f => { const o = el("option", { value: f, text: f }); o.style.fontFamily = FONTS[f]; return o; })))); s.value = th[key]; s.style.fontFamily = fontStack(th[key]); s.onchange = () => { th[key] = s.value; s.style.fontFamily = fontStack(s.value); thChanged("prev"); }; return el("div", { class: "field" }, el("label", { for: "th-" + key, text: label }), s); };
+  const pct = v => Math.round(v * 100) + "%";
+  const rng = (label, key, def, step, fmt = pct) => { const [a, b] = TH_NUMS[key], i = el("input", { type: "range", id: "th-" + key, min: String(a), max: String(b), step: String(step) }), o = el("output", { for: "th-" + key }); i.value = String(thNum(th[key], key, def)); o.textContent = fmt(+i.value);
+    i.oninput = () => { th[key] = +i.value; o.textContent = fmt(+i.value); thChanged("prev"); }; return el("label", { class: "th-rng", for: "th-" + key }, el("span", { text: label }), o, i); };
+  const sec = (key, title, ...kids) => { const d = el("details", { class: "th-sec", id: "th-sec-" + key }, el("summary", { text: title }), el("div", { class: "th-sec-in" }, ...kids.filter(Boolean))); d.open = !!thOpen[key]; d.ontoggle = () => { thOpen[key] = d.open; }; return d; };
   const name = el("input", { type: "text", id: "th-name", maxlength: "40" }); name.value = th.name; name.oninput = () => { th.name = name.value; thChanged(false); };
+  const mine = th.my && (settings.myThemes || []).some(t => t.my === th.my);
   ed2.append(el("div", { class: "field" }, el("label", { for: "th-name", text: "Theme name" }), name),
-    el("div", { class: "th-cols" }, color("Background", "bg"), color("Second background", "bg2"), color("Text", "fg"), color("Accent", "accent")),
-    el("div", { class: "row2" }, fontSel("Headings", "head"), fontSel("Body text", "body")),
-    sel("Texture", "tex", TEXTURES));
+    el("div", { class: "th-tools" },
+      el("button", { type: "button", class: "btn", id: "th-mine", text: mine ? "Update in my themes" : "Save to my themes", title: "Keep this theme to use in other sermons", onclick: thSaveMine }),
+      el("button", { type: "button", class: "btn ghost", id: "th-dup", text: "Duplicate", onclick: () => { const c = { ...th, id: uid(), name: cleanStr(th.name + " copy", 40) }; delete c.pre; delete c.my; m.themes = thTrim([c, ...m.themes]); m.themeSel = c.id; save(); renderThemePanel(); } }),
+      m.themes.length > 1 ? el("button", { type: "button", class: "btn ghost", id: "th-del", text: "Remove", onclick: () => { m.themes = m.themes.filter(t => t.id !== th.id); m.themeSel = m.themes[0].id; save(); renderThemePanel(); } }) : null),
+    sec("colors", "Colors",
+      el("div", { class: "th-cols" }, color("Background", "bg"), color("Second background", "bg2"), color("Text", "fg"), color("Headings", "headC", "fg"), color("Accent", "accent")),
+      el("div", { class: "th-con", id: "th-con", "aria-live": "polite" })),
+    sec("bg", "Background",
+      sel("Style", "tex", TEXTURES, true),
+      TEX_ANG[th.tex] != null ? rng("Direction", "ang", TEX_ANG[th.tex], 5, v => Math.round(v) + "°") : null,
+      TEX_PAT[th.tex] ? rng("Pattern strength", "pat", 1, 0.1) : null,
+      opt("Border", "frame"),
+      el("div", { class: "mat-act" },
+        el("button", { type: "button", class: "btn", id: "th-bgpic", text: th.bgImg ? "Change the background picture" : "Use a background picture", onclick: thBgPic }),
+        th.bgImg ? el("button", { type: "button", class: "btn ghost", id: "th-bgpic-x", text: "Remove it", onclick: () => setv("bgImg", null, true) }) : null),
+      th.bgImg ? rng("Shade over the picture", "bgDim", 0.55, 0.01) : null,
+      el("div", { class: "hint", text: th.bgImg ? "The picture lies behind every slide, shaded with the background color so the words stay readable." : "A picture of your own behind every slide, shaded with the background color so the words stay readable." })),
+    sec("type", "Lettering",
+      el("div", { class: "row2" }, fontSel("Headings", "head"), fontSel("Body text", "body")),
+      el("div", { class: "row2" }, opt("Heading weight", "hw"), opt("Heading letters", "hcase")),
+      el("div", { class: "row2" }, opt("Heading letter spacing", "hsp"), opt("Line spacing", "lh")),
+      opt("Labels, references, and points", "label"),
+      rng("Heading size", "hs", 1, 0.01), rng("Text size", "ts", 1, 0.01)),
+    sec("layout", "Layout",
+      el("div", { class: "row2" }, opt("Line up the words", "align"), opt("Place on the slide", "valign")),
+      el("div", { class: "row2" }, opt("Side margins", "pad"), opt("Shadow behind the words", "shadow"))),
+    sec("finish", "Finishing touches",
+      el("div", { class: "row2" }, opt("Bullets", "bullet"), opt("Accent rule under titles", "rule")),
+      opt("Quotation mark on quote slides", "quoteMark")));
   // the header picture
   const pic = el("div", { class: "th-pic" });
   const ta = el("textarea", { id: "th-img-p", rows: "2", placeholder: "What the header picture shows, for example: a single oil lamp on a stone path at dusk" }); ta.value = th.imagery || ""; ta.oninput = () => { th.imagery = ta.value; save(); };
@@ -12642,6 +12986,7 @@ function renderThemePanel() {
       el("button", { type: "button", class: "btn", id: "th-paint", text: (th.img ? "Paint another with " : "Paint with ") + imgWho(), hidden: imgService() === "none" ? "" : null, disabled: imgReady() && !thBusy ? null : "", onclick: thPaint }),
       el("button", { type: "button", class: "btn", text: "Use my own picture", onclick: thOwnPic }),
       th.img ? el("button", { type: "button", class: "btn ghost", text: "Remove picture", onclick: () => { th.img = null; th.link = ""; th.hdUrl = ""; th.media = ""; th.hd = false; thChanged(true); } }) : null));
+  if (th.img) pic.append(rng("How far down the picture reaches", "hdrH", 0.58, 0.01));
   if (th.img) { const box = el("div", { id: "th-hd-box" }); fillThHd(box, th); pic.append(box); }
   if (imgService() === "canva" && !mcpNs) pic.append(el("div", { class: "hint", text: HOSTED ? "Canva isn't offered on sermon.freely.church. Choose Claude drawing in Settings, or use your own picture." : "Connect Canva in your Claude settings to paint a header picture here, or use your own picture." }));
   if (srvImg(imgService()) && !imgReady()) pic.append(el("div", { class: "hint" }, HOSTED ? `Add your ${imgWho()} key in ` : `${imgWho()} paints pictures on sermon.freely.church, not on this page. Choose another service in Settings, or use your own picture.`, HOSTED ? el("a", { href: "/account#pictures", text: "Account" }) : null, HOSTED ? " to paint a header picture here, or use your own picture." : null));
@@ -12652,14 +12997,20 @@ function renderThemePanel() {
   tag.onchange = () => { m.secTag = settings.secTag = tag.value; saveSettings(); deckEdited(); save(); renderThemePanel(); };
   ed2.append(el("div", { class: "th-pic" }, el("div", { class: "field" }, el("label", { for: "th-sectag", text: "Section name on slides" }), tag),
     el("div", { class: "hint", text: "Slides that follow a section header carry its title along this edge, until the next section header. It shows on screen, in the live view, and in the saved PowerPoint." })));
-  // previews on this sermon's own words
-  themeSamples(th).forEach((sl, i, all) => { const f = el("div", { class: "slide" }); f.style.aspectRatio = String(S.aspect || 16 / 9); renderMade(f, sl, sampleSec(all, i)); prev.append(el("figure", { class: "th-fig" }, f, el("figcaption", { class: "hint", text: sl.label }))); });
-  const made = S.slides.filter(x => x.made).length, inUse = m.slideTheme && m.slideTheme.id === th.id;
-  $("#th-use").textContent = inUse ? "In use for new slides" : "Use for new slides"; $("#th-use").disabled = false;
-  $("#th-restyle").textContent = made ? `Restyle the ${made} slide${made === 1 ? "" : "s"} made here` : "Restyle slides made here"; $("#th-restyle").disabled = !made;
-  const sc = [...ed.querySelectorAll(".pb-scripture")].map(readSc).find(d => d.texts[d.ver]);
-  $("#th-add-sc").textContent = sc ? `Add Scripture slides for ${sc.ref}` : "Add Scripture slides"; $("#th-add-sc").disabled = !sc;
-  $("#th-save").hidden = !downloads; $("#th-ai").hidden = !sample;
+  renderThPrev();
+}
+/* a theme kept for other sermons. Its pictures go along when they are stored with the account; one held only in this browser stays here. */
+function thSaveMine() {
+  const th = curTheme(); if (!th) return;
+  const pic = r => r && r.asset ? r : null, lost = (th.img && !pic(th.img)) || (th.bgImg && !pic(th.bgImg));
+  const c = { ...th, my: th.my || uid(), img: pic(th.img), bgImg: pic(th.bgImg), link: "", hdUrl: "", media: "" }; delete c.src; delete c.pre; if (!c.bgImg) delete c.bgImg;
+  th.my = c.my; settings.myThemes = [c, ...(settings.myThemes || []).filter(t => t.my !== c.my)].slice(0, 24); saveSettings(); save(); thCat = "mine"; $("#th-lib").open = true; renderThemePanel();
+  toast(lost ? `${th.name} saved to your themes, without its picture` : `${th.name} saved to your themes, for any sermon`);
+}
+function thBgPic() {
+  const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*";
+  inp.onchange = async () => { const th = curTheme(), f = inp.files[0]; if (!th || !f) return; try { await createImageBitmap(f); th.bgImg = await thStoreImg(f, 2560); if (th.bgDim == null) th.bgDim = 0.55; thOpen.bg = true; thChanged(true); toast("Background picture in place"); } catch { toast("Couldn't read that picture. Try a JPG or PNG."); } };
+  inp.click();
 }
 let thT = 0, thBusy = false, thHd = {};
 /* Canva sends this page only a preview; the full-size picture comes from a Canva export, saved and chosen here */
@@ -12687,24 +13038,25 @@ function thFullSize(th) {
   canvaFullSize(media).then(url => { if (th.media === media) { th.hdUrl = url; thChanged(false); } }).catch(e => { if (thHd.media === media) thHd.err = hdErrText(e); })
     .finally(() => { if (thHd.media === media) thHd.busy = false; redraw(); });
 }
-function thChanged(redraw) { const m = thM(), th = curTheme(); if (m.slideTheme && th && m.slideTheme.id === th.id) m.slideTheme = { ...th }; clearTimeout(thT); thT = setTimeout(() => { thT = 0; save(); if (redraw) renderThemePanel(); }, redraw ? 60 : 400); }
+function thChanged(redraw) { const m = thM(), th = curTheme(); if (m.slideTheme && th && m.slideTheme.id === th.id) m.slideTheme = { ...th }; clearTimeout(thT); thT = setTimeout(() => { thT = 0; save(); if (redraw === "prev") { renderThList(); renderThPrev(); } else if (redraw) renderThemePanel(); }, redraw ? 60 : 400); }
 async function thAsk() {
   if (!sample) return;
   const m = S.meta, ai = S.ai && !S.ai.error ? S.ai : null, heads = (() => { try { return outlineModel().items.map(i => `${i.num || ""} ${i.text}`.trim()); } catch { return []; } })();
-  const v = await matAsk(`You are designing the look of the slides for one sermon in a church of Christ: reverent, simple, readable from the back of the room, never flashy or trendy. Propose three distinct slide themes that fit this sermon's text, imagery, and mood.
+  const want = cleanStr($("#th-want").value, 160);
+  const v = await matAsk(`You are designing the look of the slides for one sermon in a church of Christ: reverent, simple, readable from the back of the room, never flashy or trendy. Propose three distinct slide themes that fit this sermon's text, imagery, and mood.${want ? `\nThe preacher has this look in mind, so honor it in all three: """${want}"""` : ""}
 
 Sermon: ${m.title || "(untitled)"}${m.text ? ", text " + m.text : ""}${m.series ? ", series " + m.series : ""}.
 ${ai ? `Big idea: ${ai.bigIdea || ""}. Themes: ${(ai.themes || []).join(", ")}. Tone: ${(ai.tone || []).join(", ")}.` : ""}
 ${heads.length ? "Outline: " + heads.join(" / ") : ""}
 Opening of the manuscript: """${S.transcript.slice(0, 2500)}"""
 
-Rules: background and text must contrast strongly (at least 7 to 1); the accent must stand out from the background; at most one light theme. Fonts must come from this list exactly: ${Object.keys(FONTS).join(", ")}. Texture is one of: ${Object.keys(TEXTURES).join(", ")}. The imagery is a description for an image generator of one header picture drawn from the passage's own imagery: concrete, reverent, no words or letters, no faces in close-up, nothing that depicts God the Father.
+Rules: background and text must contrast strongly (at least 7 to 1); the accent must stand out from the background; at most one light theme. Fonts must come from this list exactly: ${Object.keys(FONTS).join(", ")}. Texture is the background style, one of: ${Object.entries(TEXTURES).map(([k, n]) => `${k} (${n.toLowerCase()})`).join(", ")}. Each theme may also set, only where it suits the look: "frame" (line or double, a fine border), "hcase" (upper, headings in capitals), "align" (left or center), "rule" (true, a short accent rule under titles). The imagery is a description for an image generator of one header picture drawn from the passage's own imagery: concrete, reverent, no words or letters, no faces in close-up, nothing that depicts God the Father.
 
-Return ONLY JSON: {"themes":[{"name":"2 or 3 words","mood":"one sentence","why":"one sentence on how it fits the text","bg":"#rrggbb","bg2":"#rrggbb a second background for the texture","fg":"#rrggbb","accent":"#rrggbb","head":"font","body":"font","tex":"texture","imagery":"1 to 2 sentences"}]}`, "th", "#th-status", [$("#th-ai")]);
+Return ONLY JSON: {"themes":[{"name":"2 or 3 words","mood":"one sentence","why":"one sentence on how it fits the text","bg":"#rrggbb","bg2":"#rrggbb a second background for the texture","fg":"#rrggbb","accent":"#rrggbb","head":"font","body":"font","tex":"texture","frame":"","hcase":"","align":"","rule":false,"imagery":"1 to 2 sentences"}]}`, "th", "#th-status", [$("#th-ai")]);
   if (!v) return;
-  const got = (Array.isArray(v.themes) ? v.themes : []).slice(0, 4).map(t => cleanTheme(t)).map(t => ({ ...t, src: "claude" }));
+  const got = (Array.isArray(v.themes) ? v.themes : []).slice(0, 4).map(t => cleanTheme({ ...t, id: "", pre: "", my: "", bgImg: null, img: null })).map(t => ({ ...t, src: "claude" }));
   if (!got.length) { $("#th-status").textContent = "Claude didn't return any themes. Try again."; return; }
-  const mm = thM(); mm.themes = [...got, ...mm.themes.filter(t => t.src !== "claude" || (mm.slideTheme && mm.slideTheme.id === t.id))].slice(0, 9); mm.themeSel = got[0].id; save(); renderThemePanel();
+  const mm = thM(); mm.themeSel = got[0].id; mm.themes = thTrim([...got, ...mm.themes.filter(t => t.src !== "claude" || (mm.slideTheme && mm.slideTheme.id === t.id))]); save(); renderThemePanel();
 }
 /* Canva paints the header picture; the same connection the Illustration slide uses */
 async function canvaImage(prompt, onMeta) {
@@ -12769,20 +13121,17 @@ async function thSetPic(f, fromCanva) {
 function thOwnPic() { const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*"; inp.onchange = () => thSetPic(inp.files[0], false); inp.click(); }
 /* backgrounds as 1920 x 1080 pictures, for ProPresenter, PowerPoint, or Keynote */
 async function thBackground(th, kind, W = 1920, H = 1080, type = "image/png") {
-  const c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d"), k = W / 1920;
-  const bg = th.bg, bg2 = th.bg2 || bg;
-  if (th.tex === "gradient" || th.tex === "lines") { const g = x.createLinearGradient(0, 0, W * 0.6, H); g.addColorStop(0, bg2); g.addColorStop(th.tex === "lines" ? 0.8 : 0.72, bg); g.addColorStop(1, bg); x.fillStyle = g; }
-  else if (th.tex === "vignette") { const g = x.createRadialGradient(W / 2, H * 0.38, 0, W / 2, H * 0.38, W * 0.62); g.addColorStop(0, bg2); g.addColorStop(1, bg); x.fillStyle = g; }
-  else x.fillStyle = bg;
-  x.fillRect(0, 0, W, H);
-  if (th.tex === "lines") { x.strokeStyle = rgba(th.fg, 0.045); x.lineWidth = 3 * k; for (let i = -H; i < W; i += 27 * k) { x.beginPath(); x.moveTo(i, H); x.lineTo(i + H, 0); x.stroke(); } }
-  if (th.tex === "dots") { x.fillStyle = rgba(th.fg, 0.07); for (let yy = 10 * k; yy < H; yy += 21 * k) for (let xx = 10 * k; xx < W; xx += 21 * k) { x.beginPath(); x.arc(xx, yy, 1.8 * k, 0, 7); x.fill(); } }
+  const c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d"), k = W / 1920, bg = th.bg || "#1c2433";
+  const load = ref => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = blobURL(ref); });
+  thPaintBg(x, W, H, th);
+  if (th.bgImg) { try { const im = await load(th.bgImg), r = Math.max(W / im.width, H / im.height); x.drawImage(im, (W - im.width * r) / 2, (H - im.height * r) / 2, im.width * r, im.height * r); x.fillStyle = rgba(bg, thNum(th.bgDim, "bgDim", 0.55)); x.fillRect(0, 0, W, H); } catch {} }
   if (kind === "title" && th.img) {
-    const src = blobURL(th.img); const im = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
-    const hh = H * 0.58, r = Math.max(W / im.width, hh / im.height), dw = im.width * r, dh = im.height * r;
+    const im = await load(th.img), hh = H * thNum(th.hdrH, "hdrH", 0.58), r = Math.max(W / im.width, hh / im.height), dw = im.width * r, dh = im.height * r, f0 = hh - H * 0.28;
     x.save(); x.beginPath(); x.rect(0, 0, W, hh); x.clip(); x.drawImage(im, (W - dw) / 2, (hh - dh) / 2, dw, dh); x.restore();
-    const g = x.createLinearGradient(0, H * 0.3, 0, hh); g.addColorStop(0, rgba(bg, 0)); g.addColorStop(1, bg); x.fillStyle = g; x.fillRect(0, H * 0.3, W, hh - H * 0.3 + 1);
+    const g = x.createLinearGradient(0, f0, 0, hh); g.addColorStop(0, rgba(bg, 0)); g.addColorStop(1, rgba(bg, 1)); x.fillStyle = g; x.fillRect(0, f0, W, hh - f0 + 1);
   }
+  if (th.frame) { const u = W / 100; x.save(); x.globalAlpha = 0.7; x.strokeStyle = th.accent; x.lineWidth = 0.18 * u; const a = 2.4 * u + 0.09 * u; x.strokeRect(a, a, W - 2 * a, H - 2 * a);
+    if (th.frame === "double") { const b = (2.4 + 0.18 + 0.7 + 0.05) * u; x.lineWidth = 0.1 * u; x.strokeRect(b, b, W - 2 * b, H - 2 * b); } x.restore(); }
   if (kind === "scripture") { x.fillStyle = th.accent; x.fillRect(W * 0.08, H * 0.12, 6 * k, H * 0.76); }
   return canvasBlob(c, type, 0.9);
 }
@@ -12811,7 +13160,7 @@ const pxFont = css => String(css || "").split(",")[0].replace(/["']/g, "").trim(
 /* paragraphs: [{algn, lnSpc (1 = single), spcBef (pt), marL, indent (EMU), bullet: {char | auto, color}, runs: [{text, sz (pt), b, i, u, caps, spc (pt), sup, color, font}]}] */
 function pxParas(paras) {
   const run = r => {
-    const pr = `<a:rPr lang="en-US" sz="${Math.max(100, Math.min(400000, Math.round((r.sz || 18) * 100)))}"${r.b ? ' b="1"' : ""}${r.i ? ' i="1"' : ""}${r.u ? ' u="sng"' : ""}${r.caps ? ' cap="all"' : ""}${r.spc ? ` spc="${Math.round(Math.max(-4000, Math.min(4000, r.spc)) * 100)}"` : ""}${r.sup ? ' baseline="30000"' : ""} dirty="0">${pxSolid(r.color)}${r.hl ? `<a:highlight>${pxClr(r.hl)}</a:highlight>` : ""}${r.font ? `<a:latin typeface="${xe(r.font)}"/><a:cs typeface="${xe(r.font)}"/>` : ""}</a:rPr>`;
+    const pr = `<a:rPr lang="en-US" sz="${Math.max(100, Math.min(400000, Math.round((r.sz || 18) * 100)))}"${r.b ? ' b="1"' : ""}${r.i ? ' i="1"' : ""}${r.u ? ' u="sng"' : ""}${r.caps ? ' cap="all"' : ""}${r.spc ? ` spc="${Math.round(Math.max(-4000, Math.min(4000, r.spc)) * 100)}"` : ""}${r.sup ? ' baseline="30000"' : ""} dirty="0">${pxSolid(r.color)}${r.sh ? `<a:effectLst><a:outerShdw blurRad="${r.sh > 0.6 ? 63500 : 44450}" dist="${r.sh > 0.6 ? 12700 : 9525}" dir="5400000" algn="ctr" rotWithShape="0"><a:srgbClr val="000000"><a:alpha val="${Math.round(r.sh * 100000)}"/></a:srgbClr></a:outerShdw></a:effectLst>` : ""}${r.hl ? `<a:highlight>${pxClr(r.hl)}</a:highlight>` : ""}${r.font ? `<a:latin typeface="${xe(r.font)}"/><a:cs typeface="${xe(r.font)}"/>` : ""}</a:rPr>`;
     return String(r.text).split("\n").map(t => t ? `<a:r>${pr}<a:t>${xe(t)}</a:t></a:r>` : "").join(`<a:br>${pr}</a:br>`);
   };
   return (paras.length ? paras : [{ runs: [] }]).map(p => {
@@ -13093,26 +13442,32 @@ async function deckPptx(onStep, opt = {}) {
   async function made(c, s, sec, mo) {
     const th = s.theme || { bg: "#1c2433", fg: "#f3f1ea", accent: "#e2b55e" }, fg = th.fg || "#f3f1ea", acc = th.accent || "#e2b55e";
     const head = th.head || "Literata", body = th.body || "Literata";
+    if (s.made === "blank" && s.tone === "black") { bgColor(c, "#000000"); return; }
     const hdr = s.made === "title" && !s.noImg ? (s.img || th.img || null) : null;
     const bgTheme = { ...th, bg: th.bg || "#1c2433", bg2: th.bg2 || stMix(fg, th.bg || "#1c2433", 0.14), img: hdr };
-    const bkey = `bg|${bgTheme.bg}|${bgTheme.bg2}|${fg}|${th.tex || ""}|${BGW}x${BGH}|${refKey(hdr)}`;
+    const bkey = `bg|${bgTheme.bg}|${bgTheme.bg2}|${fg}|${th.tex || ""}|${th.ang ?? ""}|${th.pat ?? ""}|${th.frame ? th.frame + acc : ""}|${th.bgImg ? refKey(th.bgImg) + "~" + (th.bgDim ?? "") : ""}|${hdr ? th.hdrH ?? "" : ""}|${BGW}x${BGH}|${refKey(hdr)}`;
     let bgImg = mediaKey.has(bkey) ? { name: mediaKey.get(bkey) } : null;
-    const jpg = !!hdr || !!(opt.motion && th.tex && th.tex !== "plain");   // with animations the file is kept small: a patterned background is several times lighter as a JPEG
+    const jpg = !!hdr || !!th.bgImg || !!(opt.motion && th.tex && th.tex !== "plain");   // with animations the file is kept small: a patterned background is several times lighter as a JPEG
     if (!bgImg) { try { const blob = await thBackground(bgTheme, hdr ? "title" : "content", BGW, BGH, jpg ? "image/jpeg" : "image/png"); bgImg = { name: addMedia(bkey, { blob, ext: jpg ? "jpeg" : "png" }) }; } catch { bgColor(c, bgTheme.bg); } }
     if (bgImg) bgPicture(c, bgImg);
     const pt = v => v / 100 * PT, wd = t => words(scPlainText(t || "")).length;
-    const R = (text, o = {}) => ({ text, sz: pt(o.size), b: o.b, i: o.i, u: o.u, caps: o.caps, spc: o.spc ? pt(o.spc) : 0, sup: o.sup, hl: o.hl, color: o.hl ? "#1b1f27" : o.color || fg, font: o.font || body });
+    // what the theme sets beyond its colors: sizes, weight, capitals, spacing, alignment, margins, and a shadow
+    const hs = thNum(th.hs, "hs", 1), ts = thNum(th.ts, "ts", 1), LH = (TH_LH[th.lh] || 1.38) / 1.2, hb = (TH_HW[th.hw] || 700) >= 600, hc = th.headC || fg, shade = th.shadow === "strong" ? 0.85 : th.shadow === "soft" ? 0.5 : 0;
+    const labelFont = th.label === "head" ? head : body, textKind = TH_TEXT_KINDS.includes(s.made), AL = d => textKind && th.align ? (th.align === "left" ? "l" : "ctr") : d, px = (TH_PAD[th.pad] || 8) / 100;
+    const HO = size => ({ size: size * hs, b: hb, font: head, color: hc, caps: th.hcase === "upper", spc: size * hs * (TH_HSP[th.hsp] || 0) });   // a heading
+    const R = (text, o = {}) => ({ text, sz: pt(o.size), b: o.b, i: o.i, u: o.u, caps: o.caps, spc: o.spc ? pt(o.spc) : 0, sup: o.sup, hl: o.hl, sh: o.hl ? 0 : shade, color: o.hl ? "#1b1f27" : o.color || fg, font: o.font || body });
+    const rule = algn => { if (th.rule === "on") blocks.push([P(R("━━━━", { size: 1.5, color: acc, font: "Arial" }), { algn })]); };
     const blocks = [];   // each block is one or more paragraphs; blocks after the first get the slide's gap above them
     const P = (runs, o = {}) => ({ runs: [].concat(runs), algn: o.algn || "l", lnSpc: o.lh || 0, bullet: o.bullet || null });
-    const ref = algn => { if (s.ref) blocks.push([P(R(s.ver ? `${s.ref} · ${s.ver}` : s.ref, { size: 2.3, b: true, caps: true, spc: 0.23, color: acc }), { algn })]); };
-    const kicker = (t, size = 2.2) => blocks.push([P(R(t, { size, b: true, caps: true, spc: size * 0.14, color: acc }), { algn: "ctr" })]);
+    const ref = algn => { if (s.ref) blocks.push([P(R(s.ver ? `${s.ref} · ${s.ver}` : s.ref, { size: 2.3, b: true, caps: true, spc: 0.23, color: acc, font: labelFont }), { algn })]); };
+    const kicker = (t, size = 2.2, color = acc) => blocks.push([P(R(t, { size, b: true, caps: true, spc: size * 0.14, color, font: labelFont }), { algn: AL("ctr") })]);
     // words with verse numbers ({{5}}), italics (_word_), and line breaks, as the slide shows them
     const HLC = { yellow: "#fff0a6", green: "#d4f2d0", blue: "#d6e6ff", pink: "#fbd9e8" };
     const rich = (t, o, algn) => { const runs = []; const ps = scPieces(t);
       for (const p of ps) { if (p.k === "v") runs.push(R(p.s.replace(/[{}]/g, "") + " ", { ...o, size: o.size * 0.52, b: true, sup: true, color: acc })); else if (p.k === "n") runs.push(R("\n", o)); else runs.push(R(p.s, { ...o, b: o.b || p.b, i: p.i, u: p.u, hl: p.h ? HLC[p.h] : undefined })); }
       blocks.push([P(runs, { algn, lh: o.lh })]); };
     const w = wd(s.text);
-    let anchor = "ctr", box = { x: 0.08, y: 0.06 * CX / CY, w: 0.84, h: 1 - 0.12 * CX / CY };
+    let anchor = textKind && th.valign && !hdr && !mo ? (th.valign === "top" ? "t" : "b") : "ctr", box = { x: px, y: 0.06 * CX / CY, w: 1 - 2 * px, h: 1 - 0.12 * CX / CY };
     if (mo) {   // a passage in context, for Morph: the column as pictures, its edges faded, and the reference still as words
       const u = CX / CY / 100;
       for (const p of mo.under) pic(c, p.r, held(p.pict), { name: p.name, exact: true, alpha: p.alpha });
@@ -13126,25 +13481,47 @@ async function deckPptx(onStep, opt = {}) {
       }
       if (s.ref) sp(c, { x: 0.32, y: 1 - 8.4 * u, w: 0.6, h: 3.6 * u }, { name: "!!Reference", exact: true, body: pxBody([P(R(s.ver ? `${s.ref} · ${s.ver}` : s.ref, { size: 2.3, b: true, caps: true, spc: 0.23, color: acc }), { algn: "r" })], { anchor: "b" }) });
     } else switch (s.made) {
-      case "statement": rich(s.text, { size: fitSize(w, true), b: true, font: head, lh: 1.15 / 1.2 }, "ctr"); ref("ctr"); break;
+      case "statement": rich(s.text, { ...HO(fitSize(w, true)), lh: 1.15 / 1.2 }, AL("ctr")); ref(AL("ctr")); break;
       case "title":
         if (s.kicker) kicker(s.kicker, 2);
-        blocks.push([P(R(s.title || "", { size: s.section ? 5.6 : 7, b: true, font: head }), { algn: "ctr", lh: 1.08 / 1.2 })]);
-        if (s.ref) blocks.push([P(R(s.ref, { size: 2.4, b: true, caps: true, spc: 0.24, color: acc }), { algn: "ctr" })]);
-        if (hdr) { anchor = "b"; box = { x: 0.08, y: 0.3, w: 0.84, h: 0.7 - 0.07 * CX / CY }; }
+        blocks.push([P(R(s.title || "", HO(s.section ? 5.6 : 7)), { algn: AL("ctr"), lh: 1.08 / 1.2 })]); rule(AL("ctr"));
+        if (s.ref) blocks.push([P(R(s.ref, { size: 2.4, b: true, caps: true, spc: 0.24, color: acc, font: labelFont }), { algn: AL("ctr") })]);
+        if (hdr) { anchor = "b"; box = { x: px, y: 0.3, w: 1 - 2 * px, h: 0.7 - 0.07 * CX / CY }; }
         break;
-      case "question": kicker(s.kicker || "Ask yourself"); rich(s.text, { size: fitSize(w) * 1.15, lh: 1.38 / 1.2 }, "ctr"); break;
+      case "question": kicker(s.kicker || "Ask yourself"); rich(s.text, { size: fitSize(w) * 1.15 * ts, lh: LH }, AL("ctr")); break;
       case "points":
-        blocks.push([P(R(s.title || "", { size: 5.2, b: true, font: head }), { lh: 1.15 / 1.2 })]);
-        { const pts = (s.points || []).filter(Boolean); if (pts.length) blocks.push(pts.map((p, i) => ({ ...P(R(p, { size: 3.6 }), { lh: 1.3 / 1.2, bullet: { char: "●", color: acc } }), marL: E(0.03 * CX), indent: -E(0.03 * CX), spcBef: i ? pt(1.6) : 0 }))); }
+        blocks.push([P(R(s.title || "", HO(5.2)), { lh: 1.15 / 1.2 })]); rule("l");
+        { const pts = (s.points || []).filter(Boolean), bu = th.bullet === "none" ? null : { char: { dash: "–", square: "■" }[th.bullet] || "●", color: acc };
+          if (pts.length) blocks.push(pts.map((p, i) => ({ ...P(R(p, { size: 3.6 * ts, font: labelFont }), { lh: 1.3 / 1.2, bullet: bu }), marL: bu ? E(0.03 * CX) : 0, indent: bu ? -E(0.03 * CX) : 0, spcBef: i ? pt(1.6) : 0 }))); }
         ref("l"); break;
       case "point":
-        if (s.num) blocks.push([P(R(s.num, { size: 8, b: true, font: head, color: acc }))]);
-        rich(s.text, { size: fitSize(w, true), b: true, font: head, lh: 1.15 / 1.2 }, "l"); break;
+        if (s.num) blocks.push([P(R(s.num, { size: 8 * hs, b: hb, font: head, color: acc }), { algn: AL("l") })]);
+        rich(s.text, { ...HO(fitSize(w, true)), lh: 1.15 / 1.2 }, AL("l")); break;
+      case "bigref":
+        if (s.kicker) kicker(s.kicker);
+        blocks.push([P(R(s.title || "", HO(9.5)), { algn: AL("ctr"), lh: 1.05 / 1.2 })]); rule(AL("ctr"));
+        if (s.sub) blocks.push([P(R(s.sub, { size: 2.6, color: rgba(fg, 0.8) }), { algn: AL("ctr") })]);
+        break;
+      case "define":
+        blocks.push([P(R(s.word || "", HO(8)), { algn: AL("ctr"), lh: 1.05 / 1.2 })]);
+        if (s.say) blocks.push([P(R(s.say, { size: 2.8, i: true, color: acc }), { algn: AL("ctr") })]); rule(AL("ctr"));
+        if (s.text) rich(s.text, { size: fitSize(wd(s.text)) * 0.9 * ts, lh: LH }, AL("ctr")); ref(AL("ctr")); break;
+      case "contrast":
+        if (s.a) { if (s.ka) kicker(s.ka, 2.2, rgba(fg, 0.5)); blocks.push([P(R(s.a, { ...HO(fitSize(wd(s.a), true) * 0.6), color: rgba(hc, 0.5) }), { algn: AL("ctr"), lh: 1.15 / 1.2 })]); }
+        if (s.b) { if (s.kb) kicker(s.kb); blocks.push([P(R(s.b, HO(fitSize(wd(s.b), true) * 0.9)), { algn: AL("ctr"), lh: 1.15 / 1.2 })]); }
+        break;
+      case "outline": case "refs": {
+        if (s.title) { blocks.push([P(R(s.title, HO(5.2)), { lh: 1.15 / 1.2 })]); rule("l"); }
+        const items = s.items || [], size = (items.length <= 4 ? 3.6 : items.length <= 6 ? 3 : 2.5) * ts;
+        if (items.length) blocks.push(items.map((it, i) => { const m = s.made === "refs" ? [0, it.r, it.t] : String(it).match(OL_NUM) || [0, (i + 1) + ".", String(it)], off = s.made === "outline" && s.on >= 0 && s.on !== i;
+          return { ...P([R(m[1] + (m[2] ? "   " : ""), { size, b: true, color: off ? rgba(acc, 0.42) : acc, font: s.made === "refs" ? labelFont : head }), ...(m[2] ? [R(m[2], { size, color: off ? rgba(fg, 0.42) : fg })] : [])], { lh: 1.25 / 1.2 }), spcBef: i ? pt(1.5) : 0 }; }));
+        break;
+      }
+      case "blank": break;
       case "blanks": {
-        const t = String(s.text || ""), size = fitSize(words(t.replace(/[[\]]/g, "")).length), runs = []; let last = 0; const re = /\[\[([^\]]+?)\]\]/g; let m;
+        const t = String(s.text || ""), size = fitSize(words(t.replace(/[[\]]/g, "")).length) * ts, runs = []; let last = 0; const re = /\[\[([^\]]+?)\]\]/g; let m;
         while ((m = re.exec(t))) { if (m.index > last) runs.push(R(t.slice(last, m.index), { size })); runs.push(s.reveal ? R(m[1], { size, b: true, u: true, color: acc }) : R(" ".repeat(Math.max(6, Math.round(m[1].length * 1.6))), { size, u: true, color: acc })); last = re.lastIndex; }
-        if (last < t.length) runs.push(R(t.slice(last), { size })); blocks.push([P(runs, { algn: "ctr", lh: 1.38 / 1.2 })]); ref("ctr"); break;
+        if (last < t.length) runs.push(R(t.slice(last), { size })); blocks.push([P(runs, { algn: AL("ctr"), lh: LH })]); ref(AL("ctr")); break;
       }
       case "infographic": {   // real shapes and text boxes, so each part can be changed in PowerPoint
         const items = s.items || [], lay = s.layout || "steps", H = 100 * CY / CX, fx = v => v / 100, fy = v => v / H, cardFill = pxSolid(rgba(fg, 0.09)), bgc = th.bg || "#1c2433";
@@ -13190,22 +13567,22 @@ async function deckPptx(onStep, opt = {}) {
         if (s.caption) { const cw = words(s.caption).length; blocks.push([P(R(s.caption, full ? { size: fitSize(cw, true) * 0.8, b: true, color: "#ffffff", font: "Literata" } : { size: 3.4, b: true }), { algn: full ? "l" : "ctr", lh: full ? 1.15 / 1.2 : 0 })]); anchor = "b"; }
         ref("l"); break;
       }
-      case "quote": blocks.push([P(R("“", { size: 10, font: "Literata", color: rgba(fg, 0.3) }), { algn: "ctr", lh: 0.6 })]); rich(s.text, { size: fitSize(w), b: true, font: head, lh: 1.38 / 1.2 }, "ctr"); ref("l"); break;
-      case "keyverse": rich(s.text, { size: fitSize(w) * 1.25, lh: 1.38 / 1.2 }, "ctr"); ref("ctr"); break;
+      case "quote": if (th.quoteMark !== "off") blocks.push([P(R("“", { size: 10, font: "Literata", color: rgba(fg, 0.3) }), { algn: AL("ctr"), lh: 0.6 })]); rich(s.text, { size: fitSize(w) * ts, b: true, font: head, lh: LH }, AL("ctr")); ref(AL("l")); break;
+      case "keyverse": rich(s.text, { size: fitSize(w) * 1.25 * ts, lh: LH }, AL("ctr")); ref(AL("ctr")); break;
       case "scripture":
         if (s.look === "context" && s.ctx && s.ctx.f && s.ctx.f.length) {   // still, with one verse of context either side
           const size = s.ctx.size || 4, dim = rgba(fg, 0.36), b = (s.ctx.b || []).slice(-1)[0], a = (s.ctx.a || [])[0];
           if (b) rich(b.t, { size, lh: 1.38 / 1.2, color: dim }, "l"); rich(s.text, { size, lh: 1.38 / 1.2 }, "l"); if (a) rich(a.t, { size, lh: 1.38 / 1.2, color: dim }, "l");
           ref("r"); break;
         }
-        rich(s.text, { size: fitSize(w) * scZoom(s.zoom), lh: 1.38 / 1.2 }, "l"); ref("r"); break;
-      default: rich(s.text, { size: fitSize(w), lh: 1.38 / 1.2 }, "l"); ref("l");
+        rich(s.text, { size: fitSize(w) * scZoom(s.zoom) * ts, lh: LH }, AL("l")); ref(AL("r")); break;
+      default: rich(s.text, { size: fitSize(w) * ts, lh: LH }, "l"); ref("l");
     }
     const paras = []; blocks.forEach((b, i) => b.forEach((p, j) => paras.push(j === 0 && i > 0 ? { ...p, spcBef: pt(2.6) } : p)));
     if (paras.length) sp(c, box, { name: "Text", body: pxBody(paras, { anchor, fit: true }) });
-    if (sec && sec.text) { const u = CX / CY / 100, onPic = (s.made === "photo" || s.made === "art") && s.img;   // the section name, in its corner, as its own text box
+    if (sec && sec.text && s.made !== "blank") { const u = CX / CY / 100, onPic = (s.made === "photo" || s.made === "art") && s.img;   // the section name, in its corner, as its own text box
       const top = /^t/.test(sec.pos), side = { left: "l", tl: "l", center: "ctr", tc: "ctr" }[sec.pos] || "r";
-      sp(c, { x: { l: 0.04, ctr: 0.2, r: 0.36 }[side], y: top ? 2 * u : 1 - 5.6 * u, w: 0.6, h: 3.6 * u }, { name: "Section", body: pxBody([P(R(sec.text, { size: 1.7, b: true, caps: true, spc: 0.17, color: onPic ? "#ffffff" : rgba(fg, 0.78) }), { algn: side })], { anchor: top ? "t" : "b" }) }); }
+      sp(c, { x: { l: 0.04, ctr: 0.2, r: 0.36 }[side], y: top ? 2 * u : 1 - 5.6 * u, w: 0.6, h: 3.6 * u }, { name: "Section", body: pxBody([P(R(sec.text, { size: 1.7, b: true, caps: true, spc: 0.17, color: onPic ? "#ffffff" : rgba(fg, 0.78), font: labelFont }), { algn: side })], { anchor: top ? "t" : "b" }) }); }
   }
   // text read from a PowerPoint slide, back into PowerPoint's terms
   const modelParas = tx => tx.paras.map(p => ({ algn: ["l", "ctr", "r", "just", "dist"].includes(p.algn) ? p.algn : null, lnSpc: p.lh ? p.lh / 1.2 : 0, spcBef: (p.spcBef || 0) * PT, marL: (p.marL || 0) * CX, indent: (p.indent || 0) * CX,
@@ -13430,7 +13807,7 @@ async function savePptx(btn, opt = {}) {
 function thBindOnce() {
   if (thBindOnce.done) return; thBindOnce.done = true;
   $("#th-ai").onclick = thAsk;
-  $("#th-local").onclick = () => { const m = thM(), keep = m.themes.filter(t => t.src === "claude" || (m.slideTheme && m.slideTheme.id === t.id)), loc = localThemes(); m.themes = [...keep, ...loc]; m.themeSel = loc[0].id; save(); renderThemePanel(); };
+  $("#th-local").onclick = () => { const m = thM(), keep = m.themes.filter(t => !["From your slides", "Church colors"].includes(t.name) || (m.slideTheme && m.slideTheme.id === t.id)), loc = localThemes().filter(t => !t.pre || !keep.some(k => k.pre === t.pre)); m.themeSel = (loc[0] || keep[0]).id; m.themes = thTrim([...loc, ...keep]); save(); renderThemePanel(); };
   $("#th-use").onclick = () => { const m = thM(), th = curTheme(); if (!th) return; m.slideTheme = { ...th }; save(); renderThemePanel(); toast(`${th.name} will style the slides you make from here on`); };
   $("#th-restyle").onclick = () => {
     const th = curTheme(); if (!th) return; const n = S.slides.filter(x => x.made).length; if (!n) return;
