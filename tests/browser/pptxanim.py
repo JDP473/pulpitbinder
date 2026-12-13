@@ -97,9 +97,9 @@ async def presenter(page, tag):
   top = lambda g: min(x["y"] for x in g); bottom = lambda g: max(x["y"] + x["h"] for x in g)
   moved = lambda k1, k2, pre: {round(by[k1][x["name"]]["y"] - x["y"], 5) for x in G(k2, pre) if x["name"] in by[k1]}   # how far each picture of it travels from slide k1 to k2
   dur = [int(m.group(1)) if (m := re.search(r'p14:dur="(\d+)"', x)) else 0 for x in A]
-  # the run is as long as the app makes it: 1.4 seconds and 0.022 for each verse passed, never under 1.6, times the passage's speed
-  secs = lambda verses, pace=1: round(max(0.6, max(1.6, min(4.2, 1.4 + verses * 0.022)) * pace) * 1000)
-  want = [0, secs(75), 900, 900, 0, secs(17, 0.55), 900, secs(2), 900, 0, 900, 0]
+  # the run is as long as the app makes it: 1.4 seconds and 0.022 for each verse passed, never under 1.6, times the passage's speed (0.28 at the usual speed, 0.18 when fast), and never under 0.6 in the end
+  secs = lambda verses, pace=0.28: round(max(0.6, max(1.6, min(4.2, 1.4 + verses * 0.022)) * pace) * 1000)
+  want = [0, secs(75), 900, 900, 0, secs(17, 0.18), 900, secs(2), 900, 0, 900, 0]
   check(f"{tag} presenter: Morph into each passage lasts as long as its run in Present, and 0.9 seconds between its slides {dur}", all(abs(d - e) <= 2 for d, e in zip(dur, want)))
   # the slide before the first passage holds what the run-in starts from, all of it out of sight
   check(f"{tag} presenter: the slide before holds the column, the run, and the bar, off its edge {kinds(0)}", kinds(0) == ["!!Books", "!!Chapters 43", "!!Passage 1", "!!Run 1"] and all(off(x) for x in pp[0][0]))
