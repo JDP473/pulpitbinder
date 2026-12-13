@@ -2797,11 +2797,11 @@ body.sb-collapsed .sc-m{display:block}
     </div>
     <div class="set-body">
     <div class="set-pane" id="set-pane-scripture" role="tabpanel" aria-labelledby="set-tab-scripture">
-      <div class="field"><label for="set-def">Default translation</label><select id="set-def"></select><span class="hint">Used when you press Tab after a reference, and for new Scripture sections.</span></div>
+      <div class="field"><label for="set-def">Default translation</label><select id="set-def"></select><span class="hint">Used for new Scripture sections, and when you press Tab after a reference without a Bible chosen for Scripture Presenter below.</span></div>
       <fieldset class="field"><legend>Favorite translations</legend><span class="hint">These show as tabs along the top of every Scripture section, so you can switch the one that's displayed. Up to six.</span><div class="fav-list" id="set-favs"></div></fieldset>
       <div class="field"><span class="set-h">Where the text comes from</span><span class="hint" id="set-src-hint">Bible Gateway, through your Firecrawl connection in Claude. Each passage is saved inside the sermon once loaded, so it works offline at the pulpit.</span>
         <label class="fav" for="set-claude"><input type="checkbox" id="set-claude"> <span>If Bible Gateway can't be reached, let Claude fill in the text. It's marked so you can check the wording.</span></label></div>
-      <div class="field"><span class="set-h">Scripture Presenter</span><span class="hint">Choose a Bible in Markdown: one file, or a folder of files by book or by chapter. Then, in Edit manuscript, type a reference with # in front of it, such as <code>#john 1:1-20</code>, and press Tab. The verses come from your file, with slides that run through the book to them when you present.</span>
+      <div class="field"><span class="set-h">Scripture Presenter</span><span class="hint">Choose a Bible in Markdown: one file, or a folder of files by book or by chapter. Then, in Edit manuscript, type a reference, such as <code>John 1:1-20</code> or <code>#john 1:1-20</code>, and press Tab. With the # the reference you typed is replaced; without it your words stay. Either way the verses come from your file, with slides that run through the book to them when you present.</span>
         <div id="set-bible"></div>
         <span class="hint">Books as headings (<code># John</code>), chapters as headings (<code>## Chapter 3</code> or <code>## John 3</code>), and each verse starting with its number. Lines such as <code>John 3:16 …</code> are read too. In a folder, a file's name or its folder can say what it holds: <code>John 3.md</code>, <code>John/3.md</code>, <code>43 - John/John 03.md</code>.</span></div>
     </div>
@@ -7009,8 +7009,8 @@ function insertScripture(ref, ver, opts = {}) {
   return d.id;
 }
 /* ---------------- Scripture Presenter ---------------- */
-/* Your own Bible, from a Markdown file chosen in Settings. Typing a reference with # in front of it (#john 1:1-20) and
-   pressing Tab finds those verses in the file and makes a Scripture section with scrolling slides. In Present, the first of
+/* Your own Bible, from a Markdown file chosen in Settings. Typing a reference, with # in front of it (#john 1:1-20) or
+   without, and pressing Tab finds those verses in the file and makes a Scripture section with scrolling slides. In Present, the first of
    those slides starts at the beginning of the book, or at the last passage the sermon showed in that book, runs quickly through
    the text, and slows to rest on the verses. The file's text stays on this device and in the account's files; a slide carries
    only its own passage, so without the file it still shows, without the run. */
@@ -7235,17 +7235,27 @@ ed.addEventListener("keydown", e => {   // Tab after "#john 1:1-20", or Enter wh
 ed.addEventListener("keydown", e => {
   if (e.key !== "Tab" || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey || e.target.closest("input,textarea")) return;
   const r = refAtCaret(); if (!r) return;
-  e.preventDefault(); insertScripture(r.ref, settings.defVer, { wholePara: r.wholePara, range: r.range });
+  e.preventDefault(); insertRef(r);
 }, true);
+/* Tab after a plain reference does what it does after "#reference": the verses come from your own Bible, as a Scripture Presenter
+   section. The words you typed stay where they are. Without a Bible file, or when the file does not have the passage, the section
+   is fetched in the default translation, as before. */
+async function insertRef(r) {
+  if (!bibleSrc) await bibleLoad();
+  const hit = bibleSrc && bibleFind(r.ref), tokens = hit ? bibleTokens(hit) : null;
+  if (tokens && tokens.length && tokens.length < 60000) insertScripture(r.ref, bibleSrc.ver, { wholePara: r.wholePara, range: r.range, pres: true, text: { t: tokens, s: "md" } });
+  else insertScripture(r.ref, settings.defVer, { wholePara: r.wholePara, range: r.range });
+}
 
 /* the "Tab to insert" hint beside the caret (tap it on a phone) */
-const hint = $("#sc-hint"); let hintRef = null;
+const hint = $("#sc-hint"); let hintRef = null, hintBible = false;
 function hideHint() { hint.hidden = true; hintRef = null; }
 function updateHint() {
   if (view !== "edit" || document.activeElement !== ed) { hideHint(); return; }
   const pc = presAtCaret(), r = pc || refAtCaret(); if (!r) { hideHint(); return; }
   hintRef = r;
-  $("#sc-hint-ref").textContent = r.ref; $("#sc-hint-ver").textContent = pc ? "Presenter" : settings.defVer;
+  if (!pc && !bibleSrc && !hintBible) { hintBible = true; bibleLoad().then(b => { if (b) queueHint(); }); }   // the Bible file, read once, so the hint can say which a plain reference will use
+  $("#sc-hint-ref").textContent = r.ref; $("#sc-hint-ver").textContent = pc || (bibleSrc && bibleFind(r.ref)) ? "Presenter" : settings.defVer;
   const rect = r.range.getClientRects()[0] || r.range.getBoundingClientRect();
   hint.hidden = false;
   const w = hint.offsetWidth, x = Math.max(8, Math.min(window.innerWidth - w - 8, rect.left - 8)), y = rect.bottom + 6;
@@ -7256,7 +7266,7 @@ document.addEventListener("selectionchange", queueHint);
 ed.addEventListener("input", queueHint); ed.addEventListener("blur", () => setTimeout(() => { if (document.activeElement !== ed) hideHint(); }, 150));
 window.addEventListener("scroll", () => { if (!hint.hidden) queueHint(); }, { passive: true });
 hint.addEventListener("mousedown", e => e.preventDefault());
-$("#sc-hint-btn").onclick = () => { const r = hintRef || presAtCaret() || refAtCaret(); if (r && r.cut) insertPresenter(r); else if (r) insertScripture(r.ref, settings.defVer, { wholePara: r.wholePara, range: r.range }); };
+$("#sc-hint-btn").onclick = () => { const r = hintRef || presAtCaret() || refAtCaret(); if (r && r.cut) insertPresenter(r); else if (r) insertRef(r); };
 
 /* toolbar: insert by typing a reference */
 function verOptions(sel, cur) { sel.replaceChildren(); const list = [...settings.favs, ...VERSIONS.map(v => v[0]).filter(v => !settings.favs.includes(v))]; list.forEach(v => sel.append(el("option", { value: v, text: settings.favs.includes(v) ? `★ ${v}` : v }))); sel.value = cur || settings.defVer; }
