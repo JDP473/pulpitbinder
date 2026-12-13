@@ -120,6 +120,17 @@ a.chip{text-decoration:none}
 a.chip:hover{border-color:var(--accent)}
 .refchip a{color:inherit;text-decoration:none}
 .refchip a:hover{text-decoration:underline}
+/* Scripture references in a manuscript: links, with the passage shown when the pointer rests on one */
+::highlight(pb-ref){color:var(--sc-accent);text-decoration:underline}
+a.pb-ref{color:var(--sc-accent);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px}
+.ref-card{position:fixed;z-index:80;width:min(380px,calc(100vw - 16px));display:flex;flex-direction:column;background:var(--surface);color:var(--ink);border:1px solid var(--sc-line);border-top:3px solid var(--sc-accent);border-radius:8px;box-shadow:0 12px 32px rgba(0,0,0,.22);font-family:var(--f-ui);font-size:14px;font-style:normal;text-align:left}
+.ref-card[hidden]{display:none}
+.ref-card-h{display:flex;gap:8px;align-items:baseline;padding:9px 12px 0}
+.ref-card-body{flex:1;min-height:0;overflow:auto;padding:6px 12px;font-family:var(--f-read);font-size:15px;line-height:1.55}
+.ref-card-body p{margin:0 0 .5em}
+.ref-card-body .vn{font:700 .6em/1 var(--f-ui);color:var(--sc-accent);vertical-align:.55em;margin:0 .2em 0 .1em}
+.ref-card-f{display:flex;gap:14px;padding:7px 12px 9px;border-top:1px solid var(--line);font-size:12.5px}
+.ref-card-f a{color:var(--sc-accent)}
 .chip a.lgo{text-decoration:none;color:var(--accent);font-size:11px;font-weight:500;border-left:1px solid var(--line);padding-left:6px}
 .lg-link{color:var(--accent);font:500 11.5px var(--f-ui);text-decoration:none;margin-left:8px}
 .lg-link:hover{text-decoration:underline}
@@ -3977,7 +3988,7 @@ async function renderSerDoc(r) {
     const html = await serHtml(r);
     if (serPick !== r.id || !doc.isConnected) return;
     doc.innerHTML = sanitize(html || "");
-    doc.querySelectorAll(".pb-slide").forEach(c => c.remove());
+    doc.querySelectorAll(".pb-slide").forEach(c => c.remove()); linkRefs(doc);
     if (!doc.textContent.trim()) doc.replaceChildren(el("div", { class: "hint", text: "This sermon has no manuscript yet." }));
   } catch (e) {
     if (serPick !== r.id || !doc.isConnected) return;
@@ -6985,6 +6996,117 @@ async function loadSc(id, ver, force) {
   rerenderSc(id); onEdit(true); autoScSlides(id);
 }
 
+/* Scripture references in a manuscript are links, and resting the pointer on one shows the passage.
+   The editor's own text is left alone: its references are painted with the CSS highlight API and found again under the
+   pointer, so nothing is added to what is saved. In the read-only copies (a sermon in a series, an earlier version) they
+   are real links. On a touch screen a tap shows the passage, and the card carries the links. */
+const REF_SKIP = ".pb-scripture,.pb-slide,a,button,.hint";
+function refTextNodes(root) {
+  const out = [], w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let n; (n = w.nextNode());) if (n.data.length > 5 && /\d/.test(n.data) && n.parentElement && !n.parentElement.closest(REF_SKIP)) out.push(n);
+  return out;
+}
+function linkRefs(root) {
+  for (const n of refTextNodes(root)) {
+    const t = n.data, refs = findRefs(t); if (!refs.length) continue;
+    const frag = document.createDocumentFragment(); let last = 0;
+    for (const r of refs) { frag.append(t.slice(last, r.index), el("a", { class: "pb-ref", href: bgLink(r.ref), target: "_blank", rel: "noopener", "data-ref": r.ref, text: t.substr(r.index, r.length) })); last = r.index + r.length; }
+    frag.append(t.slice(last)); n.replaceWith(frag);
+  }
+}
+let refPaintT = 0;
+function paintRefs() {
+  if (!window.Highlight || !window.CSS || !CSS.highlights) return;
+  const rs = [];
+  for (const n of refTextNodes(ed)) for (const r of findRefs(n.data)) { const g = document.createRange(); g.setStart(n, r.index); g.setEnd(n, r.index + r.length); rs.push(g); }
+  if (rs.length) CSS.highlights.set("pb-ref", new Highlight(...rs)); else CSS.highlights.delete("pb-ref");
+}
+new MutationObserver(() => { clearTimeout(refPaintT); refPaintT = setTimeout(paintRefs, 200); }).observe(ed, { childList: true, subtree: true, characterData: true });
+function refAtPoint(x, y) {
+  let n = null, o = 0;
+  if (document.caretPositionFromPoint) { const p = document.caretPositionFromPoint(x, y); if (p) { n = p.offsetNode; o = p.offset; } }
+  else if (document.caretRangeFromPoint) { const g = document.caretRangeFromPoint(x, y); if (g) { n = g.startContainer; o = g.startOffset; } }
+  if (!n || n.nodeType !== 3 || !ed.contains(n) || !n.parentElement || n.parentElement.closest(REF_SKIP)) return null;
+  for (const r of findRefs(n.data)) {
+    if (o < r.index || o > r.index + r.length) continue;
+    const g = document.createRange(); g.setStart(n, r.index); g.setEnd(n, r.index + r.length);
+    for (const b of g.getClientRects()) if (x >= b.left - 1 && x <= b.right + 1 && y >= b.top - 1 && y <= b.bottom + 1) return { ref: r.ref, rect: b };
+  }
+  return null;
+}
+/* the passage: from a Scripture section of this sermon, then the preacher's own Bible file, then the same sources a Scripture section uses */
+const refTexts = new Map();
+async function refText(ref, ver) {
+  const k = ver + "|" + ref.toLowerCase(); if (refTexts.has(k)) return refTexts.get(k);
+  for (const e of ed.querySelectorAll(".pb-scripture")) { const d = readSc(e); if (d.ref === ref && d.texts[ver]) return { t: d.texts[ver].t, ver }; }
+  let out = null;
+  try { if (!bibleSrc) await bibleLoad(); const hit = bibleSrc && bibleFind(ref), tok = hit ? bibleTokens(hit) : ""; if (tok && tok.length < 60000) out = { t: tok, ver: bibleSrc.ver }; } catch {}
+  if (!out) out = { t: (await fetchPassage(ref, ver)).t, ver };
+  refTexts.set(k, out); return out;
+}
+const refCard = el("div", { class: "ref-card", id: "ref-card", role: "tooltip", hidden: "" }); document.body.append(refCard);
+let refCardFor = null, refHover = null, refShowT = 0, refHideT = 0, refTouch = false, refRaf = 0;
+function placeRefCard(rect) {
+  const vw = document.documentElement.clientWidth, vh = innerHeight, below = vh - rect.bottom - 14, above = rect.top - 14;
+  refCard.style.maxHeight = "";
+  const up = Math.min(refCard.offsetHeight, 360) > below && above > below;
+  refCard.style.maxHeight = Math.max(110, Math.min(360, up ? above : below)) + "px";
+  refCard.style.left = Math.max(8, Math.min(rect.left, vw - refCard.offsetWidth - 8)) + "px";
+  refCard.style.top = up ? "auto" : rect.bottom + 6 + "px"; refCard.style.bottom = up ? vh - rect.top + 6 + "px" : "auto";
+}
+function showRefCard(ref, rect) {
+  clearTimeout(refHideT); clearTimeout(refShowT);
+  if (refCardFor === ref && !refCard.hidden) return;
+  refCardFor = ref;
+  const ver = settings.defVer, verEl = el("span", { class: "hint", text: ver });
+  const body = el("div", { class: "ref-card-body" }, el("span", { class: "spin" }), " Loading the text…");
+  refCard.replaceChildren(el("div", { class: "ref-card-h" }, el("b", { text: ref }), verEl), body,
+    el("div", { class: "ref-card-f" }, el("a", { href: bgLink(ref), target: "_blank", rel: "noopener", text: "Bible Gateway" }), logosA(ref)));
+  refCard.hidden = false; placeRefCard(rect);
+  refText(ref, ver).then(r => { if (refCardFor !== ref) return; body.innerHTML = scBodyHtml(r.t); verEl.textContent = r.ver; placeRefCard(rect); },
+    () => { if (refCardFor !== ref) return; body.replaceChildren(el("span", { class: "hint", text: "Couldn't load the text just now. The links below open the passage." })); placeRefCard(rect); });
+}
+function hideRefCard(now) {
+  clearTimeout(refShowT); clearTimeout(refHideT);
+  const go = () => { refCard.hidden = true; refCardFor = null; };
+  if (now) go(); else refHideT = setTimeout(go, 240);
+}
+function refHoverSet(ref, rect) {
+  if (ref === refHover) { if (ref) clearTimeout(refHideT); return; }
+  refHover = ref; clearTimeout(refShowT);
+  if (ref) { clearTimeout(refHideT); refShowT = setTimeout(() => showRefCard(ref, rect), 320); } else hideRefCard();
+}
+const refLinkOf = e => e.target && e.target.closest ? e.target.closest("a.pb-ref") : null;
+const refLinkRect = a => a.getClientRects()[0] || a.getBoundingClientRect();
+ed.addEventListener("mousemove", e => {
+  if (e.buttons || refTouch) return; const x = e.clientX, y = e.clientY;
+  cancelAnimationFrame(refRaf); refRaf = requestAnimationFrame(() => { const h = refAtPoint(x, y); refHoverSet(h && h.ref, h && h.rect); });
+});
+ed.addEventListener("mouseleave", () => { cancelAnimationFrame(refRaf); refHoverSet(null); });
+ed.addEventListener("input", () => { if (!refCard.hidden) hideRefCard(true); });
+ed.addEventListener("click", e => {
+  if (refTouch) { const h = refAtPoint(e.clientX, e.clientY); if (h) showRefCard(h.ref, h.rect); return; }
+  if (!(e.ctrlKey || e.metaKey)) return;
+  const h = refAtPoint(e.clientX, e.clientY); if (!h) return;
+  e.preventDefault(); el("a", { href: bgLink(h.ref), target: "_blank", rel: "noopener" }).click();   // Ctrl or Command and a click opens it, as in a word processor
+});
+refCard.addEventListener("mouseenter", () => clearTimeout(refHideT));
+refCard.addEventListener("mouseleave", () => { if (!refTouch) { refHover = null; hideRefCard(); } });
+document.addEventListener("mouseover", e => { const a = refLinkOf(e); if (a && !refTouch) refHoverSet(a.dataset.ref, refLinkRect(a)); });
+document.addEventListener("mouseout", e => { if (refLinkOf(e) && !refTouch) refHoverSet(null); });
+document.addEventListener("focusin", e => { const a = refLinkOf(e); if (a && !refTouch) showRefCard(a.dataset.ref, refLinkRect(a)); });
+document.addEventListener("focusout", e => { if (refLinkOf(e)) hideRefCard(); });
+document.addEventListener("pointerdown", e => {
+  refTouch = e.pointerType === "touch" || e.pointerType === "pen";
+  if (!refCard.hidden && !refCard.contains(e.target) && !refLinkOf(e)) hideRefCard(true);
+}, true);
+document.addEventListener("click", e => {   // a tap shows the passage first; the card's links, or a second tap, open it
+  const a = refLinkOf(e); if (!a || !refTouch || (refCardFor === a.dataset.ref && !refCard.hidden)) return;
+  e.preventDefault(); showRefCard(a.dataset.ref, refLinkRect(a));
+});
+document.addEventListener("scroll", e => { if (!refCard.hidden && !refCard.contains(e.target)) { refHover = null; hideRefCard(true); } }, true);
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !refCard.hidden) { refHover = null; hideRefCard(true); } });
+
 /* inserting */
 function insertScripture(ref, ver, opts = {}) {
   let range = opts.range;
@@ -9950,7 +10072,7 @@ async function verShow() {
   for (const id of ["ver-restore", "ver-copy", "ver-rename", "ver-del"]) $("#" + id).disabled = !v;
   $("#ver-diff").disabled = !v; $("#ver-diff-l").hidden = !v;
   $("#ver-name").textContent = v ? `${new Date(v.at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })} · ${verKindText(v)}` : "The sermon as it is now";
-  if (!v) { $("#ver-meta").textContent = "Choose a version on the left to read it."; doc.innerHTML = sanitize(S.html || ""); doc.classList.remove("diff"); return; }
+  if (!v) { $("#ver-meta").textContent = "Choose a version on the left to read it."; doc.innerHTML = sanitize(S.html || ""); linkRefs(doc); doc.classList.remove("diff"); return; }
   $("#ver-meta").textContent = "";
   try {
     const p = await verLoad(S.id, v, verAll); if (verShown !== token) return;
@@ -9958,7 +10080,7 @@ async function verShow() {
     $("#ver-meta").textContent = bits.filter(Boolean).join(" · ");
     const diff = $("#ver-diff").checked; doc.classList.toggle("diff", diff);
     if (diff) { const nodes = verDiffNodes(plainFromHtml(p.html || ""), plainFromHtml(S.html || "")); doc.replaceChildren(el("p", { class: "hint ver-key" }, el("ins", { text: "added since" }), document.createTextNode(" "), el("del", { text: "removed since" })), ...nodes); if (!doc.querySelector("ins:not(.ver-key ins),del:not(.ver-key del)")) doc.prepend(el("p", { class: "hint", text: "The manuscript reads the same as it does now. The details, study or slides may differ." })); }
-    else doc.innerHTML = sanitize(p.html || "") || "<p class=\"hint\">This version's manuscript was empty.</p>";
+    else { doc.innerHTML = sanitize(p.html || "") || "<p class=\"hint\">This version's manuscript was empty.</p>"; linkRefs(doc); }
     doc.scrollTop = 0;
   } catch (e) { console.warn("version", e); if (verShown === token) doc.replaceChildren(el("p", { class: "hint", text: "This version couldn't be opened just now. Try again in a moment." })); }
 }
