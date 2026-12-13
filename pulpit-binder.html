@@ -1939,6 +1939,9 @@ body.sb-collapsed .sc-m{display:block}
 .btn.continue svg{flex:none;color:var(--muted)}
 /* the account: the saved mark, and one button for Settings and who is signed in */
 .acct{display:flex;align-items:center;gap:8px;flex:none;min-width:0}
+/* a tablet's top bar stays on one line: the name gives way to the mark when room is short, and the sections can be swiped sideways before the account ever wraps */
+@media (min-width:701px) and (max-width:1099px){.top-row{flex-wrap:nowrap}.top-row .brand,.top-row #btn-new-top{flex:none}.top-row .tabs{flex:0 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none}.top-row .tabs::-webkit-scrollbar{display:none}.top-row .tabs .tabs-in,.top-row .tab{flex:none}.top-row .spacer{min-width:0}}
+@media (min-width:701px) and (max-width:900px){.top-row .brand{font-size:0;gap:0}}
 .acct .menu-wrap{display:flex;min-width:0}
 .acct-btn{display:flex;align-items:center;gap:10px;min-height:var(--ctl);min-width:0;padding:3px;border:1px solid transparent;background:transparent;border-radius:999px;cursor:pointer;color:var(--ink);font:inherit;font-weight:600;font-size:14px;text-align:left}
 .acct-btn:hover{background:var(--sunk)}
