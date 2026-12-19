@@ -8133,18 +8133,21 @@ function esCount(fromNumber) {
   const v = Math.round(+$("#es-words").value);
   $("#es-lenhint").textContent = v >= 5 ? `About ${Math.min(3000, v)} words (now ${n}).` : `Type at least 5 words (now ${n}).`;
 }
-/* a highlight made by triple-click or by dragging past the end of a paragraph ends at the start of the next block; move both ends onto the words */
+/* a highlight often starts at the end of the paragraph above (Shift+Down from the end of a line, a drag begun in the margin) and
+   one made by triple-click ends at the start of the next block; move both ends onto the highlighted words themselves */
 function normRange(r) {
   const w = document.createTreeWalker(ed, NodeFilter.SHOW_TEXT, { acceptNode: n => n.parentElement.closest(".pb-slide,.pb-scripture") || !n.data.trim() ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
-  let first = null, last = null, n;
+  let first = null, a = 0, last = null, z = 0, n;
   while ((n = w.nextNode())) {
-    if (!first && r.comparePoint(n, n.length) >= 0) first = n;
-    if (r.comparePoint(n, 0) <= 0) last = n; else break;
+    if (r.comparePoint(n, 0) > 0) break;            // past the end of the highlight
+    if (r.comparePoint(n, n.length) < 0) continue;  // before its start
+    const from = n === r.startContainer ? r.startOffset : 0, to = n === r.endContainer ? r.endOffset : n.length;
+    if (!n.data.slice(from, to).trim()) continue;   // none of this node's words are highlighted
+    if (!first) { first = n; a = from; }
+    last = n; z = to;
   }
-  if (!first || !last) return r;
-  const out = document.createRange();
-  out.setStart(first, first === r.startContainer ? r.startOffset : 0);
-  out.setEnd(last, last === r.endContainer ? r.endOffset : last.length);
+  if (!first) return r;
+  const out = document.createRange(); out.setStart(first, a); out.setEnd(last, z);
   return out.collapsed ? r : out;
 }
 function openEdit() {
@@ -9014,8 +9017,9 @@ function replaceSlides(idx, count, newSlides) {
 $("#btn-make-slide").onclick = () => {
   const info = selInfo(); if (!info) return;
   let text = info.text; if (words(text).length > 120) text = text.split(/\s+/).slice(0, 120).join(" ") + "…";
-  const target = topBlock(info.r.startContainer);
-  openPicker({ kind: "text", text, range: info.r.cloneRange(), target });
+  const range = normRange(info.r.cloneRange()), target = topBlock(range.startContainer);   // the cue goes at the highlighted words, not at the end of the paragraph above
+  if (!target) return;
+  openPicker({ kind: "text", text, range, target });
   getSelection().removeAllRanges();
 };
 
