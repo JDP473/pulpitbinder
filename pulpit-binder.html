@@ -750,6 +750,14 @@ body.sg-resizing{cursor:col-resize;user-select:none}
 @media (max-width:1180px){.edit{grid-template-columns:minmax(0,1fr)}}
 .ed-wrap{display:grid;grid-template-columns:clamp(150px,9.5vw,236px) minmax(0,1fr);gap:10px;align-items:start}
 .gutter{position:relative;min-height:200px}
+.tb[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent)}
+.g-item{position:relative}
+.g-mv{position:absolute;top:4px;right:4px;display:flex;gap:3px;opacity:0;transition:opacity .12s}
+.g-item:hover .g-mv,.g-mv:focus-within{opacity:1}
+.g-mv button{width:24px;height:24px;padding:0;border:0;border-radius:6px;background:rgba(10,14,20,.78);color:#fff;font:600 13px/1 var(--f-ui);cursor:pointer;display:grid;place-items:center}
+.g-mv button:hover:not(:disabled),.g-mv button:focus-visible{background:var(--accent);color:var(--accent-ink)}
+.g-mv button:disabled{opacity:.35;cursor:default}
+@media (pointer:coarse){.g-mv{opacity:1}.g-mv button{width:32px;height:32px}}
 .g-empty{font-size:12.5px;color:var(--muted);padding:12px 4px;line-height:1.4}
 .g-rail{position:absolute;right:0;width:4px;border-radius:2px;background:var(--accent)}
 .g-rail.alt{opacity:.45}
@@ -776,7 +784,7 @@ body.sg-resizing{cursor:col-resize;user-select:none}
 .g-pop-zoom{position:absolute;right:6px;bottom:6px;font:600 11.5px var(--f-ui);padding:3px 8px;border-radius:999px;background:rgba(10,14,20,.78);color:#fff;pointer-events:none}
 .g-pop-h{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.07em}
 .editor .hot{outline:2px solid var(--accent);outline-offset:4px;border-radius:3px}
-@media (max-width:640px){.ed-wrap{grid-template-columns:minmax(0,1fr)}.gutter{display:none}#editor .pb-slide{cursor:pointer}}
+@media (max-width:640px){.ed-wrap{grid-template-columns:minmax(0,1fr)}.gutter{display:none}#tb-gexp{display:none}#editor .pb-slide{cursor:pointer}}
 .ed-col{display:flex;flex-direction:column;gap:10px;min-width:0}
 .ed-toolbar{position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--hdr-h,110px) - 1px);z-index:7;box-shadow:0 6px 14px -10px rgba(0,0,0,.35);display:flex;flex-wrap:wrap;gap:4px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:6px}
 .ed-toolbar .sep{width:1px;height:22px;background:var(--line);margin:0 4px}
@@ -2267,6 +2275,7 @@ body.sb-collapsed .sc-m{display:block}
           <button class="tb wide tb-sc" id="tb-scripture" title="Insert a Scripture section. Or type a reference and press Tab.">+ Scripture</button>
           <select id="ed-slide" aria-label="Insert slide cue"></select>
           <button class="tb wide" id="tb-preview" title="See the slides full screen and scroll through them">Preview slides</button>
+          <button class="tb wide" id="tb-gexp" aria-pressed="false" title="Show every slide at full size beside the text, opening space between paragraphs where the slides need it">Expand slides</button>
           <span class="sep"></span>
           <span class="tb-group"><button class="tb" data-cmd="undo" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button><button class="tb" data-cmd="redo" title="Redo" aria-label="Redo">↷</button></span>
           <div class="spacer keep"></div>
@@ -5853,6 +5862,7 @@ function applyHist(u) {
     Object.assign(S, u.deck); S.slides = u.slides; S.manual = u.manual; applyPdf(); liveDeckSoon(); S.deckVer = Date.now(); cacheDeck = null; renderDeckStatus(); renderBindings(); renderTags(); if (view === "present") renderPresent();
   }
   if (u.slides && (u.slides.length !== S.slides.length || u.slides.some((x, i) => x !== S.slides[i]))) { S.slides = u.slides; S.manual = u.manual; S.deckVer = Date.now(); deckViewsSoon(); }
+  else if (u.manual && JSON.stringify(u.manual) !== JSON.stringify(S.manual)) S.manual = u.manual;   // a pin taken off when a slide was moved
   if (u.meta) { S.meta = { ...u.meta }; loadForm(); renderTags(); refreshLibrary(); }
   refreshCueLabels(); onEdit(true);
   if (u.caret) { try { ed.focus({ preventScroll: true }); const [a, ao] = edPoint(u.caret[0]), [b, bo] = edPoint(u.caret[1]), r = document.createRange(); r.setStart(a, ao); r.setEnd(b, bo); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); } catch {} }
@@ -6396,33 +6406,90 @@ function slideHdLinks(sl) {
   return box.children.length ? box : null;
 }
 function closeGutterPop() { if (gutterPop) { gutterPop.remove(); gutterPop = null; } }
+/* Moving a slide from the slide column: it comes up one paragraph earlier or later. A slide cannot pass the slide before or
+   after it, but it can join that slide's paragraph. The move is written as slide cues, so it stays put. */
+function slideStarts() { const m = new Map(); for (const x of buildSteps()) if (x.slide != null && x.sec != null && !m.has(x.slide)) m.set(x.slide, x.sec); return m; }
+function gMoveTo(N, dir, st = slideStarts()) {
+  const i = st.get(N); if (i == null) return -1; const j = i + dir;
+  if (j < 0 || j >= sections.length || (dir > 0 && N === 0)) return -1;   // the first slide is up from the first word
+  if (dir < 0 ? N > 0 && !(st.get(N - 1) <= j) : N < S.slides.length - 1 && !(st.get(N + 1) >= j)) return -1;
+  return j;
+}
+let gFocus = null;
+function gMoveSlide(N, dir) {
+  const st = slideStarts(), i = st.get(N), j = gMoveTo(N, dir, st); if (j < 0) return false;
+  const groups = groupBlocks([...ed.children]); if (groups.length !== sections.length) return false;
+  const at = sec => [...st].filter(([, v]) => v === sec).map(([k]) => k).sort((a, b) => a - b), rest = at(i).filter(x => x !== N), there = at(j);
+  const before = ed.innerHTML, man = { ...S.manual };
+  snapshot();
+  const setCue = (si, a, k) => {   // the one cue for this paragraph: slides a to a + k - 1, or none
+    const kids = [...ed.children], from = si ? kids.indexOf(groups[si - 1].els[groups[si - 1].els.length - 1]) + 1 : 0, to = kids.indexOf(groups[si].els[groups[si].els.length - 1]);
+    kids.slice(from, to).forEach(e => { if (e.classList.contains("pb-slide")) e.remove(); });
+    delete S.manual[sections[si].key];
+    if (a != null) { const t = document.createElement("template"); t.innerHTML = slideCueHtml(a + 1, k); ed.insertBefore(t.content, groups[si].els[0]); }
+  };
+  setCue(i, rest.length ? rest[0] : null, rest.length);
+  if (dir < 0) setCue(j, there.length ? there[0] : N, there.length ? N - there[0] + 1 : 1);
+  else setCue(j, N, there.length ? there[there.length - 1] - N + 1 : 1);
+  S.html = ed.innerHTML; S.transcript = plainFromHtml(S.html); rebuild();
+  if (slideStarts().get(N) !== j) {   // the rest of the deck did not allow it: put everything back
+    undoStack.pop(); updateHist(); ed.innerHTML = before; S.manual = man; S.html = before; S.transcript = plainFromHtml(before); rebuild(); queueGutter();
+    toast("That slide could not be moved there. Put the cursor where it belongs and use Slide cue in the toolbar."); return false;
+  }
+  gFocus = [N, dir]; refreshCueLabels(); onEdit(true);
+  toast(`Slide ${N + 1} now comes up one paragraph ${dir < 0 ? "earlier" : "later"}. Undo puts it back.`); return true;
+}
+/* Expanded: every slide at full size, with space opened between paragraphs where the slides need it. The space is drawn by a
+   style rule, so nothing is added to the manuscript itself. */
+let gExp = false; try { gExp = localStorage.getItem("pb-g-exp") === "1"; } catch {}
+const gGaps = document.createElement("style"); document.head.append(gGaps);
+function setGExp(on) { gExp = !!on; try { localStorage.setItem("pb-g-exp", gExp ? "1" : "0"); } catch {} $("#tb-gexp").setAttribute("aria-pressed", String(gExp)); $("#tb-gexp").textContent = gExp ? "Collapse slides" : "Expand slides"; renderGutter(); }
 function renderGutter() {
   if (view !== "edit") return;
-  const g = $("#gutter"); closeGutterPop(); g.replaceChildren();
-  const edBox = ed.getBoundingClientRect(); g.style.height = edBox.height + "px";
+  const g = $("#gutter"); closeGutterPop(); g.replaceChildren(); gGaps.textContent = "";
+  let edBox = ed.getBoundingClientRect(); g.style.height = edBox.height + "px";
   if (!S.slides.length) { g.append(el("div", { class: "g-empty", text: "Add slides under Details to see them here, beside the text they go with." })); return; }
   const groups = groupBlocks([...ed.children]);
   if (groups.length !== sections.length) { S.html = ed.innerHTML; S.transcript = plainFromHtml(S.html); rebuild(); if (groupBlocks([...ed.children]).length !== sections.length) return; }
   if (!groups.length) return;
-  const tops = groups.map(gr => gr.els[0].getBoundingClientRect().top - edBox.top);
+  let tops = groups.map(gr => gr.els[0].getBoundingClientRect().top - edBox.top);
   const st = buildSteps();
   const starts = []; let prev = null;
   st.forEach(x => { if (x.slide != null && x.slide !== prev && x.sec != null) starts.push(x); if (x.slide != null) prev = x.slide; });
   // one cluster per paragraph where slides change
   const clusters = [];
   for (const x of starts) { const c = clusters[clusters.length - 1]; if (c && c.sec === x.sec) c.items.push(x); else clusters.push({ sec: x.sec, items: [x] }); }
+  const W = Math.min(216, g.clientWidth - 14), TH = W / (S.aspect || 16 / 9), exp = gExp && g.clientWidth > 0;
+  if (exp) {   // open room above each paragraph whose slides would otherwise run into the ones before
+    const kids = [...ed.children], rules = []; let bottom = -Infinity, shift = 0;
+    clusters.forEach(c => {
+      let y = tops[c.sec] + shift; const need = bottom + 10 - y;
+      if (need > 0) {
+        let e = groups[c.sec].els[0], p = e.previousElementSibling; while (p && (p.classList.contains("pb-slide") || !blockText(p))) { if (p.classList.contains("pb-slide")) e = p; p = p.previousElementSibling; }   // a cue line stays with its paragraph
+        const pv = e.previousElementSibling, cur = pv ? e.getBoundingClientRect().top - pv.getBoundingClientRect().bottom : parseFloat(getComputedStyle(e).marginTop) || 0;
+        rules.push(`#editor > :nth-child(${kids.indexOf(e) + 1}){margin-top:${(Math.max(0, cur) + need).toFixed(1)}px !important}`); shift += need; y += need;
+      }
+      bottom = y + c.items.length * (TH + 26) - 4;
+    });
+    gGaps.textContent = rules.join("\n");
+    edBox = ed.getBoundingClientRect(); tops = groups.map(gr => gr.els[0].getBoundingClientRect().top - edBox.top);
+    g.style.height = Math.max(edBox.height, bottom + 8) + "px";
+  }
+  const moves = startsOf => x => {
+    const mk = (d, glyph, label) => { const ok = gMoveTo(x.slide, d, startsOf) >= 0; return el("button", { type: "button", "data-n": String(x.slide), "data-d": String(d), title: label, "aria-label": `Slide ${x.slide + 1}: ${label.toLowerCase()}`, text: glyph, disabled: ok ? null : "", onclick: e => { e.stopPropagation(); gMoveSlide(x.slide, d); } }); };
+    return el("div", { class: "g-mv" }, mk(-1, "↑", "Bring up one paragraph earlier"), mk(1, "↓", "Bring up one paragraph later"));
+  }, mv = moves(slideStarts());
   clusters.forEach((c, i) => {
     const y0 = tops[c.sec], y1 = i + 1 < clusters.length ? tops[clusters[i + 1].sec] - 6 : edBox.height - 12;
     const rail = el("div", { class: "g-rail" + (i % 2 ? " alt" : "") }); rail.style.top = y0 + "px"; rail.style.height = Math.max(8, y1 - y0) + "px";
     g.append(rail);
   });
-  const W = Math.min(216, g.clientWidth - 14), TH = W / (S.aspect || 16 / 9);
   let bottom = -Infinity;
   clusters.forEach((c, ci) => {
     const anchor = tops[c.sec];
     const room = (ci + 1 < clusters.length ? tops[clusters[ci + 1].sec] : edBox.height) - Math.max(anchor, bottom + 4);
-    const fullH = TH + 22 + (c.items.length > 1 ? 22 : 0);
-    const compact = room < fullH || bottom + 4 > anchor + 8;
+    const fullH = exp ? c.items.length * (TH + 26) - 4 : TH + 22 + (c.items.length > 1 ? 22 : 0);
+    const compact = !exp && (room < fullH || bottom + 4 > anchor + 8);
     const y = Math.max(anchor, bottom + 4);
     const sec = sections[c.sec];
     const hot = on => groups[c.sec].els.forEach(e => e.classList.toggle("hot", on));
@@ -6434,17 +6501,21 @@ function renderGutter() {
       b.onmouseenter = () => hot(true); b.onmouseleave = () => hot(false); b.onfocus = () => hot(true); b.onblur = () => hot(false);
       b.onclick = e => { e.stopPropagation(); openGutterPop(box, x); };
       b.ondblclick = e => { e.stopPropagation(); openPreview(x.slide); };
+      b.onkeydown = e => { if (e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) { e.preventDefault(); gMoveSlide(x.slide, e.key === "ArrowUp" ? -1 : 1); } };
+      b.dataset.n = String(x.slide);
       return b;
     };
     if (compact) { const row = el("div", { class: "g-row" }); c.items.forEach(x => row.append(chip(x, false))); box.append(row); }
+    else if (exp) c.items.forEach(x => box.append(el("div", { class: "g-item" }, chip(x, true), mv(x))));
     else {
-      box.append(chip(c.items[0], true));
+      box.append(el("div", { class: "g-item" }, chip(c.items[0], true), mv(c.items[0])));
       if (c.items.length > 1) { const row = el("div", { class: "g-row" }, el("span", { class: "g-then", text: "then" })); c.items.slice(1).forEach(x => row.append(chip(x, false))); box.append(row); }
     }
     if (y - anchor > 4) { const tick = el("div", { class: "g-tick" }); tick.style.top = anchor + "px"; tick.style.height = (y - anchor) + "px"; g.append(tick); }
     g.append(box);
     bottom = y + (compact ? 26 : fullH);
   });
+  if (gFocus) { const [n, d] = gFocus; gFocus = null; const b = g.querySelector(`.g-mv button[data-n="${n}"][data-d="${d}"]:not(:disabled)`) || g.querySelector(`.g-thumb[data-n="${n}"]`); if (b) b.focus({ preventScroll: true }); }
 }
 function openGutterPop(anchorEl, x) {
   closeGutterPop();
@@ -6464,7 +6535,10 @@ function openGutterPop(anchorEl, x) {
     el("label", { class: "g-pop-h", for: "g-pop-sel", text: "This paragraph shows" }), sel,
     slideHdLinks(S.slides[x.slide]),
     S.slides[x.slide] ? el("button", { type: "button", class: "btn primary", text: S.slides[x.slide].made ? "Edit slide" : "Change kind of slide", onclick: () => editSlide(x.slide) }) : null,
-    el("div", { class: "sg-act" }, S.slides[x.slide] ? el("button", { class: "btn ghost", text: "View full screen", onclick: () => openPreview(x.slide) }) : null, S.slides[x.slide] ? el("button", { class: "btn ghost", text: "Copy picture", title: "Copy this slide as a full-size picture to paste into PowerPoint", onclick: () => copySlidePic(x.slide) }) : null, S.slides[x.slide] && S.slides[x.slide].img ? el("button", { class: "btn ghost", text: "Replace picture", onclick: () => replacePicture(x.slide) }) : null, S.slides[x.slide] && S.slides[x.slide].made ? el("button", { class: "btn ghost", text: "Delete slide", onclick: () => { closeGutterPop(); deleteSlideAt(x.slide); } }) : null, x.extra ? placeHere : null, el("button", { class: "btn ghost", text: "Close", onclick: closeGutterPop })));
+    el("div", { class: "sg-act" }, S.slides[x.slide] ? el("button", { class: "btn ghost", text: "View full screen", onclick: () => openPreview(x.slide) }) : null, S.slides[x.slide] ? el("button", { class: "btn ghost", text: "Copy picture", title: "Copy this slide as a full-size picture to paste into PowerPoint", onclick: () => copySlidePic(x.slide) }) : null, S.slides[x.slide] && S.slides[x.slide].img ? el("button", { class: "btn ghost", text: "Replace picture", onclick: () => replacePicture(x.slide) }) : null, S.slides[x.slide] && S.slides[x.slide].made ? el("button", { class: "btn ghost", text: "Delete slide", onclick: () => { closeGutterPop(); deleteSlideAt(x.slide); } }) : null, x.extra ? placeHere : null,
+      el("button", { class: "btn ghost", text: "↑ Earlier", title: "Bring this slide up one paragraph earlier", disabled: gMoveTo(x.slide, -1) >= 0 ? null : "", onclick: () => gMoveSlide(x.slide, -1) }),
+      el("button", { class: "btn ghost", text: "↓ Later", title: "Bring this slide up one paragraph later", disabled: gMoveTo(x.slide, 1) >= 0 ? null : "", onclick: () => gMoveSlide(x.slide, 1) }),
+      el("button", { class: "btn ghost", text: "Close", onclick: closeGutterPop })));
   pop.style.top = anchorEl.style.top; pop.onclick = e => e.stopPropagation();
   $("#gutter").append(pop); gutterPop = pop; sel.focus({ preventScroll: true });
 }
@@ -7774,6 +7848,7 @@ function closePreview(quiet) {
     else if (go) { e.preventDefault(); pvGo(pv.cur + go); }
     else if (k === "Home") { e.preventDefault(); pvGo(0); } else if (k === "End") { e.preventDefault(); pvGo(pv.figs.length - 1); }
   }, true);
+  $("#tb-gexp").onclick = () => setGExp(!gExp); $("#tb-gexp").setAttribute("aria-pressed", String(gExp)); $("#tb-gexp").textContent = gExp ? "Collapse slides" : "Expand slides";
   $("#tb-preview").onclick = () => openPreview(0); $("#sl-preview").onclick = () => { const c = document.activeElement && document.activeElement.closest(".sl-card"); openPreview(c ? +c.dataset.i : 0); };
   // the size of the slides on the Slides tab, remembered on this device
   const sz = $("#sl-size"), grid = $("#sl-grid"), set = v => { grid.style.setProperty("--sl-w", v + "px"); grid.classList.add("sized"); };
