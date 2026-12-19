@@ -8487,7 +8487,7 @@ function headingAbove(target) {
 }
 function outlinePointAt(target) {
   let num = "", text = "", c1 = 0, c2 = 0;
-  for (const e of ed.children) { if (e === target) break; const lv = levelOf(e); if (lv === 1) { c1++; c2 = 0; } else if (lv === 2) { c2++; num = ROMAN(c2) + "."; text = blockText(e); } }
+  for (const e of ed.children) { const lv = levelOf(e); if (lv === 1) { c1++; c2 = 0; } else if (lv === 2) { c2++; num = ROMAN(c2) + "."; text = blockText(e); } if (e === target) break; }   // a point's own heading counts as that point, not the one before
   return { num, text };
 }
 const srcPlain = () => mk.src.kind === "scripture" ? scPlainText(mk.src.tokens) : mk.src.text;

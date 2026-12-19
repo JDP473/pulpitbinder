@@ -48,6 +48,30 @@ async def main():
         print("ok  " if ok else "FAIL", w, how, "| selected:", sel, "|", r, "empties before", e0, errs)
         if how == "prevEnd": await page.screenshot(path=str(OUT / f"selslide_made_{w}_{scheme}.png"))
         await ctx.close()
+    # highlighting a main point's own heading: the outline slide marks that point, and the Main point slide shows it, not the point before
+    for w, scheme in [(1400, "light"), (390, "dark")]:
+      for kind, made in [("Sermon outline", "outline"), ("Main point", "point")]:
+        ctx = await b.new_context(viewport={"width": w, "height": 900}, color_scheme=scheme); await ctx.add_init_script(INIT)
+        page = await ctx.new_page(); errs = []; page.on("pageerror", lambda e: errs.append(str(e)))
+        async def route(r):
+          u = r.request.url
+          if u.startswith("https://x.test/"): await r.fulfill(body="<!doctype html><html><head><meta charset=utf8><meta name=viewport content='width=device-width,initial-scale=1'><style>body{margin:0}[hidden]{display:none!important}</style></head><body>"+HTML+"</body></html>", content_type="text/html")
+          else: await r.abort()
+        await page.route("**/*", route)
+        await page.goto("https://x.test/#edit"); await page.wait_for_timeout(1200)
+        heads = await page.evaluate("""() => { const ed = document.querySelector('#editor'); let hs = [...ed.querySelectorAll(':scope > h2')];
+          if (hs.length < 2) { const ps = [...ed.querySelectorAll(':scope > p')].filter(p => !p.querySelector('*')); ['First point here', 'Second point here', 'Third point here'].forEach((t, i) => { const h = document.createElement('h2'); h.textContent = t; ps[1 + i * 2].before(h); }); ed.dispatchEvent(new InputEvent('input', { bubbles: true })); hs = [...ed.querySelectorAll(':scope > h2')]; }
+          const h = hs[1], r = document.createRange(); r.selectNodeContents(h); h.scrollIntoView({ block: 'center' }); ed.focus(); const s = getSelection(); s.removeAllRanges(); s.addRange(r); return hs.map(x => x.textContent.trim()); }""")
+        await page.wait_for_timeout(500)
+        await page.click("#btn-make-slide"); await page.wait_for_timeout(200)
+        await page.click(f"#mk-kinds button:has-text('{kind}')"); await page.wait_for_timeout(300)
+        if made == "outline": await page.screenshot(path=str(OUT / f"selslide_outline_{w}_{scheme}.png"))
+        await page.click("#mk-add"); await page.wait_for_timeout(400)
+        sl = await page.evaluate(f"(() => {{ const s = S.slides.find(s => s.made === '{made}'); return s ? {{ on: s.on, items: s.items, num: s.num, text: s.text }} : null; }})()")
+        ok = bool(sl) and not errs and ((sl["on"] == 1 and heads[1] in sl["items"][1]) if made == "outline" else (sl["text"] == heads[1] and sl["num"] == "II."))
+        bad += not ok
+        print("ok  " if ok else "FAIL", w, kind, "| headings:", heads, "|", sl, errs)
+        await ctx.close()
     await b.close()
   print("ALL OK" if not bad else f"{bad} FAILED"); raise SystemExit(1 if bad else 0)
 asyncio.run(main())
