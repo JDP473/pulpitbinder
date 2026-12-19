@@ -286,6 +286,8 @@ main{padding-block:18px 40px}
 .slide.made .mk-oi{display:flex;gap:1.8cqw;align-items:baseline}
 .slide.made .mk-oi b{flex:none;min-width:1.9em;font-family:var(--mk-head,var(--f-read))}
 .slide.made .mk-oi.off{opacity:.42}
+.slide.made .mk-oi.in1{margin-left:2.2em;font-size:.88em}
+.slide.made .mk-oi.in2{margin-left:4.4em;font-size:.8em}
 .slide.made .mk-refs .mk-oi b{min-width:30%;white-space:nowrap;font-family:var(--mk-label,var(--f-ui));font-weight:700}
 .slide.made .mk-rule{flex:none;width:9cqw;height:.45cqw;border-radius:.3cqw;align-self:center}
 .slide.made-points .mk-rule,.slide.made-outline .mk-rule,.slide.made-refs .mk-rule,.slide.made.th-al-left .mk-rule{align-self:flex-start}
@@ -336,6 +338,11 @@ main{padding-block:18px 40px}
 .spin{width:16px;height:16px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--accent);animation:spin 0.9s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .mk-fields{display:flex;flex-direction:column;gap:10px;min-width:0}
+.mk-checks{display:flex;flex-direction:column;gap:1px;max-height:210px;overflow:auto;border:1px solid var(--line);border-radius:var(--r-sm);padding:4px;background:var(--surface)}
+.mk-check{display:flex;gap:8px;align-items:baseline;padding:5px 6px;border-radius:4px;font-size:14px;line-height:1.3;cursor:pointer;color:var(--ink)}
+.mk-check:hover{background:var(--sunk)}
+.mk-check input{flex:none;accent-color:var(--accent);width:15px;height:15px;margin:0;transform:translateY(2px)}
+@media (pointer:coarse){.mk-check{padding-block:10px}.mk-check input{width:18px;height:18px}}
 .mk-fields textarea{font-family:var(--f-read);font-size:14.5px}
 .sec .pb-sc-ref{pointer-events:none}
 .sec .pb-scripture{max-width:46em}
@@ -8348,7 +8355,7 @@ function renderMade(box, s, sec, pres, nav) {
       if (s.title) { wrap.append(el("div", { class: "mk-title", text: s.title })); rule(); }
       const items = s.items || [], ol = el("div", { class: "mk-ol" + (s.made === "refs" ? " mk-refs" : "") }); ol.style.fontSize = +((items.length <= 4 ? 3.6 : items.length <= 6 ? 3 : 2.5) * ts).toFixed(3) + "cqw";
       items.forEach((it, i) => { const m = s.made === "refs" ? [0, it.r, it.t] : String(it).match(OL_NUM) || [0, (i + 1) + ".", String(it)], n = el("b", { text: m[1] }); n.style.color = th.accent;
-        ol.append(el("div", { class: "mk-oi" + (s.made === "outline" && s.on >= 0 && s.on !== i ? " off" : "") }, n, m[2] ? el("span", { text: m[2] }) : null)); });
+        ol.append(el("div", { class: "mk-oi" + (s.made === "outline" && s.on >= 0 && s.on !== i ? " off" : "") + (s.made === "outline" && s.ind && s.ind[i] ? " in" + Math.min(2, s.ind[i]) : "") }, n, m[2] ? el("span", { text: m[2] }) : null)); });
       wrap.append(ol); break;
     }
     case "blank": break;
@@ -8498,6 +8505,35 @@ function outlinePointAt(target) {
   for (const e of ed.children) { const lv = levelOf(e); if (lv === 1) { c1++; c2 = 0; } else if (lv === 2) { c2++; num = ROMAN(c2) + "."; text = blockText(e); } if (e === target) break; }   // a point's own heading counts as that point, not the one before
   return { num, text };
 }
+/* The Sermon outline slide. A slide can show the whole sermon's main points or one section of it: the section's heading is the
+   slide's title and the headings beneath it, the ones ticked, are its lines. It starts on the section the slide is being made in. */
+function olCtx() {
+  if (mk.ol) return mk.ol;
+  const kids = [...ed.children], c = [0, 0, 0, 0, 0], H = [];
+  kids.forEach((e, at) => { const lv = levelOf(e); if (!lv) return; c[lv]++; for (let l = lv + 1; l <= 4; l++) c[l] = 0;
+    H.push({ at, lv, text: blockText(e) || "(untitled heading)", num: lv === 2 ? ROMAN(c[2]) + "." : lv === 3 ? LETTER(c[3]) + "." : lv === 4 ? c[4] + "." : "" }); });
+  H.forEach((h, k) => { h.kids = []; for (let j = k + 1; j < H.length && H[j].lv > h.lv; j++) h.kids.push(j); h.label = `${h.num} ${h.text}`.trim(); });
+  const lvs = [1, 2, 3, 4].filter(l => H.some(h => h.lv === l)), top = lvs.find(l => H.filter(h => h.lv === l).length > 1) || lvs[0] || 0;   // the top level is the first one with more than one heading, so a lone title heading is not a section
+  const ti = kids.indexOf(mk.src.target), here = ti < 0 ? -1 : H.reduce((a, h, k) => h.at <= ti ? k : a, -1);
+  const parent = j => { for (let i = j - 1; i >= 0; i--) if (H[i].lv < H[j].lv) return i; return -1; };
+  return mk.ol = { H, top, here, parent };
+}
+const OL_MAX = 8;
+const olLines = t => String(t || "").split("\n").filter(x => x.trim()).map(x => ({ t: x.trim(), ind: Math.min(2, Math.round(x.match(/^\s*/)[0].replace(/\t/g, "    ").length / 4)) }));
+const olCands = d => { const { H } = olCtx(); return d.sec === "all" ? H.map((_, k) => k) : H[+d.sec] ? H[+d.sec].kids : []; };
+function olFill(d) {   // a section was chosen: tick everything in it down to the next heading of its own level, or only its first level when that is too many for a slide
+  const { H, top } = olCtx(), c = olCands(d);
+  if (d.sec === "all") d.pick = c.filter(k => H[k].lv === top);
+  else { const first = Math.min(...c.map(k => H[k].lv)); d.pick = c.length <= OL_MAX ? [...c] : c.filter(k => H[k].lv === first); }
+  d.ttl = d.sec === "all" ? S.meta.title || "" : H[+d.sec].label;
+  olApply(d);
+}
+function olApply(d) {   // the ticked lines written out, and the one this place in the sermon has reached
+  const { H, here, parent } = olCtx(), pick = [...d.pick].sort((a, b) => a - b), base = Math.min(...pick.map(k => H[k].lv));
+  d.pick = pick; d.list = pick.map(k => "    ".repeat(Math.min(2, H[k].lv - base)) + H[k].label).join("\n");
+  let j = here; while (j >= 0 && !pick.includes(j)) j = parent(j);
+  const on = pick.indexOf(j); d.on = on >= 0 && on < OL_MAX ? on : -1;
+}
 const srcPlain = () => mk.src.kind === "scripture" ? scPlainText(mk.src.tokens) : mk.src.text;
 
 /* Infographics. One line per item, "Label | detail". For two sides, blank-line-separated groups: a heading, then its points. */
@@ -8541,8 +8577,8 @@ async function chooseKind(key) {
   else if (key === "bigref") mk.draft = { ...base, made: "bigref", kicker: "Turn with me to", ttl: s.kind === "scripture" ? s.ref : S.meta.text || "", sub: s.kind === "scripture" ? s.ver || "" : "" };
   else if (key === "define") mk.draft = { ...base, made: "define", word: "", say: "", text: "", ref: s.kind === "scripture" ? s.ref : "" };
   else if (key === "contrast") mk.draft = { ...base, made: "contrast", ka: "Not", kb: "But", a: "", b: "" };
-  else if (key === "outline") { const pts = (() => { try { return outlineModel().items.filter(i => i.lv === 2); } catch { return []; } })(), here = outlinePointAt(s.target).text;
-    mk.draft = { ...base, made: "outline", ttl: S.meta.title || "", list: pts.map(i => `${i.num || ""} ${i.text}`.trim()).join("\n"), on: here ? pts.findIndex(i => i.text === here) : -1 }; }
+  else if (key === "outline") { const { H, top, here, parent } = olCtx(); let sec = here; while (sec >= 0 && H[sec].lv > top) sec = parent(sec);
+    mk.draft = { ...base, made: "outline", ttl: S.meta.title || "", list: "", on: -1, pick: [], sec: sec >= 0 && H[sec].lv === top && H[sec].kids.length ? String(sec) : "all" }; olFill(mk.draft); }
   else if (key === "refs") mk.draft = { ...base, made: "refs", ttl: "See also", list: "" };
   else if (key === "blank") mk.draft = { ...base, made: "blank", tone: "theme" };
   else if (key === "art") mk.draft = { ...base, made: "art", img: null, style: "painterly", prompt: "", caption: "", ref: s.kind === "scripture" ? s.ref : "", ver: s.kind === "scripture" ? s.ver : "" };
@@ -8616,7 +8652,7 @@ function draftSlides() {
   if (d.made === "bigref") return (d.ttl || "").trim() ? [{ made: "bigref", kicker: d.kicker || "", title: d.ttl.trim(), sub: d.sub || "", theme: d.theme, notes: "", body: [d.kicker, d.sub].filter(Boolean) }] : [];
   if (d.made === "define") return (d.word || "").trim() ? [{ made: "define", word: d.word.trim(), say: d.say || "", text: d.text || "", ref: d.ref || "", ver: "", theme: d.theme, notes: "", title: d.word.trim(), body: [d.say, d.text].filter(Boolean) }] : [];
   if (d.made === "contrast") return (d.a || d.b || "").trim() ? [{ made: "contrast", ka: d.ka || "", kb: d.kb || "", a: d.a || "", b: d.b || "", theme: d.theme, notes: "", title: title(d.b || d.a), body: [d.a, d.b].filter(Boolean) }] : [];
-  if (d.made === "outline") { const items = mkLines(d.list).slice(0, 8); return items.length ? [{ made: "outline", title: d.ttl || "", items, on: d.on >= 0 && d.on < items.length ? d.on : -1, theme: d.theme, notes: "", body: items }] : []; }
+  if (d.made === "outline") { const ls = olLines(d.list).slice(0, OL_MAX), items = ls.map(l => l.t); return items.length ? [{ made: "outline", title: d.ttl || "", items, ...(ls.some(l => l.ind) ? { ind: ls.map(l => l.ind) } : {}), on: d.on >= 0 && d.on < items.length ? d.on : -1, theme: d.theme, notes: "", body: items }] : []; }
   if (d.made === "refs") { const items = mkLines(d.list).slice(0, 6).map(l => { const [r, ...t] = l.split("|"); return { r: r.trim(), t: t.join("|").trim() }; }).filter(i => i.r); return items.length ? [{ made: "refs", title: d.ttl || "", items, theme: d.theme, notes: "", body: items.map(i => i.t ? `${i.r}: ${i.t}` : i.r) }] : []; }
   if (d.made === "blank") return [{ made: "blank", tone: d.tone === "black" ? "black" : "theme", theme: d.theme, notes: "", title: "Blank slide", body: [] }];
   if (d.made === "photo") return d.img ? [{ ...d, title: d.caption || "Photo", body: d.caption ? [d.caption] : [] }] : [];
@@ -8687,9 +8723,26 @@ function renderMkFields() {
   else if (k === "define") { field("Word", tx("mk-f-word", d.word, v => d.word = v, "grace")); field("Small line under it (optional)", tx("mk-f-say", d.say, v => d.say = v, "charis, Greek")); field("What it means", ta("mk-f-text", d.text, 3, v => d.text = v)); field("Reference (optional)", tx("mk-f-ref", d.ref, v => d.ref = v, "Ephesians 2:8")); }
   else if (k === "contrast") { field("Label for the first line (optional)", tx("mk-f-ka", d.ka, v => d.ka = v, "Not")); field("What it is not", ta("mk-f-a", d.a, 2, v => d.a = v)); field("Label for the second line (optional)", tx("mk-f-kb", d.kb, v => d.kb = v, "But")); field("What it is", ta("mk-f-b", d.b, 2, v => d.b = v)); }
   else if (k === "outline") {
+    const { H } = olCtx(), redo = id => { const box = $("#mk-f-pick"), y = box ? box.scrollTop : 0; renderMkFields(); renderMkPreview(); const b2 = $("#mk-f-pick"); if (b2) b2.scrollTop = y; const e = id && document.getElementById(id); if (e) e.focus({ preventScroll: true }); };
+    if (H.length) {
+      const sec = el("select", { id: "mk-f-sec" });
+      if (d.sec === "") sec.append(el("option", { value: "", text: "As this slide was saved" }));
+      sec.append(el("option", { value: "all", text: "The whole sermon" }));
+      H.forEach((h, i) => { if (h.kids.length) sec.append(el("option", { value: String(i), text: "\u00a0\u00a0".repeat(h.lv - Math.min(...H.map(x => x.lv))) + (h.label.length > 56 ? h.label.slice(0, 54) + "…" : h.label) })); });
+      sec.value = d.sec; sec.onchange = () => { d.sec = sec.value; if (d.sec !== "") olFill(d); redo("mk-f-sec"); };
+      field("Section to show", sec, d.sec === "" ? "Choose a section to pick its lines again from the manuscript." : "The whole sermon, or one section with the points under it.");
+      if (d.sec !== "") {
+        const c = olCands(d), base = Math.min(...c.map(i => H[i].lv)), box = el("div", { id: "mk-f-pick", class: "mk-checks", role: "group", "aria-label": "Lines on the slide" });
+        c.forEach(i => { const cb = el("input", { type: "checkbox", id: "mk-f-pk" + i }); cb.checked = d.pick.includes(i);
+          cb.onchange = () => { d.pick = cb.checked ? [...d.pick, i] : d.pick.filter(x => x !== i); olApply(d); redo(cb.id); };
+          const row = el("label", { class: "mk-check", for: cb.id }, cb, el("span", { text: H[i].label })); row.style.paddingLeft = 6 + 18 * Math.min(3, H[i].lv - base) + "px"; box.append(row); });
+        const n = d.pick.length;
+        field("Lines on the slide", box, `${n} of ${c.length} ticked.${n > OL_MAX ? ` Only the first ${OL_MAX} fit on a slide.` : ""} Ticking a line writes the wording below again.`);
+      }
+    }
     field("Title (optional)", tx("mk-f-ttl", d.ttl, v => d.ttl = v));
-    field("Points", ta("mk-f-list", d.list, 6, v => { d.list = v; const n = mkLines(v).length, sel = $("#mk-f-on"); if (sel && sel.options.length !== n + 1) renderMkFields(); }), "One point per line, up to eight. A line that begins with its own number, such as II., keeps it.");
-    const on = el("select", { id: "mk-f-on" }); on.append(el("option", { value: "-1", text: "None, show them all alike" })); mkLines(d.list).slice(0, 8).forEach((t, i) => on.append(el("option", { value: String(i), text: t.length > 50 ? t.slice(0, 48) + "…" : t })));
+    field("Wording", ta("mk-f-list", d.list, 6, v => { d.list = v; const n = olLines(v).length, sel = $("#mk-f-on"); if (sel && sel.options.length !== Math.min(n, OL_MAX) + 1) redo("mk-f-list"); }), `One line each, up to ${OL_MAX}. A line that begins with its own number, such as II., keeps it. Spaces at the start of a line set it in under the line above.`);
+    const on = el("select", { id: "mk-f-on" }); on.append(el("option", { value: "-1", text: "None, show them all alike" })); olLines(d.list).slice(0, OL_MAX).forEach((l, i) => on.append(el("option", { value: String(i), text: l.t.length > 50 ? l.t.slice(0, 48) + "…" : l.t })));
     on.value = String(d.on >= 0 && d.on < on.options.length - 1 ? d.on : -1); on.onchange = () => { d.on = +on.value; renderMkPreview(); }; field("The point you have reached", on, "It stands out and the others are dimmed. Make the slide again at each point to show where you are.");
   }
   else if (k === "refs") { field("Title (optional)", tx("mk-f-ttl", d.ttl, v => d.ttl = v, "See also")); field("Passages", ta("mk-f-list", d.list, 6, v => d.list = v), "One per line, as Reference | short note. Up to six. Check each one before you preach it."); }
@@ -8966,7 +9019,7 @@ function draftFromSlide(s, src) {
     case "bigref": return ["bigref", { ...base, made: "bigref", kicker: s.kicker || "", ttl: s.title || "", sub: s.sub || "" }];
     case "define": return ["define", { ...base, made: "define", word: s.word || "", say: s.say || "", text: s.text || "", ref: s.ref || "" }];
     case "contrast": return ["contrast", { ...base, made: "contrast", ka: s.ka || "", kb: s.kb || "", a: s.a || "", b: s.b || "" }];
-    case "outline": return ["outline", { ...base, made: "outline", ttl: s.title || "", list: (s.items || []).join("\n"), on: s.on >= 0 ? s.on : -1 }];
+    case "outline": return ["outline", { ...base, made: "outline", ttl: s.title || "", list: (s.items || []).map((t, i) => "    ".repeat(s.ind && s.ind[i] || 0) + t).join("\n"), on: s.on >= 0 ? s.on : -1, sec: "", pick: [] }];
     case "refs": return ["refs", { ...base, made: "refs", ttl: s.title || "", list: (s.items || []).map(i => i.t ? `${i.r} | ${i.t}` : i.r).join("\n") }];
     case "blank": return ["blank", { ...base, made: "blank", tone: s.tone === "black" ? "black" : "theme" }];
     case "photo": return ["photo", { ...base, made: "photo", img: s.img || null, caption: s.caption || "", ...rv }];
@@ -13663,7 +13716,7 @@ async function deckPptx(onStep, opt = {}) {
         if (s.title) { blocks.push([P(R(s.title, HO(5.2)), { lh: 1.15 / 1.2 })]); rule("l"); }
         const items = s.items || [], size = (items.length <= 4 ? 3.6 : items.length <= 6 ? 3 : 2.5) * ts;
         if (items.length) blocks.push(items.map((it, i) => { const m = s.made === "refs" ? [0, it.r, it.t] : String(it).match(OL_NUM) || [0, (i + 1) + ".", String(it)], off = s.made === "outline" && s.on >= 0 && s.on !== i;
-          return { ...P([R(m[1] + (m[2] ? "   " : ""), { size, b: true, color: off ? rgba(acc, 0.42) : acc, font: s.made === "refs" ? labelFont : head }), ...(m[2] ? [R(m[2], { size, color: off ? rgba(fg, 0.42) : fg })] : [])], { lh: 1.25 / 1.2 }), spcBef: i ? pt(1.5) : 0 }; }));
+          return { ...P([R("\u00a0".repeat(6 * (s.made === "outline" && s.ind && s.ind[i] || 0)) + m[1] + (m[2] ? "   " : ""), { size, b: true, color: off ? rgba(acc, 0.42) : acc, font: s.made === "refs" ? labelFont : head }), ...(m[2] ? [R(m[2], { size, color: off ? rgba(fg, 0.42) : fg })] : [])], { lh: 1.25 / 1.2 }), spcBef: i ? pt(1.5) : 0 }; }));
         break;
       }
       case "blank": break;
