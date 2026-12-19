@@ -91,6 +91,17 @@ async def main():
       await page.click("#sub-edit"); await page.wait_for_timeout(800)
       lbl = await page.evaluate("document.querySelector('#editor .pb-slide[data-n]').textContent")
       check(tag, "cue label in the editor", lbl.startswith("SLIDE 5"), lbl[:40])
+      if w >= 900:   # the slide column: the picture in a slide's choices opens it full screen, and so does a double-click on the slide
+        pvn = "document.querySelector('#pv-modal').hidden ? null : document.querySelector('#pv-count').textContent"
+        await page.click("#gutter .g-thumb[aria-label^='Slide 5,']"); await page.wait_for_timeout(300)
+        await page.screenshot(path=str(OUT / f"slidecol_pop_{tag}.png"))
+        await page.click("#gutter .g-pop .g-pop-pic"); await page.wait_for_timeout(500)
+        c1 = await page.evaluate(pvn); check(tag, "picture in the choices opens slide 5 full screen", bool(c1) and c1.strip().startswith("5"), str(c1))
+        await page.screenshot(path=str(OUT / f"slidecol_full_{tag}.png"))
+        await page.click("#pv-close"); await page.wait_for_timeout(300)
+        await page.dblclick("#gutter .g-thumb[aria-label^='Slide 5,']"); await page.wait_for_timeout(500)
+        c2 = await page.evaluate(pvn); check(tag, "double-click opens slide 5 full screen", bool(c2) and c2.strip().startswith("5") and await page.evaluate("!document.querySelector('.g-pop')"), str(c2))
+        await page.click("#pv-close"); await page.wait_for_timeout(300)
       sw = await page.evaluate("[document.documentElement.scrollWidth, innerWidth]")
       check(tag, "no sideways scroll", sw[0] <= sw[1], str(sw))
       check(tag, "no errors", not errs, str(errs[:2]))

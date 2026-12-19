@@ -763,6 +763,10 @@ body.sg-resizing{cursor:col-resize;user-select:none}
 .g-lbl b{font-family:var(--f-mono);color:var(--accent);font-weight:600}
 .g-thumb.extra .g-lbl{color:var(--warn)}
 .g-pop{position:absolute;left:0;z-index:8;width:280px;background:var(--surface);border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 30px rgba(0,0,0,.2);padding:10px;display:flex;flex-direction:column;gap:8px}
+.g-pop .sg-act{flex-wrap:wrap;justify-content:flex-start}
+.g-pop-pic{position:relative;display:block;width:100%;padding:0;border:0;background:transparent;border-radius:6px;cursor:zoom-in}
+.g-pop-pic:hover,.g-pop-pic:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.g-pop-zoom{position:absolute;right:6px;bottom:6px;font:600 11.5px var(--f-ui);padding:3px 8px;border-radius:999px;background:rgba(10,14,20,.78);color:#fff;pointer-events:none}
 .g-pop-h{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.07em}
 .editor .hot{outline:2px solid var(--accent);outline-offset:4px;border-radius:3px}
 @media (max-width:640px){.ed-wrap{grid-template-columns:minmax(0,1fr)}.gutter{display:none}#editor .pb-slide{cursor:pointer}}
@@ -6418,10 +6422,11 @@ function renderGutter() {
     const box = el("div", { class: "g-cl" + (compact ? " compact" : "") }); box.style.top = y + "px"; box.style.width = W + "px";
     const chip = (x, big) => {
       const tag = x.extra ? "no text matched" : sec.how === "manual" ? "pinned by you" : sec.how === "marker" ? "slide cue" : "matched by wording";
-      const b = el("button", { class: "g-thumb" + (x.extra ? " extra" : "") + (big ? "" : " mini"), title: `Slide ${x.slide + 1}: ${S.slides[x.slide].title || ""} (${tag}). Click to change.`, "aria-label": `Slide ${x.slide + 1}, ${tag}, paragraph ${c.sec + 1}` },
+      const b = el("button", { class: "g-thumb" + (x.extra ? " extra" : "") + (big ? "" : " mini"), title: `Slide ${x.slide + 1}: ${S.slides[x.slide].title || ""} (${tag}). Click for its choices, double-click to view it full screen.`, "aria-label": `Slide ${x.slide + 1}, ${tag}, paragraph ${c.sec + 1}` },
         big ? renderSlide(x.slide, { small: true }) : null, el("span", { class: "g-lbl" }, el("b", { text: String(x.slide + 1) }), big ? " " + tag : ""));
       b.onmouseenter = () => hot(true); b.onmouseleave = () => hot(false); b.onfocus = () => hot(true); b.onblur = () => hot(false);
       b.onclick = e => { e.stopPropagation(); openGutterPop(box, x); };
+      b.ondblclick = e => { e.stopPropagation(); openPreview(x.slide); };
       return b;
     };
     if (compact) { const row = el("div", { class: "g-row" }); c.items.forEach(x => row.append(chip(x, false))); box.append(row); }
@@ -6446,7 +6451,7 @@ function openGutterPop(anchorEl, x) {
     const b = groupBlocks([...ed.children])[x.sec]; if (!b) return; snapshot();
     const t = document.createElement("template"); t.innerHTML = slideCueHtml(x.slide + 1); ed.insertBefore(t.content, b.els[0]); refreshCueLabels(); onEdit(true); toast(`Slide cue placed for slide ${x.slide + 1}`); } });
   const pop = el("div", { class: "g-pop", role: "dialog", "aria-label": "Slide details" },
-    copyable(renderSlide(x.slide, { small: true }), x.slide),
+    S.slides[x.slide] ? el("button", { type: "button", class: "g-pop-pic", title: "View this slide full screen", "aria-label": `View slide ${x.slide + 1} full screen`, onclick: () => openPreview(x.slide) }, renderSlide(x.slide, { small: true }), el("span", { class: "g-pop-zoom", text: "⤢ Full screen" })) : renderSlide(x.slide, { small: true }),
     el("div", { class: "g-pop-h", text: `Slide ${x.slide + 1} · paragraph ${x.sec + 1}` }),
     el("div", { class: "hint", text: x.extra ? "No paragraph matched this slide, so it comes up on a click during this paragraph. Put the cursor where it belongs and use Slide cue in the toolbar, or start it at this paragraph." : "Choose which slide this paragraph brings up. A pin lasts until the paragraph's wording changes; a slide cue is permanent." }),
     el("label", { class: "g-pop-h", for: "g-pop-sel", text: "This paragraph shows" }), sel,
