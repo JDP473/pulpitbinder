@@ -77,6 +77,16 @@ async def main():
       for _ in range(3): await page.click("#sl-undo"); await page.wait_for_timeout(300)
       t4 = await page.evaluate(TITLES); cue = await page.evaluate(CUE)
       check(tag, "Undo restores order and cue", t4 == t0 and cue == 5, f"cue {cue}")
+      # delete a slide from here: slide 2 goes, the cue for slide 5 follows its slide to 4, and Undo brings it back
+      await page.click("#sl-grid .sl-card[data-i='1'] .sl-del"); await page.wait_for_timeout(500)
+      t5 = await page.evaluate(TITLES); cue = await page.evaluate(CUE)
+      check(tag, "Delete removes that slide and the cue follows", t5 == t0[:1] + t0[2:] and cue == 4, f"cue {cue}")
+      await page.screenshot(path=str(OUT / f"slidesdelete_{tag}.png"))
+      await page.click("#sl-undo"); await page.wait_for_timeout(500)
+      t6 = await page.evaluate(TITLES); cue = await page.evaluate(CUE)
+      check(tag, "Undo brings the deleted slide back", t6 == t0 and cue == 5, f"cue {cue}")
+      fit = await page.evaluate("[...document.querySelectorAll('#sl-grid .sl-card')].every(c => [...c.querySelectorAll('.sl-act > *')].every(b => b.getBoundingClientRect().right <= c.getBoundingClientRect().right + .5))")
+      check(tag, "buttons stay inside the card", fit)
       # the manuscript's slide column agrees
       await page.click("#sub-edit"); await page.wait_for_timeout(800)
       lbl = await page.evaluate("document.querySelector('#editor .pb-slide[data-n]').textContent")
