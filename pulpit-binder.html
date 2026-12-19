@@ -952,9 +952,11 @@ body.sg-resizing{cursor:col-resize;user-select:none}
 .sl-t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .sl-at{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sl-at.extra{color:var(--warn)}
-.sl-act{display:flex;gap:4px;align-items:center}
+.sl-act{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
 .sl-act .icon-btn{width:30px;height:30px;font-size:15px}
 .sl-act .btn{min-height:30px;padding:0 10px;font-size:13px;margin-left:auto}
+.sl-act .sl-del{color:var(--danger);font-size:13px}
+.sl-act .sl-del:hover{border-color:var(--danger)}
 .sl-card.drop-before::before,.sl-card.drop-after::after{content:"";position:absolute;top:4px;bottom:4px;width:4px;border-radius:2px;background:var(--accent)}
 .sl-card.drop-before::before{left:-11px}.sl-card.drop-after::after{right:-11px}
 .sl-grid.one-col .sl-card.drop-before::before,.sl-grid.one-col .sl-card.drop-after::after{top:auto;bottom:auto;left:4px;right:4px;width:auto;height:4px}
@@ -963,7 +965,7 @@ body.sg-resizing{cursor:col-resize;user-select:none}
 .sl-ghost .slide .n{display:none}
 body.sl-dragging,body.sl-dragging *{cursor:grabbing!important}
 @media (pointer:coarse){.sl-act .icon-btn{width:40px;height:40px}.sl-act .btn{min-height:40px}}
-@media (max-width:560px){.sl-grid{gap:12px 10px}.sl-grid:not(.sized){grid-template-columns:repeat(2,minmax(0,1fr))}.pv-bar .pv-hide{display:none}.sl-card{padding:6px;gap:4px}.sl-at{display:none}.sl-act{flex-wrap:wrap}.sl-act .btn{margin-left:0;flex:1 1 100%;min-height:36px}.sl-card.drop-before::before{left:-7px}.sl-card.drop-after::after{right:-7px}}
+@media (max-width:560px){.sl-grid{gap:12px 10px}.sl-grid:not(.sized){grid-template-columns:repeat(2,minmax(0,1fr))}.pv-bar .pv-hide{display:none}.sl-card{padding:6px;gap:4px}.sl-at{display:none}.sl-act{flex-wrap:wrap}.sl-act .btn{margin-left:0;flex:1 1 calc(100% - 48px);min-height:36px}.sl-card.drop-before::before{left:-7px}.sl-card.drop-after::after{right:-7px}}
 .bind-list{display:flex;flex-direction:column;gap:10px}
 .bind{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:14px;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
 @media (max-width:640px){.bind{grid-template-columns:minmax(0,1fr)}}
@@ -7791,7 +7793,8 @@ function renderSlidesTab() {
         btn("Move earlier", "←", i === 0, () => slMoveBy(i, -1)),
         btn("Move later", "→", i === m - 1, () => slMoveBy(i, 1)),
         btn("View full screen", "⤢", false, () => openPreview(i)),
-        el("button", { type: "button", class: "btn ghost", text: sl.made ? "Edit" : "Change", title: sl.made ? "Edit this slide" : "Make this slide into a new kind", onclick: e => { e.stopPropagation(); editSlide(i); } })));
+        el("button", { type: "button", class: "btn ghost", text: sl.made ? "Edit" : "Change", title: sl.made ? "Edit this slide" : "Make this slide into a new kind", onclick: e => { e.stopPropagation(); editSlide(i); } }),
+        el("button", { type: "button", class: "icon-btn sl-del", title: "Delete slide", "aria-label": `Delete slide ${i + 1}`, text: "✕", onclick: e => { e.stopPropagation(); deleteSlideAt(i); } })));
     grid.append(card);
   });
   if (keep != null) { const c = grid.querySelector(`.sl-card[data-i="${keep}"]`); if (c) c.focus({ preventScroll: true }); }
