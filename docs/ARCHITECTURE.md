@@ -25,7 +25,19 @@ Everything lives in `pulpit-binder.html`: CSS tokens and styles at the top, the 
 - `menuWire(btn, menu)` gives both menus their keyboard handling.
 - `pb-last` in `localStorage` is `{ view, id }`: the last screen and the last open sermon on this device, written by `setView` and `openRec` (`rememberPlace`). At boot the remembered sermon is opened if it is still there; a hash in the address decides the screen, otherwise the remembered screen does, and a remembered sermon screen whose sermon is gone becomes the Sermons list. A first visit opens Write.
 - `acctWho(user)` names the account when the page is told who is signed in: `claude.hosted` on the hosted site, or `user.me()` on Claude where the page has been granted profiles. Otherwise it reads "Your binder".
-- Layout: a side column from 1100px, a row across the top from 701 to 1099px, and on a phone a top bar with a bottom bar that holds two sections in the binder and six inside a sermon.
+- Layout: the Desk from 1100px (below), a row across the top from 701 to 1099px, and on a phone a top bar with a bottom bar that holds two sections in the binder and six inside a sermon.
+
+### The Desk (1100px and wider)
+
+All of it is the last layer of the stylesheet ("The Desk") plus a few elements that are hidden everywhere else.
+
+- The rail is `header.top` at `--app-nav: 76px`: the same `.tab` buttons, icon over name. `main` has no padding of its own; each `.view` carries its margins, and `#view-edit` has none so its panes run edge to edge.
+- `#sermon-bar` is sticky at the top of every sermon screen. `#btn-cmd` in it opens the sermon chooser, as the title and Ctrl+K do.
+- `#statusbar` is fixed along the foot in sermon mode (not in Present or Settings). `renderStatusBar()` fills it, called from `renderEditStats()` and when the deck changes; `setSync` copies the saved mark into `#stb-sync`.
+- Writing is three panes in `.edit`. `deskLayout()` moves the one outline (`#side-ol`) into `#ol-col` from 1280px (`olMQ`, `body.ol-docked`) and back into the dock below that; `olOn()` is what `renderOutline` and its callers ask instead of `sideTab === "ol"`. The dock (`.sg-col`) gains a Slides tab (`#side-sl`, from 1100px): `placeSlides("side" | "view")` moves the one deck grid (`#slides-box`) between the dock and the Slides section of Write, the way `placeStudy` moves the study. The outline column and the dock are sticky and scroll on their own; the page itself still scrolls the manuscript, so everything that depends on the window's scroll is unchanged.
+- Sermons opens on List (`svSub` starts as `"list"`). From 1280px (`svPeekMQ`) `svList` puts `#sl-peek` beside the table: `peekShow(r)` draws the chosen sermon with `svListMore(r)`; `svL.sel` remembers it.
+- Present: `renderPresent` fills `#pv-ol` with the headings found in the sections and `updatePresent` marks the one being preached (`.on`, and `.done` before it). It shows from 1280px when there are two or more headings, and not in full screen.
+- Test: `tests/browser/desk.py`.
 
 ## Sermon record
 

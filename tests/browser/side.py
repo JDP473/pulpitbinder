@@ -21,11 +21,11 @@ async def main():
         await page.mouse.move(bb["x"] + 5, bb["y"] + 200); await page.mouse.down(); await page.mouse.move(bb["x"] - 200, bb["y"] + 200, steps=8); await page.mouse.up(); await page.wait_for_timeout(200)
         print("drag", before, "->", await sw()); await page.reload(); await page.wait_for_timeout(800); print("after reload", await sw())
       # outline: add heading at end, then write
-      await page.click("#side-tab-ol"); await page.wait_for_timeout(200)
+      await page.evaluate("document.querySelector('#side-tab-ol').click()"); await page.wait_for_timeout(200)
       await page.fill("#ol-add-text", "Introduction"); await page.select_option("#ol-add-lv", "1"); await page.select_option("#ol-add-at", "end"); await page.click("#ol-add button[type=submit]"); await page.wait_for_timeout(300)
       print(w, "headings", await page.evaluate("[...document.querySelectorAll('#editor h1,#editor h2')].map(h=>h.tagName+':'+h.textContent)"))
       if w < 900: await page.evaluate("document.querySelector('.sg-col').classList.add('open')"); await page.wait_for_timeout(200)
-      await page.click("#ol-list .ol-item.lv1 .ol-w"); await page.wait_for_timeout(200)
+      await page.hover("#ol-list .ol-item.lv1"); await page.wait_for_timeout(450); await page.click("#ol-list .ol-item.lv1 .ol-w"); await page.wait_for_timeout(200)
       await page.fill("#ol-gen-p", "Explain the lamp"); await page.click("#ol-gen-go"); await page.wait_for_timeout(700)
       print(w, "preview", await page.evaluate("document.querySelector('.ol-gen-prev') && document.querySelector('.ol-gen-prev').innerText"))
       await page.screenshot(path=str(OUT / f"side_gen_{w}.png"))
