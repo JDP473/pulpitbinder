@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Option C, The Page</title>
+<link rel="stylesheet" href="mock.css">
+<style>
+/* Option C: the page comes first. No standing toolbars; tools appear where the hand already is, and everything else is a drawer. */
+[data-screen]{flex-direction:column;background:var(--bg)}
+.top{display:flex;align-items:center;gap:14px;height:56px;padding:0 24px;flex:none}
+.top .mid{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;font:600 1.05rem var(--f-read)}
+.top .link{display:flex;align-items:center;gap:6px;color:var(--muted);font-weight:500;padding:6px 10px;border-radius:8px}
+.top .link.on{color:var(--ink);font-weight:600}
+/* home */
+.shelf{flex:1;overflow:hidden;width:100%;max-width:1180px;margin:0 auto;padding:18px 24px 0}
+.hello{font:600 2.2rem/1.15 var(--f-read);letter-spacing:-.015em}
+.up{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr;gap:14px;margin:22px 0 34px}
+.up .card{padding:18px;display:flex;flex-direction:column;gap:6px;min-height:150px}
+.up .card.first{background:var(--slide-bg);color:var(--slide-ink);border-color:transparent}
+.up .card.first .lbl{color:#e2b55e}.up .card.first .muted{color:var(--slide-sub)}
+.up .t{font:600 1.15rem/1.25 var(--f-read)}
+.up .first .t{font-size:1.6rem}
+.up .card.open{border-style:dashed;background:transparent;box-shadow:none}
+.series{margin-bottom:26px}
+.series .hd{display:flex;align-items:baseline;gap:12px;margin-bottom:12px}
+.series h2{font:600 1.25rem var(--f-read)}
+.books{display:grid;grid-template-columns:repeat(6,1fr);gap:14px}
+.bk{display:flex;flex-direction:column;gap:7px}
+.bk b{font:600 .98rem/1.25 var(--f-read)}
+.bk small{font-size:12px;color:var(--muted)}
+.bk .slide.plan{background:transparent;border:1.5px dashed var(--line);color:var(--muted)}
+.bk .slide.plan b{font-weight:400;font-style:italic;color:var(--muted)}
+/* write */
+.sheet{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,720px) minmax(0,1fr);gap:0;padding:0 24px;position:relative}
+.paper{background:var(--surface);border:1px solid var(--line);border-bottom:0;border-radius:6px 6px 0 0;box-shadow:var(--shadow-1);padding:54px 68px;overflow:hidden;position:relative}
+.paper .ms{font-size:1.22rem}
+.paper .ttl{font:600 2rem/1.15 var(--f-read);letter-spacing:-.015em;margin-bottom:6px}
+.paper .sub{color:var(--muted);margin-bottom:30px;font-size:13.5px}
+.lm{position:relative}
+.plus{position:absolute;right:14px;width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;color:var(--muted)}
+.addmenu{position:absolute;right:14px;width:190px;padding:6px;display:flex;flex-direction:column}
+.addmenu a{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;font-weight:500}
+.addmenu a:first-child{background:var(--active)}
+.addmenu a kbd{margin-left:auto}
+.rm{position:relative;padding-left:22px}
+.mslide{position:absolute;left:22px;width:176px}
+.mslide small{display:block;font-size:11.5px;color:var(--muted);margin-top:5px}
+.mnote{position:absolute;left:22px;width:210px;padding:11px 12px;font-size:12.5px;border-radius:10px;background:var(--accent-soft);color:var(--ink)}
+.mnote b{display:flex;align-items:center;gap:6px;color:var(--accent);margin-bottom:3px;font-size:12px}
+.bubble{position:absolute;display:flex;align-items:center;gap:2px;padding:5px;border-radius:11px;background:var(--ink);color:var(--surface);box-shadow:var(--shadow-2);white-space:nowrap}
+.bubble a{display:flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:7px;font-weight:600;font-size:13px}
+.bubble a.hi{background:var(--accent);color:var(--accent-ink)}
+.bubble .sep{width:1px;height:18px;background:currentColor;opacity:.25;margin:0 3px}
+.bubble::after{content:"";position:absolute;left:60px;top:-5px;width:10px;height:10px;background:var(--ink);transform:rotate(45deg)}
+.fab{display:none}
+/* present */
+.tele{flex:1;min-height:0;position:relative;display:flex;justify-content:center;padding:20px 400px 0 24px}
+.tele .ms{max-width:940px;font-size:2.15rem;line-height:1.5}
+.tele .ms p{opacity:.3;margin-bottom:.9em}.tele .ms p.cur{opacity:1}
+.pip{position:absolute;right:28px;bottom:24px;width:330px;display:flex;flex-direction:column;gap:8px}
+.foot{display:flex;align-items:center;gap:16px;height:76px;padding:0 28px;flex:none}
+.timer{font:600 1.5rem var(--f-mono)}
+@media (max-width:700px){
+  .top{padding:0 12px;gap:6px}.top .mid{position:static;transform:none;flex:1;min-width:0;font-size:1rem}.top .mid span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.top .hide{display:none}
+  .sheet{grid-template-columns:minmax(0,1fr);padding:0}.lm,.rm{display:none}
+  .paper{padding:26px 20px;border-radius:0;border-inline:0}.paper .ms{font-size:1.08rem}.paper .ttl{font-size:1.5rem}.paper .sub{margin-bottom:20px}
+  .inl{display:flex!important}
+  .bubble{left:14px!important;top:auto!important;position:relative;margin:-6px 0 14px;display:inline-flex}.bubble .hide{display:none}
+  .fab{display:flex;position:fixed;left:50%;transform:translateX(-50%);bottom:18px;padding:6px;gap:2px;border-radius:99px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow-2)}
+  .fab a{display:flex;align-items:center;gap:6px;height:40px;padding:0 14px;border-radius:99px;font-weight:600;font-size:13px;color:var(--muted)}
+  .fab a.hi{background:var(--accent);color:var(--accent-ink)}
+}
+.inl{display:none;gap:12px;align-items:center;margin:0 0 1em}
+.inl .slide{width:150px;flex:none}
+</style></head><body>
+
+<!-- ============ HOME ============ -->
+<section data-screen="home">
+  <header class="top">
+    <div class="brand"><i data-i="binder"></i>Pulpit Binder</div>
+    <div class="grow"></div>
+    <a class="link on">Binder</a><a class="link">Calendar</a><a class="link">Overview</a>
+    <a class="link"><i data-i="search" class="sm"></i>Search <kbd>Ctrl K</kbd></a>
+    <div class="avatar">J</div>
+  </header>
+  <div class="shelf">
+    <div class="row"><h1 class="hello">Thursday. Three days to Sunday.</h1><div class="grow"></div><button class="btn primary"><i data-i="plus" class="sm"></i>New sermon</button></div>
+    <div class="up">
+      <div class="card first"><span class="lbl">Sunday morning, Dec 27</span><span class="t">A Lamp to My Feet</span><span class="muted">Psalm 119:105-112, 13 of 28 minutes written</span><div class="grow"></div><div class="row"><button class="btn primary">Keep writing</button><span class="muted" style="font-size:12.5px">6 slides, not yet rehearsed</span></div></div>
+      <div class="card"><span class="lbl">Sunday evening, Dec 27</span><span class="t">The Shepherd Who Stays</span><span class="muted">John 10:11-18</span><div class="grow"></div><span class="chip ok" style="align-self:flex-start"><i data-i="check" class="sm"></i>Ready to preach</span></div>
+      <div class="card"><span class="lbl">Wednesday, Dec 30</span><span class="t">Bible class: Ruth 2</span><span class="muted">Planned</span><div class="grow"></div><a style="color:var(--accent);font-weight:600">Start writing</a></div>
+      <div class="card open"><span class="lbl">Sunday evening, Jan 3</span><span class="t muted">Open</span><div class="grow"></div><a style="color:var(--accent);font-weight:600">Plan it</a></div>
+    </div>
+    <div class="series">
+      <div class="hd"><h2>Walking in the Light</h2><span class="muted">Series, 3 of 6 written</span><div class="grow"></div><a class="muted">Open series</a></div>
+      <div class="books">
+        <div class="bk"><div class="slide"><b>The Light Has Come</b><span>John 1:1-9</span></div><b>The Light Has Come</b><small>Dec 13, preached, 29 min</small></div>
+        <div class="bk"><div class="slide"><b>Children of Light</b><span>Ephesians 5:8-14</span></div><b>Children of Light</b><small>Dec 20, preached, 31 min</small></div>
+        <div class="bk"><div class="slide on"><b>A Lamp to My Feet</b><span>Psalm 119:105-112</span></div><b>A Lamp to My Feet</b><small>Dec 27, writing</small></div>
+        <div class="bk"><div class="slide plan"><b>Light for the Next Step</b></div><b>Light for the Next Step</b><small>Jan 3, planned</small></div>
+        <div class="bk"><div class="slide plan"><b>If We Walk in the Light</b></div><b>If We Walk in the Light</b><small>Jan 10, planned</small></div>
+        <div class="bk"><div class="slide plan"><b>No Night There</b></div><b>No Night There</b><small>Jan 17, planned</small></div>
+      </div>
+    </div>
+    <div class="series">
+      <div class="hd"><h2>Give Thanks</h2><span class="muted">Series, finished in November</span><div class="grow"></div><a class="muted">Open series</a></div>
+      <div class="books">
+        <div class="bk"><div class="slide" style="background:#3a2a17"><b>Enter His Gates</b><span>Psalm 100</span></div><b>Enter His Gates</b><small>Nov 22, 26 min</small></div>
+        <div class="bk"><div class="slide" style="background:#3a2a17"><b>In Everything Give Thanks</b><span>1 Thessalonians 5:16-18</span></div><b>In Everything Give Thanks</b><small>Nov 29, 28 min</small></div>
+        <div class="bk"><div class="slide" style="background:#3a2a17"><b>The Tenth Leper</b><span>Luke 17:11-19</span></div><b>The Tenth Leper</b><small>Nov 29, 23 min</small></div>
+        <div class="bk"><div class="slide" style="background:#3a2a17"><b>What the Lord Requires</b><span>Micah 6:6-8</span></div><b>What the Lord Requires</b><small>Dec 6, 30 min</small></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ WRITE ============ -->
+<section data-screen="write">
+  <header class="top">
+    <a class="link"><i data-i="left" class="sm"></i><span class="hide">Binder</span></a>
+    <div class="mid"><span>A Lamp to My Feet</span><i data-i="down" class="sm"></i></div>
+    <div class="grow hide"></div>
+    <span class="muted hide" style="font-size:13px">13 of 28 min, saved</span>
+    <a class="link hide"><i data-i="study" class="sm"></i>Study</a><a class="link hide"><i data-i="slides" class="sm"></i>Slides <span class="chip" style="height:20px;padding:0 7px">6</span></a><a class="link hide"><i data-i="share" class="sm"></i>Share</a>
+    <button class="btn primary sm"><i data-i="play" class="sm"></i>Present</button>
+    <button class="btn sq ghost"><i data-i="more"></i></button>
+  </header>
+  <div class="sheet">
+    <div class="lm">
+      <div class="card addmenu" style="top:318px">
+        <a><i data-i="book" class="sm"></i>Scripture <kbd>#</kbd></a><a><i data-i="slides" class="sm"></i>Slide here</a><a><i data-i="clock" class="sm"></i>Pause</a><a><b style="width:15px;text-align:center">H</b>Heading</a><a><i data-i="spark" class="sm"></i>Ask Claude to draft</a>
+      </div>
+    </div>
+    <div class="paper">
+      <div class="ttl">A Lamp to My Feet</div>
+      <div class="sub">Psalm 119:105-112, Sunday morning, Dec 27, Walking in the Light</div>
+      <div class="ms">
+        <p>Good morning. Open your Bibles with me to Psalm 119, and we will read verse 105 together.</p>
+        <div class="scr"><div class="h">Psalm 119:105 <span>KJV</span><i data-i="down" class="sm"></i></div><p><sup>105</sup>Thy word is a lamp unto my feet, and a light unto my path.</p></div>
+        <p>That verse is short enough to fit on a coffee mug, and most of us have seen it on one. This morning I want us to take it off the mug and put it back into our lives.</p>
+        <div class="inl"><div class="slide"><b>Enough Light for the Next Step</b></div><span class="muted" style="font-size:12.5px">Slide 3, tap to edit</span></div>
+        <p>Notice first what the psalmist does not say. He does not say God's word is a floodlight that shows the whole road from here to the horizon. A lamp in the ancient world was a small clay dish with oil and a wick. It lit a few steps at a time.</p>
+        <p>That is frustrating for people like us who want the five-year plan. But think about Abraham, who went out not knowing where he was going. <span class="sel">Faith is walking by the light you have,</span> and trusting God for the light you do not have yet.</p>
+      </div>
+      <div class="bubble" style="left:262px;top:722px"><a><b>B</b></a><a><i class="serif">I</i></a><a><i data-i="hl" class="sm"></i></a><span class="sep"></span><a class="hi"><i data-i="slides" class="sm"></i>Make a slide</a><a class="hide"><i data-i="spark" class="sm"></i>Ask Claude</a></div>
+    </div>
+    <div class="rm">
+      <div class="mslide" style="top:176px"><div class="slide ref"><b>Psalm 119:105</b></div><small>Slide 2, made from the Scripture</small></div>
+      <div class="mslide" style="top:400px"><div class="slide on"><b>Enough Light for the Next Step</b><span>A lamp, not a floodlight</span></div><small>Slide 3, drag to move it</small></div>
+      <div class="mnote" style="top:596px"><b><i data-i="spark" class="sm"></i>Claude</b>You cite Hebrews 11:8 here. Add it as Scripture? <a style="color:var(--accent);font-weight:700">Add</a> or <a class="muted">dismiss</a></div>
+    </div>
+  </div>
+  <div class="fab"><a><i data-i="plus"></i>Add</a><a><i data-i="slides"></i>Slides</a><a><i data-i="study"></i>Study</a><a><i data-i="spark"></i>Claude</a></div>
+</section>
+
+<!-- ============ PRESENT ============ -->
+<section data-screen="present">
+  <header class="top">
+    <a class="link"><i data-i="x" class="sm"></i>Done</a>
+    <span class="timer">09:42</span><span class="muted">of 28:00</span>
+    <div class="bar grow" style="height:4px"><i style="width:35%"></i></div>
+    <span class="muted">Section 2 of 5</span>
+    <span class="live">Live</span>
+    <a class="link">A-</a><a class="link">A+</a>
+  </header>
+  <div class="tele">
+    <div class="ms">
+      <p>That verse is short enough to fit on a coffee mug, and most of us have seen it on one.</p>
+      <p class="cur">Notice first what the psalmist does not say. He does not say God's word is a floodlight that shows the whole road from here to the horizon. A lamp in the ancient world was a small clay dish with oil and a wick. It lit a few steps at a time.</p>
+      <p>That is frustrating for people like us who want the five-year plan. But think about Abraham, who went out not knowing where he was going.</p>
+      <p>Faith is walking by the light you have, and trusting God for the light you do not have yet.</p>
+    </div>
+    <div class="pip"><div class="slide on" style="box-shadow:var(--shadow-2)"><b>Enough Light for the Next Step</b><span>A lamp, not a floodlight</span></div><div class="row muted" style="font-size:12.5px"><span>On the screen, 3 of 12</span><div class="grow"></div><span>Next: quote</span></div></div>
+  </div>
+  <div class="foot">
+    <button class="btn lg" style="width:200px;height:54px">Previous</button>
+    <button class="btn primary lg" style="width:340px;height:54px">Next</button>
+    <span class="muted">Or tap the right half of the page, press Space, or just scroll</span>
+  </div>
+</section>
+<script src="mock.js"></script>
+</body></html>

@@ -2021,6 +2021,127 @@ body.sb-collapsed .sc-m{display:block}
   body.set-open .sb-head .est-pill{display:none}
   .btn.continue{flex:1 1 100%;max-width:none;order:8}
 }
+/* ================= The Desk, December 2026 =================
+   On a wide screen the app is one workspace. A narrow rail at the left holds the sections as icons with their names; the
+   open sermon is named in a bar across the top with the way to another sermon; and writing is three panes side by side:
+   the outline, the manuscript, and a dock for Suggestions, Study, and Slides. A line along the foot says whether the
+   sermon is saved, how long it is, and when it is for. Tablets and phones keep the layout they had. */
+.cmd-box,.statusbar,#side-tab-sl,.pv-ol{display:none}
+@media (min-width:1280px){
+  body[data-view="present"] .present-wrap:not(:fullscreen) .present:has(.pv-ol.has){grid-template-columns:clamp(180px,15vw,240px) minmax(0,1.25fr) minmax(0,1fr)}
+  .present-wrap:not(:fullscreen) .pv-ol.has{display:flex;flex-direction:column;gap:2px;min-height:0;overflow:auto;padding:4px 2px 4px 0}
+  .pv-ol .pane-h{padding:0 8px 8px}
+  .pv-ol-i{all:unset;box-sizing:border-box;cursor:pointer;padding:8px 10px;border-radius:8px;font:500 13.5px/1.3 var(--f-ui);color:var(--ink);border-left:3px solid transparent;overflow-wrap:anywhere}
+  .pv-ol-i.lv1,.pv-ol-i.lv2{font-family:var(--f-read);font-weight:600;font-size:14.5px}
+  .pv-ol-i.lv3{padding-left:20px}.pv-ol-i.lv4{padding-left:30px;font-style:italic}
+  .pv-ol-i:hover{background:var(--sunk)}
+  .pv-ol-i:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+  .pv-ol-i.done{color:var(--muted)}
+  .pv-ol-i.on{background:var(--accent-soft);border-left-color:var(--accent)}
+}
+.pane-h{font:600 11px var(--f-ui);letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+@media (min-width:1100px){
+  :root{--app-nav:76px;--status-h:30px}
+  body[data-view="present"]{--app-nav:76px}
+  /* the rail */
+  header.top .top-row{padding:14px 8px 12px;gap:10px;align-items:stretch}
+  .top-row .brand,body[data-view="present"] .top-row .brand{display:flex;justify-content:center;font-size:0;gap:0;padding:2px 0 6px}
+  .top-row .brand svg{width:26px;height:26px}
+  #btn-new-top{align-self:center;width:46px;min-height:46px;padding:0;border-radius:13px;justify-content:center;flex:none}
+  #btn-new-top span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .tabs{gap:4px}
+  .tab,body[data-view="present"] .tab{flex-direction:column;justify-content:center;gap:4px;min-height:56px;padding:8px 0 7px;font-size:11px;font-weight:600;letter-spacing:0;border-radius:11px}
+  .tab .tab-ic{width:20px;height:20px}
+  .tab-tx,body[data-view="present"] .tab-tx{position:static;width:auto;height:auto;overflow:visible;clip-path:none;white-space:nowrap;text-align:center;font-size:11px;font-weight:600;line-height:1.15}
+  .tab.back,body[data-view="present"] .tab.back{min-height:50px;margin-bottom:6px;font-size:11px;border-bottom:1px solid var(--line);border-radius:11px 11px 0 0;padding-bottom:10px}
+  .tab.back .tab-ic{width:18px;height:18px}
+  .acct,body[data-view="present"] .acct{align-items:center;gap:6px}
+  .acct .sync-pill{font-size:0;gap:0;padding:0;justify-content:center;min-height:26px;white-space:nowrap}
+  .acct-name,.acct-chev{display:none}
+  .acct-btn{width:auto;padding:3px;border-radius:999px}
+  .acct .menu,body[data-view="present"] .acct .menu{position:fixed;left:10px;right:auto;top:auto;bottom:58px;width:260px}
+  /* the page beside it runs edge to edge; each screen keeps its own margins */
+  main{padding:0 0 var(--status-h)!important}
+  body[data-mode="binder"] main,body[data-view="present"] main{padding-bottom:0!important}
+  main > .view{padding:22px clamp(20px,2.4vw,36px) 48px}
+  /* the open sermon, in a bar across the top */
+  .sermon-bar,body[data-view="edit"]:not(.set-open) .sermon-bar{position:sticky;top:0;z-index:9;margin:0;padding:0 clamp(16px,2vw,28px);gap:0;background:var(--surface);border-bottom:1px solid var(--line)}
+  .sb-head{min-height:56px;gap:10px;align-items:center}
+  .sb-title{flex:0 1 auto;max-width:48%;font-size:1.22rem}
+  .sb-title .sermon-card{max-width:none;flex:0 1 auto}
+  .cmd-box{display:flex;align-items:center;gap:8px;flex:1 1 180px;max-width:400px;min-width:0;margin:0 auto;height:36px;padding:0 10px 0 12px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--muted);font:inherit;font-size:13.5px;cursor:pointer;text-align:left}
+  .cmd-box:hover{border-color:var(--accent);color:var(--ink)}
+  .cmd-box:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .cmd-box span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .cmd-box kbd,.statusbar kbd{font:600 11px var(--f-mono);padding:1px 5px;border:1px solid var(--line);border-radius:5px;color:var(--muted);background:var(--surface);white-space:nowrap}
+  .sermon-bar .tagbar{padding:0 0 10px}
+  #subtabs{margin:0;padding:0 clamp(16px,2vw,28px);background:var(--surface);gap:2px}
+  body[data-view="edit"] #subtabs{box-shadow:none;background:var(--surface)}
+  /* writing: the outline, the manuscript, and the dock, each scrolling on its own under the bars */
+  main > #view-edit{padding:0}
+  .edit{grid-template-columns:minmax(0,1fr) min(var(--side-w,clamp(340px,27vw,440px)),48%);gap:0;align-items:start}
+  body.ol-docked .edit{grid-template-columns:clamp(210px,17vw,270px) minmax(0,1fr) min(var(--side-w,clamp(340px,27vw,440px)),44%)}
+  .ol-col,.edit > .sg-col{position:sticky;top:calc(var(--hdr-h,110px) - 8px);height:calc(100vh - var(--hdr-h,110px) + 8px - var(--status-h));max-height:none;overflow:auto;margin:0;border:0;border-radius:0;box-shadow:none;background:var(--bg);padding:14px}
+  .ol-col{display:flex;flex-direction:column;gap:12px;border-right:1px solid var(--line)}
+  .ol-col[hidden]{display:none}
+  .edit > .sg-col{border-left:1px solid var(--line)}
+  body.ol-docked #side-tab-ol{display:none}
+  #side-tab-sl{display:block}
+  /* in its own column the outline leads: the list first, and the ways to add to it beneath */
+  .ol-col #side-ol{display:flex;flex-direction:column;gap:12px;min-height:0}
+  .ol-col #ol-summary{order:1}.ol-col #ol-list{order:2}.ol-col #ol-gen{order:3}.ol-col .ao-bar{order:4}.ol-col #ao-status{order:5}.ol-col #ao-preview{order:6}.ol-col #ol-add{order:7}.ol-col #side-ol > .hint:last-child{order:8}
+  .ol-col #ol-summary:empty,.ol-col #ao-status:empty{display:none}
+  .ol-col .ao-bar{flex-wrap:wrap;gap:6px;padding-top:12px;border-top:1px solid var(--line)}
+  .ol-col .ao-bar .btn{flex:1 1 auto;min-height:32px;font-size:13px;padding:0 10px}
+  .ol-col .inp-row,.ol-col .sc-pop-row{flex-wrap:wrap}
+  .ol-col .inp-row input{flex:1 1 100%}
+  .ol-col .inp-row select,.ol-col .sc-pop-row select{flex:1 1 100%;width:100%}
+  .ol-col .ol-add{background:var(--surface)}
+  .ol-col .ol-item{padding-left:calc((var(--lv,1) - 1) * 9px)}
+  .ol-col .ol-link{padding:6px 6px}
+  .ol-col .ol-item{flex-wrap:wrap}
+  .ol-col .ol-act{flex:1 1 100%;justify-content:flex-end;height:0;overflow:hidden;opacity:0;transition:height .12s .2s,opacity .12s .2s}
+  .ol-col .ol-item:hover .ol-act,.ol-col .ol-item:focus-within .ol-act{height:28px;opacity:1}
+  .ol-col .ol-item.on .ol-act{opacity:0}
+  .ol-col .ol-item.on:hover .ol-act,.ol-col .ol-item.on:focus-within .ol-act{opacity:1}
+  #ed-block{max-width:150px}
+  .ed-col{gap:0;background:var(--surface);min-height:calc(100vh - var(--hdr-h,110px) + 8px - var(--status-h))}
+  .ed-toolbar{top:calc(env(safe-area-inset-top,0px) + var(--hdr-h,110px) - 8px);border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none;padding:6px clamp(10px,1.2vw,18px)}
+  .ed-wrap{padding:16px clamp(10px,1.2vw,18px) 0}
+  .editor{border:0;border-radius:0;padding:10px clamp(14px,2.4vw,44px) 40px}
+  .ed-foot,#ed-hint{padding:0 clamp(10px,1.2vw,18px) 12px}
+  #side-sl .panel{border:0;box-shadow:none;background:transparent;padding:0}
+  #side-sl .sl-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr));gap:12px 10px}
+  #side-sl .sl-size{display:none}
+  #side-sl .sl-act{gap:3px}
+  #side-sl .sl-act > *{min-width:0}
+  #side-sl .sl-act .icon-btn,#side-sl .sl-act button{width:28px;height:28px;min-height:28px;padding:0}
+  #side-sl .sl-act .btn{width:auto;padding:0 7px;font-size:12.5px}
+  #side-sl .bind-head{flex-wrap:wrap;gap:8px}
+  /* the binder's list, with the chosen sermon in full beside it */
+  .sl-split{display:grid;grid-template-columns:minmax(0,1fr) clamp(320px,27vw,400px);gap:18px;align-items:start}
+  .sl-peek{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto;display:flex;flex-direction:column;gap:12px;padding:18px;background:var(--surface);border:1px solid color-mix(in srgb,var(--line) 85%,transparent);border-radius:14px;box-shadow:var(--shadow-1)}
+  .sl-peek-t{margin:0;font:600 1.45rem/1.2 var(--f-read);letter-spacing:-.01em;overflow-wrap:anywhere}
+  .sl-peek-chips{display:flex;flex-wrap:wrap;gap:6px}
+  .sl-peek-chips:empty{display:none}
+  .sl-peek-acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .sl-peek-acts .btn{padding:0 6px;justify-content:center}
+  .sl-peek .sl-m{grid-template-columns:minmax(0,1fr);background:transparent;padding:0;gap:14px}
+  .sl-peek .sl-m > div{display:flex;flex-direction:column;gap:12px}
+  .sl-split .sl-r{cursor:pointer}
+  .sl-split .sl-r.sel > td{background:var(--accent-soft)}
+  .sl-split .hide-md{display:none}
+  main > #view-present{padding-bottom:22px}
+  /* the line along the foot */
+  body[data-mode="sermon"]:not([data-view="present"]):not(.set-open) .statusbar{display:flex}
+  .statusbar{position:fixed;left:var(--app-nav);right:0;bottom:0;z-index:8;height:var(--status-h);align-items:center;gap:18px;padding:0 16px;background:var(--surface);border-top:1px solid var(--line);font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden}
+  .statusbar .spacer{flex:1}
+  .statusbar > span:empty{display:none}
+  .stb-sync{display:inline-flex;align-items:center;gap:6px}
+  .stb-sync::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ok);flex:none}
+  .stb-sync[data-state="saving"]::before,.stb-sync[data-state="loading"]::before{background:var(--warn)}
+  .stb-sync[data-state="error"]::before{background:var(--danger)}
+}
 </style>
 
 <a class="skip" href="#main" id="skip-link">Skip to content</a>
@@ -2070,6 +2191,7 @@ body.sb-collapsed .sc-m{display:block}
   <div class="sermon-bar" id="sermon-bar">
     <div class="sb-head">
       <h1 class="sb-title" id="sb-title"><button type="button" class="sermon-card" id="sermon-card" aria-haspopup="dialog" aria-controls="sp-modal" title="Switch to another sermon (Ctrl+K)"><span class="sc-t" id="sc-title">Untitled sermon</span><svg class="sc-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></h1>
+      <button type="button" class="cmd-box" id="btn-cmd" aria-haspopup="dialog" aria-controls="sp-modal" title="Find another sermon, or start one (Ctrl+K)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><span>Find a sermon</span><kbd>Ctrl K</kbd></button>
       <button type="button" class="est-pill" id="est-pill"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M10 2h4"/></svg><span id="est-tx"></span><span class="est-l"> to preach</span></button>
       <div class="menu-wrap">
         <button class="btn" id="btn-sermon" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="sermon-menu" aria-label="More sermon actions" title="More sermon actions"><svg class="more-dots" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg><span class="more-l">More</span> <svg class="more-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
@@ -2178,7 +2300,7 @@ body.sb-collapsed .sc-m{display:block}
     </div>
 
     <div id="build-slides" hidden>
-        <div class="panel">
+        <div class="panel" id="slides-box">
           <div class="bind-head">
             <h2>Slides</h2><span class="hint" id="sl-summary"></span><div class="spacer"></div>
             <label class="sl-size" for="sl-size">Size <input type="range" id="sl-size" min="110" max="640" step="10" value="210" aria-label="Size of the slides on this tab"></label>
@@ -2254,6 +2376,7 @@ body.sb-collapsed .sc-m{display:block}
   <!-- EDIT -->
   <section class="view" id="view-edit" role="tabpanel" aria-labelledby="tab-edit" hidden>
     <div class="edit">
+      <aside class="ol-col" id="ol-col" aria-label="Outline" hidden><div class="pane-h">Outline</div></aside>
       <div class="ed-col">
         <div class="ed-toolbar" id="ed-toolbar" role="toolbar" aria-label="Formatting">
           <select id="ed-block" aria-label="Paragraph style" title="Ctrl+Alt+1 to 4 for headings, Ctrl+Alt+0 for body, Ctrl+Alt+5 for a quotation"><option value="p">Body</option><option value="h1">Heading 1 · Division</option><option value="h2">Heading 2 · Main point</option><option value="h3">Heading 3 · Sub-point</option><option value="h4">Heading 4 · Minor point</option><option value="blockquote">Quotation</option></select>
@@ -2309,6 +2432,7 @@ body.sb-collapsed .sc-m{display:block}
             <button class="side-tab" role="tab" id="side-tab-sg" data-side="sg" aria-selected="true" aria-controls="side-sg">Suggestions</button>
             <button class="side-tab" role="tab" id="side-tab-ol" data-side="ol" aria-selected="false" aria-controls="side-ol">Outline</button>
             <button class="side-tab" role="tab" id="side-tab-st" data-side="st" aria-selected="false" aria-controls="side-st">Study</button>
+            <button class="side-tab" role="tab" id="side-tab-sl" data-side="sl" aria-selected="false" aria-controls="side-sl">Slides</button>
           </div>
           <div class="spacer"></div><button class="btn ghost" id="sg-undo" disabled>Undo</button>
         </div>
@@ -2332,6 +2456,7 @@ body.sb-collapsed .sc-m{display:block}
           <div class="hint">Click a heading to jump to it. Write drafts text for that section with Claude. The arrows move a point up or down with everything under it, or raise and lower its level.</div>
         </div>
         <div id="side-st" class="side-pane" role="tabpanel" aria-labelledby="side-tab-st" hidden></div>
+        <div id="side-sl" class="side-pane" role="tabpanel" aria-labelledby="side-tab-sl" hidden></div>
       </aside>
     </div>
   </section>
@@ -2339,6 +2464,7 @@ body.sb-collapsed .sc-m{display:block}
   <!-- PRESENT -->
   <section class="view present-wrap" id="view-present" role="tabpanel" aria-labelledby="tab-present" hidden>
     <div class="present">
+      <nav class="pv-ol" id="pv-ol" aria-label="Where you are in the sermon"></nav>
       <div class="manuscript" id="manuscript" aria-label="Manuscript"></div>
       <div class="stage">
         <div class="stage-meta">
@@ -2541,14 +2667,14 @@ body.sb-collapsed .sc-m{display:block}
         <div class="dash-filters"><input type="search" id="sv-q" placeholder="Search title, text, series, topic…" aria-label="Search sermons"></div>
       </div>
       <div class="subtabs" id="sv-tabs" role="tablist" aria-label="Ways to see your sermons">
-        <button class="subtab" role="tab" id="svt-month" data-sv="month" aria-selected="true" aria-controls="sv-body"><span class="by">By </span>month</button>
+        <button class="subtab" role="tab" id="svt-list" data-sv="list" aria-selected="true" aria-controls="sv-body">List</button>
+        <button class="subtab" role="tab" id="svt-month" data-sv="month" aria-selected="false" aria-controls="sv-body" tabindex="-1"><span class="by">By </span>month</button>
         <button class="subtab" role="tab" id="svt-series" data-sv="series" aria-selected="false" aria-controls="sv-body" tabindex="-1"><span class="by">By </span>series</button>
         <button class="subtab" role="tab" id="svt-topic" data-sv="topic" aria-selected="false" aria-controls="sv-body" tabindex="-1"><span class="by">By </span>topic</button>
         <button class="subtab" role="tab" id="svt-book" data-sv="book" aria-selected="false" aria-controls="sv-body" tabindex="-1"><span class="by">By </span>book</button>
-        <button class="subtab" role="tab" id="svt-list" data-sv="list" aria-selected="false" aria-controls="sv-body" tabindex="-1">List</button>
         <button class="subtab" role="tab" id="svt-plan" data-sv="plan" aria-selected="false" aria-controls="sv-body" tabindex="-1">Planning</button>
       </div>
-      <div id="sv-body" role="tabpanel" aria-labelledby="svt-month"></div>
+      <div id="sv-body" role="tabpanel" aria-labelledby="svt-list"></div>
     </div>
   </section>
   <section class="view" id="view-analysis" role="tabpanel" aria-labelledby="tab-analysis" hidden>
@@ -2588,6 +2714,7 @@ body.sb-collapsed .sc-m{display:block}
     </div>
   </section>
 </main>
+<footer class="statusbar" id="statusbar" aria-label="About this sermon"><span class="stb-sync" id="stb-sync" data-state="off"></span><span id="stb-words"></span><span id="stb-slides"></span><span id="stb-when"></span><span class="spacer"></span><span><kbd>Ctrl K</kbd> find a sermon</span></footer>
 <div class="toast" id="toast" role="status"></div>
 <div class="sc-fmt" id="sc-fmt" role="toolbar" aria-label="Format the selected Scripture" hidden>
   <button type="button" data-f="b" aria-label="Bold" title="Bold"><b>B</b></button><button type="button" data-f="i" aria-label="Italic" title="Italic"><i>I</i></button><button type="button" data-f="u" aria-label="Underline" title="Underline"><u>U</u></button>
@@ -4392,6 +4519,7 @@ function spCreate() {
   newSermon(ref ? "" : q.slice(0, 120), ref || "");
 }
 $("#sermon-card").onclick = () => openSermons();
+$("#btn-cmd").onclick = () => openSermons();
 $("#sp-new").onclick = spCreate;
 $("#sp-close").onclick = () => closeSermons(true);
 $("#sp-modal").addEventListener("mousedown", e => { if (e.target.id === "sp-modal") closeSermons(true); });
@@ -4515,7 +4643,7 @@ function openRec(r) {
   S = r; S.manual = S.manual || {}; S.meta = { ...blank().meta, ...S.meta }; S.meta.more = cleanMore(S.meta.more);
   lastSig.set(S, sigStr(S)); verLocalOpen(); rememberPlace();
   undoStack = []; redoStack = []; clearTimeout(burstT); burstT = 0; burstKind = ""; updateHist();
-  cur = 0; loadForm(); loadEditor(); S.transcript = plainFromHtml(S.html); rebuild(); renderEditStats(); renderMediaPanel(); renderBindings(); renderTags(); renderAnalysis(); if (view === "present") renderPresent(); if (view === "materials") renderMaterials(); if (view === "build" && buildSub === "slides") renderSlidesTab(); listenReset();
+  cur = 0; loadForm(); loadEditor(); S.transcript = plainFromHtml(S.html); rebuild(); renderEditStats(); renderMediaPanel(); renderBindings(); renderTags(); renderAnalysis(); if (view === "present") renderPresent(); if (view === "materials") renderMaterials(); if ((view === "build" && buildSub === "slides") || (view === "edit" && sideTab === "sl")) renderSlidesTab(); listenReset();
   if (mdOn) $("#md-src").value = mdDocument();
   sd = null; stXrOpen = null; if (view === "study" || (view === "edit" && sideTab === "st")) renderStudy();
   watchCurrent(); liveSermon();
@@ -4566,6 +4694,11 @@ function renderPresent() {
     try { chunkScripture(d, i); } catch (e) { console.warn(e); }
     ms.append(d);
   });
+  /* The Desk: on a wide screen the sermon's headings stand beside the text, the one being preached marked, and a click goes there */
+  const pol = $("#pv-ol"), heads = [];
+  ms.querySelectorAll(".sec").forEach((d, i) => { const h = d.querySelector(".sec-body h1,.sec-body h2,.sec-body h3,.sec-body h4"), t = h ? h.textContent.trim() : ""; if (t) heads.push({ i, lv: +h.tagName[1], t }); });
+  pol.replaceChildren(el("div", { class: "pane-h", text: "Where you are" }), ...heads.map(h => el("button", { type: "button", class: "pv-ol-i lv" + h.lv, "data-sec": String(h.i), text: h.t, title: "Go to this part", onclick: () => go(steps.findIndex(x => x.sec === h.i)) })));
+  pol.classList.toggle("has", heads.length > 1);
   ms.prepend(el("div", { class: "ms-lead", "aria-hidden": "true" })); ms.append(el("div", { class: "ms-tail", "aria-hidden": "true" }));   // room above the first paragraph and below the last (see placeReadLine)
   updatePresent(false);
   // the room each part needs is worked out now, not at the first touch of a scroll
@@ -4602,6 +4735,7 @@ let presLast = null;   // the last Scripture Presenter slide the screen showed: 
 function updatePresent(scroll = true) {
   cur = Math.max(0, Math.min(steps.length - 1, cur));
   const st = steps[cur] || { sec: null, slide: null };
+  { let on = null; const marks = [...document.querySelectorAll(".pv-ol-i")]; for (const b of marks) { b.classList.remove("on", "done"); if (st.sec != null && +b.dataset.sec <= st.sec) on = b; } if (on) { for (const b of marks) { if (b === on) break; b.classList.add("done"); } on.classList.add("on"); } }
   document.querySelectorAll(".sec.on").forEach(e => e.classList.remove("on"));
   const sEl = st.sec != null ? $("#sec-" + st.sec) : null;
   document.querySelectorAll(".sc-chunk.on").forEach(e => e.classList.remove("on"));
@@ -5750,7 +5884,7 @@ function onEdit(immediate) {
   clearTimeout(edT);
   const run = () => {
     edT = null; keepTail(); S.html = ed.innerHTML; S.transcript = plainFromHtml(S.html);
-    rebuild(); save(); renderEditStats(); if (sideTab === "ol") renderOutline(); else renderSuggestions(); queueGutter();
+    rebuild(); save(); renderEditStats(); if (olOn()) renderOutline(); if (sideTab !== "ol") renderSuggestions(); queueGutter();
   };
   if (immediate) run(); else edT = setTimeout(run, 350);
 }
@@ -6385,6 +6519,16 @@ function renderEditStats() {
   pill.dataset.empty = String(!w);
   pill.title = w ? `About ${mins < 0.75 ? "under a minute" : m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} minute${m === 1 ? "" : "s"}`} to preach: ${w.toLocaleString()} words at ${S.meta.wpm || 140} words a minute. Change the pace under Write, Details.`.replace("About under", "Under") : "The time to preach shows here once the manuscript has words."; pill.setAttribute("aria-label", pill.title);
   pill.onclick = () => toast(pill.title);
+  renderStatusBar();
+}
+/* The line along the foot of a sermon's pages on a wide screen: whether it is saved, how long it is, its slides, and when it is for. */
+function renderStatusBar() {
+  if (!S) return;
+  const p = $("#sync"), b = $("#stb-sync"); b.dataset.state = p.dataset.state; b.textContent = p.textContent; b.title = p.title;
+  const w = words(S.transcript || "").length, mins = w / (S.meta.wpm || 140), n = S.slides.length, d = S.meta.when ? new Date(S.meta.when) : null;
+  $("#stb-words").textContent = w ? `${w.toLocaleString()} words · ${mins < 0.75 ? "under 1 min" : `about ${Math.round(mins)} min`}` : "No text yet";
+  $("#stb-slides").textContent = n ? `${n} slide${n === 1 ? "" : "s"}` : "No slides";
+  $("#stb-when").textContent = [d && !isNaN(d) ? d.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" }) : "", S.meta.service || ""].filter(Boolean).join(" · ");
 }
 
 /* slide gutter: thumbnails beside the paragraph that brings each slide up */
@@ -7772,7 +7916,7 @@ let deckViewsT = 0;
 function deckViewsSoon() {
   const idle = window.requestIdleCallback || (f => setTimeout(f, 200)), stop = window.cancelIdleCallback || clearTimeout;
   if (deckViewsT) stop(deckViewsT);
-  deckViewsT = idle(() => { deckViewsT = 0; renderDeckStatus(); if (view === "build") { renderBindings(); if (buildSub === "slides" && !slDrag) renderSlidesTab(); } }, { timeout: 1500 });
+  deckViewsT = idle(() => { deckViewsT = 0; renderDeckStatus(); if (view === "build") { renderBindings(); if (buildSub === "slides" && !slDrag) renderSlidesTab(); } if (view === "edit" && sideTab === "sl" && !slDrag) renderSlidesTab(); renderStatusBar(); }, { timeout: 1500 });
 }
 function replacePicture(idx) {
   const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*";
@@ -9258,7 +9402,22 @@ function autoScSlides(id) {
 }
 
 /* ---------------- side panel tabs: Suggestions | Outline ---------------- */
-let sideTab = "sg"; try { const t = localStorage.getItem("pb-side"); if (t === "ol" || t === "st") sideTab = t; } catch {}
+let sideTab = "sg"; try { const t = localStorage.getItem("pb-side"); if (t === "ol" || t === "st" || t === "sl") sideTab = t; } catch {}
+/* The Desk: on a wide screen the outline is a column of its own at the left of the manuscript, always in view, and the
+   panel at the right (the dock) holds Suggestions, Study, and Slides. Narrower, the outline is a tab in the dock as before.
+   The outline and the slides are each one set of elements, moved to wherever they are shown (as the study is). */
+const deskMQ = matchMedia("(min-width:1100px)"), olMQ = matchMedia("(min-width:1280px)");
+let olDocked = false;
+const olOn = () => sideTab === "ol" || olDocked;
+function deskLayout() {
+  olDocked = olMQ.matches; document.body.classList.toggle("ol-docked", olDocked);
+  const ol = $("#side-ol"), col = $("#ol-col");
+  if (olDocked && ol.parentElement !== col) col.append(ol); else if (!olDocked && ol.parentElement === col) $("#side-st").before(ol);
+  col.hidden = !olDocked;
+}
+function placeSlides(where) { const box = $("#slides-box"), host = where === "side" ? $("#side-sl") : $("#build-slides"); if (box && host && box.parentElement !== host) host.append(box); }
+deskLayout();
+for (const q of [deskMQ, olMQ]) q.addEventListener("change", () => { deskLayout(); setSideTab(sideTab); queueGutter(); });
 /* The Study tab beside the manuscript is the same study as the top Study tab: one set of panels, moved to wherever it is shown. */
 try { document.body.append($("#st-tip")); } catch {}   // the study's tooltip floats over whichever place the study is shown
 function placeStudy(where) { const box = $("#study-box"), host = where === "side" ? $("#side-st") : $("#view-study"); if (box && host && box.parentElement !== host) host.prepend(box); }
@@ -9268,10 +9427,14 @@ function setSideTab(t, fromTap) {
     if (col.classList.contains("open") && t === sideTab) { col.classList.remove("open"); return; }
     col.classList.add("open");
   }
+  if ((t === "ol" && olDocked) || (t === "sl" && !deskMQ.matches)) t = "sg";   // the outline has its own column, and Slides is a tab only where there is room for it
   sideTab = t; try { localStorage.setItem("pb-side", t); } catch {}
   for (const b of document.querySelectorAll(".side-tab")) b.setAttribute("aria-selected", String(b.dataset.side === t));
-  $("#side-sg").hidden = t !== "sg"; $("#side-ol").hidden = t !== "ol"; $("#side-st").hidden = t !== "st";
-  if (t === "ol") renderOutline(); else if (t === "st") { if (view === "edit") { placeStudy("side"); renderStudy(); } } else renderSuggestions();
+  $("#side-sg").hidden = t !== "sg"; $("#side-ol").hidden = !olDocked && t !== "ol"; $("#side-st").hidden = t !== "st"; $("#side-sl").hidden = t !== "sl";
+  if (olOn()) renderOutline();
+  if (t === "st") { if (view === "edit") { placeStudy("side"); renderStudy(); } }
+  else if (t === "sl") { if (view === "edit") { placeSlides("side"); renderSlidesTab(); } }
+  else if (t === "sg") renderSuggestions();
 }
 document.querySelectorAll(".side-tab").forEach(b => b.onclick = () => setSideTab(b.dataset.side, true));
 
@@ -9314,7 +9477,7 @@ function outlineModel() {
 const slideTxt = r => !r ? "" : r[0] === r[1] ? `Slide ${r[0]}` : `Slides ${r[0]}–${r[1]}`;
 let olModel = null;
 function renderOutline() {
-  if (view !== "edit" || sideTab !== "ol") return;
+  if (view !== "edit" || !olOn()) return;
   const box = $("#ol-list"); box.replaceChildren();
   olModel = outlineModel(); const { items, pre } = olModel;
   const totalW = words(S.transcript).length;
@@ -9354,7 +9517,7 @@ function jumpTo(e) {
   if (matchMedia("(max-width:980px)").matches) $(".sg-col").classList.remove("open");
 }
 function markCurrentOutline() {
-  if (!olModel || view !== "edit" || sideTab !== "ol") return;
+  if (!olModel || view !== "edit" || !olOn()) return;
   const line = (parseFloat(getComputedStyle(root).getPropertyValue("--hdr-h")) || 0) + ($("#ed-toolbar").offsetHeight || 0) + 60;
   const atEnd = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 4;
   let k = -1; olModel.items.forEach((it, i) => { if (!it.el.isConnected) return; const t = it.el.getBoundingClientRect().top; if (t <= line || (atEnd && t < window.innerHeight - 40)) k = i; });
@@ -9363,7 +9526,7 @@ function markCurrentOutline() {
   if (row) { row.classList.add("on"); const col = $(".sg-col"); if (col.scrollHeight > col.clientHeight + 4) { const rr = row.getBoundingClientRect(), cr = col.getBoundingClientRect(); if (rr.top < cr.top + 60) col.scrollTop -= cr.top + 60 - rr.top; else if (rr.bottom > cr.bottom - 10) col.scrollTop += rr.bottom - cr.bottom + 10; } }
 }
 let olRaf = 0;
-window.addEventListener("scroll", () => { if (view === "edit" && sideTab === "ol") { cancelAnimationFrame(olRaf); olRaf = requestAnimationFrame(markCurrentOutline); } }, { passive: true });
+window.addEventListener("scroll", () => { if (view === "edit" && olOn()) { cancelAnimationFrame(olRaf); olRaf = requestAnimationFrame(markCurrentOutline); } }, { passive: true });
 /* a heading's block: any slide cues just above it, the heading, and everything until the next heading at its level or higher */
 function blockRange(k) {
   const it = olModel.items[k]; const end = olModel.items.slice(k + 1).find(x => x.lv <= it.lv);
@@ -9823,6 +9986,7 @@ if (HOSTED) Object.assign(window.claude.hosted, {
 });
 function setSync(state, detail) {
   const p = $("#sync"); if (!p) return;
+  requestAnimationFrame(() => { const b = $("#stb-sync"); if (b) { b.dataset.state = p.dataset.state; b.textContent = p.textContent; b.title = p.title; } });
   p.dataset.state = state;
   p.textContent = { off: "Saved on this device", saving: "Saving…", synced: "Saved and synced", error: "Not synced yet", loading: "Syncing…" }[state] || state;
   p.title = detail || { off: "This sermon is saved as you type, on this device, in this browser. Open Pulpit Binder in Claude while signed in to keep your sermons on every device.", saving: "Saving to your account", synced: `Saved to your account${detail ? "" : " · " + new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`, error: "Changes are kept on this device and are being sent to your account again. Nothing is lost.", loading: "Checking your account for sermons" }[state] || "";
@@ -10888,12 +11052,14 @@ function queueDash() { if (view !== "dash" && view !== "sermons") return; clearT
 /* ---------------- Sermons: every sermon by month, series, topic, and book, as one list, and a plan for the weeks ahead ---------------- */
 /* The same rows the Overview gathers (dashRows), laid out six ways under the Sermons tab. A sermon presented more than
    once sits on each day it was preached. */
-const SV_TABS = ["month", "series", "topic", "book", "list", "plan"];
-let svSub = "month", svQ = "", svYear = new Date().getFullYear(), svTopic = "themes", svWeeks = 12, svOnce = false, svSig = "";
+const SV_TABS = ["list", "month", "series", "topic", "book", "plan"];
+let svSub = "list", svQ = "", svYear = new Date().getFullYear(), svTopic = "themes", svWeeks = 12, svOnce = false, svSig = "";
 try { const s = localStorage.getItem("pb-sermons-sub"); if (SV_TABS.includes(s)) svSub = s; } catch {}
 const svOpenState = new Map();   // which groups are open, so a redraw leaves them as they were
 const svNarrow = matchMedia("(max-width:900px)");   // where the year of Sundays stacks into one column
 try { svNarrow.addEventListener("change", () => drawSermons()); } catch {}
+const svPeekMQ = matchMedia("(min-width:1280px)");   // where the list has room for one sermon shown in full beside it
+try { svPeekMQ.addEventListener("change", () => drawSermons()); } catch {}
 
 /* The plan: what is meant for which service in the weeks ahead, and ideas with no date yet. It is one document in the
    account (_plan), kept on this device too. Each entry carries the time it last changed, so two devices merge entry by
@@ -11024,7 +11190,7 @@ function drawSermons(force) {
   const all = dashRows, body = $("#sv-body");
   $("#sv-q").hidden = svSub === "plan";   // the plan shows every service as it stands, never a filtered one
   // a redraw that would show the same thing is skipped, so a sync arriving does not take the focus or close a group
-  const sig = JSON.stringify([svSub, svSub === "plan" ? "" : svQ, svYear, svTopic, svWeeks, svOnce, svSub === "list" ? [svL.year, svL.svc, svL.series, svL.book, svL.show, svL.sort, svL.dir, svL.n] : 0, all.map(r => [r.id, r.u]), plan, settings.services, dashAI && dashAI.at, svKey(new Date()), planSvc ? [...planSvc] : 0, !!sample, svNarrow.matches]);
+  const sig = JSON.stringify([svSub, svSub === "plan" ? "" : svQ, svYear, svTopic, svWeeks, svOnce, svSub === "list" ? [svL.year, svL.svc, svL.series, svL.book, svL.show, svL.sort, svL.dir, svL.n] : 0, all.map(r => [r.id, r.u]), plan, settings.services, dashAI && dashAI.at, svKey(new Date()), planSvc ? [...planSvc] : 0, !!sample, svNarrow.matches, svPeekMQ.matches]);
   if (!force && sig === svSig && body.childElementCount) return;
   svSig = sig;
   const rows = svSub === "plan" ? all : svRows(), q = svQ.trim(), planned = planItems().length;
@@ -11253,7 +11419,7 @@ function svList(body, rows) {
     const svc = [...new Set(shown.map(d => d.service))].join(", "), len = r.words > 80 ? Math.round(r.minutes) + " min" : "", tags = r.tags || [];
     const go = (label, where, at) => el("button", { type: "button", class: "sl-a", text: label, title: `${label} of “${r.title}”`, onclick: () => svOpen(r.id, where, at) });
     const tog = el("button", { type: "button", class: "sl-tog", "aria-expanded": String(open), "aria-controls": mid, "aria-label": `More about ${r.title}`, title: "More about this sermon" });
-    const tr = el("tr", { class: "sl-r" + (open ? " open" : "") },
+    const tr = el("tr", { class: "sl-r" + (open ? " open" : ""), "data-id": r.id, onclick: e => { if (!e.target.closest("button,a,input,select")) peekShow(r, true); } },
       el("td", { class: "sl-x" }, tog),
       el("td", { class: "sl-d", title: r.times > 1 ? r.deliveries.map(d => `${svFmt(d.when)} · ${d.service}`).join("\n") : null, text: svFmt(x.when) + (r.times > 1 ? ` +${r.times - 1}` : "") }),
       el("td", { class: "sl-t" }, el("button", { type: "button", class: "sl-title", title: "Open this sermon", text: r.title, onclick: () => svOpen(r.id) }),
@@ -11270,8 +11436,26 @@ function svList(body, rows) {
       tog.setAttribute("aria-expanded", String(o)); tr.classList.toggle("open", o); mr.hidden = !o; if (o && !cell.childElementCount) cell.append(svListMore(r)); };
     tb.append(tr, mr);
   });
-  body.append(el("div", { class: "sl-w" }, el("table", { class: "sl" },
-    el("thead", {}, el("tr", {}, plain("More", null, true), th("when", "Date", null, -1), th("title", "Sermon", null, 1), th("text", "Text", null, 1), plain("Service", "hide-md"), th("minutes", "Length", "num", -1), th("slides", "Slides", "num hide-md", -1), plain("Open"))), tb)));
+  const table = el("div", { class: "sl-w" }, el("table", { class: "sl" },
+    el("thead", {}, el("tr", {}, plain("More", null, true), th("when", "Date", null, -1), th("title", "Sermon", null, 1), th("text", "Text", null, 1), plain("Service", "hide-md"), th("minutes", "Length", "num", -1), th("slides", "Slides", "num hide-md", -1), plain("Open"))), tb));
+  /* The Desk: with room beside it, the list keeps one sermon open in full at the right. It starts on the sermon that is
+     open (or the first in the list), and a click anywhere on a row changes it. */
+  const peek = svPeekMQ.matches ? el("aside", { class: "sl-peek", id: "sl-peek", "aria-label": "The chosen sermon" }) : null;
+  function peekShow(r, byHand) {
+    if (!peek) return;
+    L.sel = r.id; for (const row of tb.querySelectorAll(".sl-r")) row.classList.toggle("sel", row.dataset.id === r.id);
+    const d = r.deliveries.map(x => x.when).filter(Boolean).sort((a, b) => b - a)[0], svc = [...new Set(r.deliveries.map(x => x.service).filter(Boolean))].join(", ");
+    const act = (label, where, primary) => el("button", { type: "button", class: "btn" + (primary ? " primary" : ""), text: label, onclick: () => svOpen(r.id, where) });
+    peek.replaceChildren(
+      el("div", { class: "pane-h", text: [d ? svFmt(d, { weekday: "long", year: "numeric", month: "short", day: "numeric" }) : "No date yet", svc].filter(Boolean).join(" · ") }),
+      el("h2", { class: "sl-peek-t", text: r.title }),
+      el("div", { class: "sl-peek-chips" }, r.text ? el("span", { class: "chip", text: r.text }) : null, ...(r.tags || []).map(t => el("span", { class: "chip", text: t }))),
+      el("div", { class: "sl-peek-acts" }, act("Write", "edit", true), act("Study", "study"), act("Present", "present"), act("Slides", "slides"), act("Materials", "materials"), act("Analysis", "analysis")),
+      svListMore(r));
+    if (byHand) peek.scrollTop = 0;
+  }
+  body.append(peek ? el("div", { class: "sl-split" }, table, peek) : table);
+  if (peek) { const shown = list.slice(0, L.n).map(x => x.r); peekShow(shown.find(r => r.id === L.sel) || shown.find(r => S && r.id === S.id) || shown[0]); }
   if (list.length > L.n) body.append(el("div", { class: "sl-foot" }, el("button", { type: "button", class: "btn", id: "sl-more-btn", text: `Show ${Math.min(100, list.length - L.n)} more`, onclick: () => svListSet({ n: L.n + 100 }) }), el("span", { class: "hint", text: `${L.n} of ${list.length} shown` })));
 }
 
@@ -14152,13 +14336,13 @@ function setView(v) {
   for (const b of document.querySelectorAll("#subtabs .subtab")) { const on = b.dataset.sub === buildSub; b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1; }
   $("#build-details").hidden = buildSub !== "details"; $("#build-bind").hidden = buildSub !== "bindings"; $("#build-series").hidden = buildSub !== "series"; $("#build-slides").hidden = buildSub !== "slides"; $("#build-listen").hidden = buildSub !== "listen";
   if (v === "build" && buildSub === "series") renderSeries();
-  if (v === "build" && buildSub === "slides") renderSlidesTab();
+  if (v === "build" && buildSub === "slides") { placeSlides("view"); renderSlidesTab(); }
   if (v === "build" && buildSub === "listen") renderListen();
   if (v === "dash") renderDash(true);
   if (v === "sermons") renderSermons(true);
   if (v === "build") renderBindings();
   if (v === "study") { placeStudy("view"); renderStudy(); }
-  if (v === "edit") { refreshCueLabels(); renderEditStats(); renderSuggestions(); renderOutline(); requestAnimationFrame(renderGutter); if (sideTab === "st") { placeStudy("side"); renderStudy(); } }
+  if (v === "edit") { refreshCueLabels(); renderEditStats(); renderSuggestions(); renderOutline(); requestAnimationFrame(renderGutter); if (sideTab === "st") { placeStudy("side"); renderStudy(); } if (sideTab === "sl") { placeSlides("side"); renderSlidesTab(); } }
   if (v === "present") renderPresent();
   if (v === "materials") renderMaterials();
   if (v === "analysis") renderAnalysis();

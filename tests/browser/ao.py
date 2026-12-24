@@ -23,7 +23,7 @@ async def main():
             else: await r.abort()
         await page.route("**/*", route)
         await page.goto("https://x.test/#edit"); await page.wait_for_timeout(900)
-        await page.click("#side-tab-ol"); await page.wait_for_timeout(200)
+        await page.evaluate("document.querySelector('#side-tab-ol').click()"); await page.wait_for_timeout(200)
         await page.click("#btn-ao"); await page.wait_for_timeout(700)
         print("prompt has paragraphs:", (await page.evaluate("__prompt"))[-300:].replace("\n"," | ")[:200])
         print("preview rows:", await page.evaluate("[...document.querySelectorAll('.ao-row')].map(r=>r.querySelector('.ol-num').textContent+' '+r.querySelector('.ao-txt').value+' ['+r.querySelector('.ao-snip').textContent.slice(0,30)+']')"))

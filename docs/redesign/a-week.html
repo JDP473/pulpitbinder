@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Option A, The Week</title>
+<link rel="stylesheet" href="mock.css">
+<style>
+/* Option A: the app follows the week. Home is this Sunday; a sermon is a path of steps with one next action. */
+[data-screen]{flex-direction:column}
+.top{display:flex;align-items:center;gap:22px;height:60px;padding:0 28px;background:var(--surface);border-bottom:1px solid var(--line);flex:none}
+.nav{display:flex;gap:4px;height:100%}
+.nav a{display:flex;align-items:center;padding:0 13px;color:var(--muted);font-weight:500;border-bottom:2.5px solid transparent;margin-bottom:-1px}
+.nav a.on{color:var(--ink);font-weight:600;border-color:var(--accent)}
+.main{flex:1;overflow:hidden;padding:26px 28px;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:22px;max-width:1400px;width:100%;margin:0 auto}
+.hero{padding:26px 28px}
+.hero h1{font:600 2.1rem/1.15 var(--f-read);letter-spacing:-.015em;margin:8px 0 6px}
+.steps{display:grid;grid-template-columns:repeat(7,1fr);margin:24px 0 22px;position:relative}
+.step{display:flex;flex-direction:column;align-items:center;gap:7px;text-align:center;position:relative;font-size:12.5px;color:var(--muted)}
+.step::before{content:"";position:absolute;top:15px;left:-50%;width:100%;height:2px;background:var(--line)}
+.step:first-child::before{display:none}
+.step.done::before,.step.now::before{background:var(--accent)}
+.step .n{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--line);background:var(--surface);font-weight:700;font-size:13px;position:relative;z-index:1}
+.step.done .n{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.step.now .n{border-color:var(--accent);color:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
+.step b{font-weight:600;color:var(--ink);font-size:13px}
+.step.todo b{color:var(--muted);font-weight:500}
+.wk{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.wk .card{padding:14px 15px;display:flex;flex-direction:column;gap:5px;min-height:118px}
+.wk .card.open{border-style:dashed;background:transparent;box-shadow:none}
+.wk .t{font:600 1.02rem/1.25 var(--f-read)}
+.past{display:grid;grid-template-columns:86px 1fr 150px auto;gap:14px;align-items:center;padding:11px 18px;border-top:1px solid var(--line);font-size:13.5px}
+.past:first-of-type{border-top:0}
+.side .card{padding:18px}
+.note{display:flex;gap:11px;padding:12px 0;border-top:1px solid var(--line);font-size:13.5px}
+.note:first-of-type{border-top:0;padding-top:4px}
+.note svg{color:var(--accent);margin-top:2px}
+/* a sermon */
+.shead{display:flex;align-items:center;gap:14px;padding:14px 28px 0;background:var(--surface);flex:none}
+.shead h1{font:600 1.45rem var(--f-read);letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.path{display:flex;gap:6px;padding:12px 28px 0;background:var(--surface);border-bottom:1px solid var(--line);flex:none}
+.path a{display:flex;align-items:center;gap:8px;padding:0 14px 12px;color:var(--muted);font-weight:500;border-bottom:2.5px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.path a .n{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;border:1.5px solid var(--line);font:700 11px var(--f-ui)}
+.path a.done .n{background:var(--ok);border-color:var(--ok);color:#fff}
+.path a.on{color:var(--ink);font-weight:600;border-color:var(--accent)}
+.path a.on .n{border-color:var(--accent);color:var(--accent)}
+.path small{font-size:12px;color:var(--muted);font-weight:400}
+.work{flex:1;min-height:0;display:grid;grid-template-columns:150px minmax(0,1fr) 350px;gap:22px;padding:20px 28px 0;max-width:1400px;width:100%;margin:0 auto}
+.tools{display:flex;align-items:center;gap:4px;padding:6px;margin-bottom:12px}
+.tools .sep{width:1px;height:20px;background:var(--line);margin:0 5px}
+.tools .btn{border-color:transparent;height:32px;padding:0 10px}
+.paper{flex:1;min-height:0;overflow:hidden;padding:34px 54px;border-bottom:0;border-radius:14px 14px 0 0}
+.thumbs{display:flex;flex-direction:column;gap:6px;padding-top:56px}
+.thumbs small{font-size:11.5px;color:var(--muted);margin-bottom:10px}
+.next{padding:18px;display:flex;flex-direction:column;gap:12px}
+.todo-l{display:flex;align-items:center;gap:10px;padding:8px 0;font-size:13.5px}
+.todo-l .n{width:20px;height:20px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;flex:none}
+.todo-l.d .n{background:var(--ok);border-color:var(--ok);color:#fff}
+.todo-l.d{color:var(--muted)}
+.phonebar{display:none}
+/* present */
+.pv{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:26px;padding:22px 28px}
+.pv .ms{font-size:1.75rem;line-height:1.5;padding:40px 48px;overflow:hidden}
+.pv .ms p{opacity:.42}
+.pv .ms p.cur{opacity:1;border-left:4px solid var(--accent);padding-left:22px;margin-left:-26px}
+.timer{font:600 2.6rem var(--f-mono);letter-spacing:-.02em}
+.big{height:84px;font-size:1.25rem;font-weight:600;border-radius:14px}
+@media (max-width:700px){
+  .shead{padding:12px 16px 0}.shead h1{font-size:1.15rem;white-space:normal}.shead .hide{display:none}
+  .path{padding:10px 16px 0;gap:0;overflow:hidden}.path a{padding:0 9px 10px}.path a:not(.on) span:not(.n),.path small{display:none}.path a.on{flex:1}
+  .work{grid-template-columns:minmax(0,1fr);padding:12px 12px 0;gap:0}.thumbs,.work .side{display:none}
+  .tools{overflow:hidden}.tools .hide,.tools .sep{display:none}
+  .paper{padding:20px 18px}.ms{font-size:1.08rem}
+  .phonebar{display:flex;align-items:center;gap:12px;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));background:var(--surface);border-top:1px solid var(--line);flex:none}
+}
+</style></head><body>
+
+<!-- ============ HOME ============ -->
+<section data-screen="home">
+  <header class="top">
+    <div class="brand"><i data-i="binder"></i>Pulpit Binder</div>
+    <nav class="nav"><a class="on">This week</a><a>All sermons</a><a>Planning</a><a>Overview</a></nav>
+    <div class="grow"></div>
+    <div class="search" style="width:280px"><i data-i="search" class="sm"></i>Find a sermon, text, or topic</div>
+    <button class="btn primary"><i data-i="plus" class="sm"></i>New sermon</button>
+    <span class="chip ok"><i data-i="check" class="sm"></i>Synced</span>
+    <div class="avatar">J</div>
+  </header>
+  <div class="main">
+    <div class="col" style="gap:20px;min-width:0">
+      <div class="card hero">
+        <div class="row"><span class="lbl" style="color:var(--accent)">This Sunday morning</span><span class="muted">Dec 27, 10:00 AM, in 3 days</span><div class="grow"></div><span class="chip acc">Walking in the Light, week 3 of 6</span></div>
+        <h1>A Lamp to My Feet</h1>
+        <div class="row muted"><span class="chip sc">Psalm 119:105-112</span><span>1,840 words</span><span>about 13 of 28 minutes written</span></div>
+        <div class="steps">
+          <div class="step done"><span class="n"><i data-i="check" class="sm"></i></span><b>Plan</b>Text and title set</div>
+          <div class="step done"><span class="n"><i data-i="check" class="sm"></i></span><b>Study</b>4 notes, 2 questions</div>
+          <div class="step now"><span class="n">3</span><b>Write</b>2 of 4 sections</div>
+          <div class="step todo"><span class="n">4</span><b>Slides</b>6 made so far</div>
+          <div class="step todo"><span class="n">5</span><b>Rehearse</b>Not yet timed</div>
+          <div class="step todo"><span class="n">6</span><b>Preach</b>Sunday 10:00</div>
+          <div class="step todo"><span class="n">7</span><b>Share</b>Bulletin, blog</div>
+        </div>
+        <div class="row"><button class="btn primary lg"><i data-i="pen"></i>Keep writing</button><button class="btn lg">Open slides</button><div class="grow"></div><span class="muted">Last worked on yesterday at 4:12 PM, on the office computer</span></div>
+      </div>
+      <div>
+        <div class="row" style="margin-bottom:10px"><span class="lbl">Coming up</span><div class="grow"></div><a class="muted">Open planning <i data-i="right" class="sm"></i></a></div>
+        <div class="wk">
+          <div class="card"><span class="lbl">Sun PM, Dec 27</span><span class="t">The Shepherd Who Stays</span><span class="chip sc" style="align-self:flex-start">John 10:11-18</span><div class="grow"></div><div class="bar"><i style="width:85%"></i></div></div>
+          <div class="card"><span class="lbl">Wed, Dec 30</span><span class="t">Bible class: Ruth 2</span><span class="muted">Planned, not started</span><div class="grow"></div><button class="btn sm" style="align-self:flex-start">Start writing</button></div>
+          <div class="card"><span class="lbl">Sun AM, Jan 3</span><span class="t">Light for the Next Step</span><span class="muted">Walking in the Light, week 4</span><div class="grow"></div><button class="btn sm" style="align-self:flex-start">Start writing</button></div>
+          <div class="card open"><span class="lbl">Sun PM, Jan 3</span><span class="t muted">Nothing planned</span><div class="grow"></div><button class="btn sm" style="align-self:flex-start"><i data-i="plus" class="sm"></i>Plan this service</button></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="row" style="padding:14px 18px 6px"><span class="lbl">Recently preached</span></div>
+        <div class="past"><span class="muted">Dec 20, AM</span><b class="serif">Children of Light</b><span class="chip sc" style="justify-self:start">Ephesians 5:8-14</span><span class="row" style="gap:6px"><span class="chip ok">Recording</span><span class="chip ok">On the blog</span></span></div>
+        <div class="past"><span class="muted">Dec 20, PM</span><b class="serif">When the Brook Dries Up</b><span class="chip sc" style="justify-self:start">1 Kings 17:1-7</span><span class="row" style="gap:6px"><span class="chip ok">Recording</span><span class="chip">Post to blog</span></span></div>
+        <div class="past"><span class="muted">Dec 13, AM</span><b class="serif">The Light Has Come</b><span class="chip sc" style="justify-self:start">John 1:1-9</span><span class="row" style="gap:6px"><span class="chip ok">Recording</span><span class="chip ok">On the blog</span></span></div>
+      </div>
+    </div>
+    <aside class="side col" style="gap:20px">
+      <div class="card">
+        <div class="row" style="margin-bottom:8px"><i data-i="spark" style="color:var(--accent)"></i><b>Claude noticed</b></div>
+        <div class="note"><i data-i="book" class="sm"></i><span>Nothing from the Minor Prophets in 14 months. <a style="color:var(--accent);font-weight:600">Keep as an idea</a></span></div>
+        <div class="note"><i data-i="clock" class="sm"></i><span>Your last four Sunday mornings ran 31 minutes against a 28 minute plan.</span></div>
+        <div class="note"><i data-i="quote" class="sm"></i><span>This week's manuscript has no application yet for the second point.</span></div>
+        <button class="btn" style="width:100%;margin-top:8px">See the whole overview</button>
+      </div>
+      <div class="card">
+        <div class="lbl" style="margin-bottom:12px">This year</div>
+        <div class="row" style="align-items:flex-end;gap:18px;margin-bottom:14px"><div><div class="serif" style="font-size:2rem;font-weight:600;line-height:1">94</div><span class="muted">sermons</span></div><div><div class="serif" style="font-size:2rem;font-weight:600;line-height:1">31</div><span class="muted">books of the Bible</span></div><div><div class="serif" style="font-size:2rem;font-weight:600;line-height:1">7</div><span class="muted">series</span></div></div>
+        <div class="row muted" style="font-size:12.5px;margin-bottom:5px"><span>Old Testament</span><div class="grow"></div><span>38%</span></div><div class="bar" style="margin-bottom:10px"><i style="width:38%"></i></div>
+        <div class="row muted" style="font-size:12.5px;margin-bottom:5px"><span>New Testament</span><div class="grow"></div><span>62%</span></div><div class="bar"><i style="width:62%"></i></div>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<!-- ============ WRITE ============ -->
+<section data-screen="write">
+  <div class="shead">
+    <button class="btn sq ghost"><i data-i="left"></i></button>
+    <h1>A Lamp to My Feet</h1><i data-i="down" class="sm"></i>
+    <span class="chip sc hide">Psalm 119:105-112</span><span class="muted hide">Sun AM, Dec 27</span>
+    <div class="grow"></div>
+    <span class="chip hide"><i data-i="clock" class="sm"></i><b style="color:var(--ink)">13 min</b> of 28</span>
+    <span class="chip ok"><i data-i="check" class="sm"></i>Saved</span>
+    <button class="btn sq"><i data-i="more"></i></button>
+  </div>
+  <nav class="path">
+    <a class="done"><span class="n"><i data-i="check" class="sm"></i></span><span>Plan</span></a>
+    <a class="done"><span class="n"><i data-i="check" class="sm"></i></span><span>Study</span></a>
+    <a class="on"><span class="n">3</span><span>Write</span><small>2 of 4 sections</small></a>
+    <a><span class="n">4</span><span>Slides</span><small>6</small></a>
+    <a><span class="n">5</span><span>Rehearse</span></a>
+    <a><span class="n">6</span><span>Preach</span></a>
+    <a><span class="n">7</span><span>Share</span></a>
+  </nav>
+  <div class="work">
+    <div class="thumbs">
+      <div class="slide"><b>A Lamp to My Feet</b><span>Psalm 119:105-112</span></div><small>1, title</small>
+      <div class="slide ref on"><b>Psalm 119:105</b></div><small>2, at the Scripture</small>
+      <div class="slide"><b>Enough Light for the Next Step</b><span>A lamp, not a floodlight</span></div><small>3, slide cue</small>
+      <div class="slide quote"><b>Faith is walking by the light you have.</b></div><small>4, quote</small>
+    </div>
+    <div class="col" style="min-height:0">
+      <div class="card tools">
+        <button class="btn">Body <i data-i="down" class="sm"></i></button><span class="sep"></span>
+        <button class="btn sq"><b>B</b></button><button class="btn sq"><i class="serif">I</i></button><button class="btn sq"><i data-i="hl" class="sm"></i></button><span class="sep"></span>
+        <button class="btn" style="color:var(--sc-accent)"><i data-i="book" class="sm"></i>Scripture</button>
+        <button class="btn" style="color:var(--accent)"><i data-i="slides" class="sm"></i>Slide</button>
+        <button class="btn hide">Pause</button>
+        <div class="grow"></div><button class="btn sq hide"><i data-i="undo" class="sm"></i></button><button class="btn hide">Outline</button>
+      </div>
+      <div class="card paper ms">
+        <h2>Enough light for the next step</h2>
+        <p>Good morning. Open your Bibles with me to Psalm 119, and we will read verse 105 together.</p>
+        <div class="scr"><div class="h">Psalm 119:105 <span>KJV</span><i data-i="down" class="sm"></i></div><p><sup>105</sup>Thy word is a lamp unto my feet, and a light unto my path.</p></div>
+        <p>That verse is short enough to fit on a coffee mug, and most of us have seen it on one. This morning I want us to take it off the mug and put it back into our lives.</p>
+        <div class="cue">Slide 3, Enough Light for the Next Step</div>
+        <p>Notice first what the psalmist does not say. He does not say God's word is a floodlight that shows the whole road from here to the horizon. <mark>A lamp in the ancient world was a small clay dish with oil and a wick.</mark> It lit a few steps at a time. <span class="pause">PAUSE</span></p>
+        <p>That is frustrating for people like us who want the five-year plan. But think about Abraham, who went out not knowing where he was going.</p>
+      </div>
+    </div>
+    <aside class="side col" style="gap:16px;min-height:0">
+      <div class="card next">
+        <div class="row"><i data-i="spark" style="color:var(--accent)"></i><b>Claude suggests</b><div class="grow"></div><span class="muted">1 of 6</span></div>
+        <div><span class="lbl" style="color:var(--sc-accent)">Add Scripture</span><p style="margin-top:5px">You cite Hebrews 11:8 in the next paragraph. Add it as its own Scripture section, so it gets a slide and reads from the page.</p></div>
+        <div class="row"><button class="btn primary">Add it</button><button class="btn">Show me where</button><div class="grow"></div><button class="btn ghost">Skip</button></div>
+      </div>
+      <div class="card next" style="gap:4px">
+        <div class="row" style="margin-bottom:6px"><b>Sections</b><div class="grow"></div><span class="muted">13 of 28 min</span></div>
+        <div class="todo-l d"><span class="n"><i data-i="check" class="sm"></i></span>Introduction<div class="grow"></div><span class="muted">3 min</span></div>
+        <div class="todo-l d"><span class="n"><i data-i="check" class="sm"></i></span>1. Enough light for the next step<div class="grow"></div><span class="muted">10 min</span></div>
+        <div class="todo-l"><span class="n"></span><b>2. A light you have to carry</b><div class="grow"></div><button class="btn sm"><i data-i="spark" class="sm"></i>Draft</button></div>
+        <div class="todo-l"><span class="n"></span>3. An oath to keep walking<div class="grow"></div><span class="muted">empty</span></div>
+        <div class="todo-l"><span class="n"></span>Invitation<div class="grow"></div><span class="muted">empty</span></div>
+      </div>
+      <button class="btn lg" style="justify-content:space-between">Done writing, go on to Slides <i data-i="right"></i></button>
+    </aside>
+  </div>
+  <div class="phonebar"><div class="grow"><b>Claude suggests, 1 of 6</b><div class="muted" style="font-size:12.5px">Add Hebrews 11:8 as Scripture</div></div><button class="btn primary">Add it</button><button class="btn sq"><i data-i="right"></i></button></div>
+</section>
+
+<!-- ============ PRESENT ============ -->
+<section data-screen="present">
+  <div class="shead" style="padding-bottom:14px;border-bottom:1px solid var(--line)">
+    <button class="btn"><i data-i="left" class="sm"></i>Leave</button>
+    <h1>A Lamp to My Feet</h1><span class="muted">Step 6, Preach</span>
+    <div class="grow"></div>
+    <span class="live">Live on the screen</span>
+    <button class="btn">A-</button><button class="btn">A+</button><button class="btn">Full screen</button>
+  </div>
+  <div class="pv">
+    <div class="card ms">
+      <p>That verse is short enough to fit on a coffee mug, and most of us have seen it on one.</p>
+      <p class="cur">Notice first what the psalmist does not say. He does not say God's word is a floodlight that shows the whole road from here to the horizon. A lamp in the ancient world was a small clay dish with oil and a wick. It lit a few steps at a time.</p>
+      <p>That is frustrating for people like us who want the five-year plan. But think about Abraham, who went out not knowing where he was going.</p>
+      <p>Faith is walking by the light you have, and trusting God for the light you do not have yet.</p>
+    </div>
+    <div class="col" style="gap:16px;min-height:0">
+      <div class="row"><span class="timer">09:42</span><span class="muted">of about 28:00<br>on pace</span><div class="grow"></div><button class="btn">Pause timer</button></div>
+      <div class="bar"><i style="width:35%"></i></div>
+      <div class="slide on" style="border-radius:12px"><b>Enough Light for the Next Step</b><span>A lamp, not a floodlight</span></div>
+      <div class="row" style="align-items:stretch;gap:14px">
+        <div style="width:34%"><div class="lbl" style="margin-bottom:6px">Next</div><div class="slide quote"><b>Faith is walking by the light you have.</b></div></div>
+        <div class="grow col" style="gap:8px;justify-content:flex-end"><span class="muted">Slide 3 of 12, section 2 of 5</span><span class="muted">Slides follow the text as you scroll</span></div>
+      </div>
+      <div class="grow"></div>
+      <div class="row" style="gap:14px"><button class="btn big" style="flex:1">Previous</button><button class="btn primary big" style="flex:1.6">Next</button></div>
+    </div>
+  </div>
+</section>
+<script src="mock.js"></script>
+</body></html>

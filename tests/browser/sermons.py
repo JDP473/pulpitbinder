@@ -116,7 +116,9 @@ async def functional(b):
     # 1. by month
     check("Sermons tab is selected", await page.get_attribute("#tab-sermons", "aria-selected"), "true")
     check("the sermon bar is out of the way", await page.evaluate("getComputedStyle(document.querySelector('#sermon-bar')).display"), "none")
-    check("By month is the first view", await page.get_attribute("#svt-month", "aria-selected"), "true")
+    check("the list is the first view", await page.get_attribute("#svt-list", "aria-selected"), "true")
+    await page.click("#svt-month"); await page.wait_for_timeout(300)
+    check("By month is a view of its own", await page.get_attribute("#svt-month", "aria-selected"), "true")
     check("twelve months", await page.locator(".sm-month").count(), 12)
     check("the year is this year", await page.input_value(".sv-year select"), str(TODAY.year))
     n_this_year = sum(1 for r in recs if r["meta"]["when"].startswith(str(TODAY.year)))
@@ -269,11 +271,11 @@ async def functional(b):
     check("a kept idea moves to Ideas for later", await page.evaluate("(() => { const p = [...document.querySelectorAll('.pl-side .panel')].find(p => p.querySelector('h2').textContent === 'Ideas for later'); return [...p.querySelectorAll('.pl-item b')].map(b => b.textContent); })()"), ["Do This in Remembrance"])
     # keyboard: the views are a tab list
     await page.focus("#svt-plan"); await page.keyboard.press("Home"); await page.wait_for_timeout(200)
-    check("Home goes to By month", [await page.get_attribute("#svt-month", "aria-selected"), await page.evaluate("document.activeElement.id")], ["true", "svt-month"])
+    check("Home goes to the list", [await page.get_attribute("#svt-list", "aria-selected"), await page.evaluate("document.activeElement.id")], ["true", "svt-list"])
     await page.keyboard.press("ArrowRight"); await page.wait_for_timeout(200)
-    check("Arrow right goes to By series", await page.get_attribute("#svt-series", "aria-selected"), "true")
+    check("Arrow right goes to By month", await page.get_attribute("#svt-month", "aria-selected"), "true")
     await page.reload(); await page.wait_for_timeout(1200)
-    check("the view is remembered", await page.get_attribute("#svt-series", "aria-selected"), "true")
+    check("the view is remembered", await page.get_attribute("#svt-month", "aria-selected"), "true")
     check("no errors on the page", errs, [])
     await ctx.close()
 
