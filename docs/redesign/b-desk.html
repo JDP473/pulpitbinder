@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Option B, The Desk</title>
+<link rel="stylesheet" href="mock.css">
+<style>
+/* Option B: one workspace. Outline, manuscript, and a dock that changes without leaving the text. Everything is one keystroke away. */
+[data-screen]{flex-direction:row}
+.rail{width:60px;flex:none;background:var(--surface);border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 0}
+.rail a{width:42px;height:42px;border-radius:10px;display:grid;place-items:center;color:var(--muted)}
+.rail a.on{background:var(--accent-soft);color:var(--accent)}
+.rail .logo{color:var(--accent);margin-bottom:10px}
+.body{flex:1;min-width:0;display:flex;flex-direction:column}
+.bar-top{display:flex;align-items:center;gap:12px;height:54px;padding:0 18px;background:var(--surface);border-bottom:1px solid var(--line);flex:none}
+.bar-top h1{font:600 1.15rem var(--f-read);white-space:nowrap}
+.cmd{flex:1;max-width:430px;margin:0 auto}
+.seg{display:inline-flex;padding:3px;background:var(--sunk);border-radius:10px;gap:2px}
+.seg a{padding:5px 13px;border-radius:8px;font-weight:500;color:var(--muted);font-size:13px;white-space:nowrap}
+.seg a.on{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:var(--shadow-1)}
+.panes{flex:1;min-height:0;display:grid}
+.pane{min-width:0;min-height:0;overflow:hidden;display:flex;flex-direction:column}
+.pane + .pane{border-left:1px solid var(--line)}
+.ph{display:flex;align-items:center;gap:8px;height:42px;padding:0 14px;border-bottom:1px solid var(--line);flex:none}
+.status{display:flex;align-items:center;gap:18px;height:30px;padding:0 16px;border-top:1px solid var(--line);background:var(--surface);font-size:12px;color:var(--muted);flex:none}
+/* home */
+.filters{display:flex;gap:8px;padding:12px 18px;border-bottom:1px solid var(--line);align-items:center}
+.tr{display:grid;grid-template-columns:78px minmax(0,1.5fr) 150px minmax(0,1fr) 62px 54px 90px;gap:12px;align-items:center;padding:0 18px;height:44px;border-bottom:1px solid var(--line);font-size:13.5px}
+.tr.h{height:34px;font:600 11px var(--f-ui);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);background:var(--bg)}
+.tr.sel{background:var(--accent-soft)}
+.tr.plan{color:var(--muted)}
+.tr > *{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tr b{font-family:var(--f-read);font-weight:600;font-size:14.5px}
+.ic{display:flex;gap:7px;color:var(--ok)}
+.ic .off{color:var(--line)}
+.peek{padding:20px;gap:14px;overflow:hidden}
+.peek h2{font:600 1.5rem/1.2 var(--f-read)}
+.acts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.acts .btn{flex-direction:column;height:62px;gap:4px;font-size:12.5px}
+.mini{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center;font-size:12px}
+.mini span{height:28px;display:grid;place-items:center;border-radius:7px;color:var(--muted)}
+.mini .s{background:var(--accent-soft);color:var(--accent);font-weight:700}
+.mini .t{outline:2px solid var(--accent);color:var(--ink);font-weight:700}
+.mini .p{border:1.5px dashed var(--line)}
+/* write */
+.ol{padding:8px;overflow:hidden}
+.ol a{display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:8px;font-size:13.5px}
+.ol a.on{background:var(--active);font-weight:600}
+.ol a.sub{padding-left:26px;color:var(--muted);font-size:13px}
+.ol a small{margin-left:auto;white-space:nowrap;padding-left:6px;font-size:11.5px;color:var(--muted);font-weight:400;font-variant-numeric:tabular-nums}
+.ol a.empty{color:var(--muted);font-style:italic}
+.fmt{display:flex;align-items:center;gap:2px;padding:0 10px;height:42px;border-bottom:1px solid var(--line);flex:none;background:var(--surface)}
+.fmt .btn{border-color:transparent;height:30px;padding:0 9px;background:transparent}
+.fmt .sep{width:1px;height:18px;background:var(--line);margin:0 5px}
+.page{flex:1;min-height:0;overflow:hidden;padding:30px 46px;background:var(--surface)}
+.page .ms{max-width:680px;margin:0 auto;font-size:1.14rem}
+.dock-tabs{display:flex;gap:2px;padding:0 8px;height:42px;align-items:stretch;border-bottom:1px solid var(--line);flex:none;background:var(--surface)}
+.dock-tabs a{display:flex;align-items:center;gap:5px;padding:0 8px;white-space:nowrap;color:var(--muted);font-weight:500;font-size:13px;border-bottom:2.5px solid transparent;margin-bottom:-1px}
+.dock-tabs a.on{color:var(--ink);font-weight:600;border-color:var(--accent)}
+.dock{padding:14px;gap:12px;overflow:hidden}
+.srow{display:grid;grid-template-columns:128px minmax(0,1fr);gap:12px;align-items:center;padding:8px;border-radius:10px;border:1px solid transparent}
+.srow.on{background:var(--surface);border-color:var(--line);box-shadow:var(--shadow-1)}
+.srow b{font-size:13.5px}
+.kinds{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.kinds .btn{flex-direction:column;height:54px;gap:3px;font-size:11.5px;padding:0}
+.botnav{display:none}
+/* present */
+.pv-text{padding:40px 52px;background:var(--surface)}
+.pv-text .ms{font-size:1.65rem;line-height:1.5}
+.pv-text .ms p{opacity:.4}.pv-text .ms p.cur{opacity:1}
+.prog a{position:relative}
+.prog a.done{color:var(--muted)}
+.timer{font:600 2.2rem var(--f-mono);letter-spacing:-.02em}
+@media (max-width:700px){
+  .rail,.pane.outline,.pane.dockp,.status,.cmd,.bar-top .hide{display:none}
+  .panes{grid-template-columns:minmax(0,1fr)!important}
+  .bar-top{padding:0 12px;gap:8px}.bar-top h1{font-size:1.02rem;overflow:hidden;text-overflow:ellipsis}
+  .fmt{overflow:hidden}.fmt .hide{display:none}
+  .page{padding:18px 18px}.page .ms{font-size:1.06rem}
+  .botnav{display:grid;grid-template-columns:repeat(5,1fr);background:var(--surface);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));flex:none}
+  .botnav a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;border-radius:9px;font-size:11px;font-weight:600;color:var(--muted)}
+  .botnav a.on{color:var(--accent);background:var(--accent-soft)}
+}
+</style></head><body>
+
+<!-- ============ HOME ============ -->
+<section data-screen="home">
+  <nav class="rail"><a class="logo"><i data-i="binder"></i></a><a class="on"><i data-i="list"></i></a><a><i data-i="cal"></i></a><a><i data-i="chart"></i></a><div class="grow"></div><a><i data-i="gear"></i></a><div class="avatar">J</div></nav>
+  <div class="body">
+    <div class="bar-top">
+      <h1>Sermons</h1><span class="muted">94 this year</span>
+      <div class="search cmd"><i data-i="search" class="sm"></i><span class="grow">Search, or jump to any sermon or action</span><kbd>Ctrl K</kbd></div>
+      <div class="seg"><a class="on">List</a><a>Month</a><a>Series</a><a>Topic</a><a>Book</a><a>Planning</a></div>
+      <button class="btn primary"><i data-i="plus" class="sm"></i>New</button>
+    </div>
+    <div class="panes" style="grid-template-columns:minmax(0,1fr) 380px">
+      <div class="pane" style="background:var(--surface)">
+        <div class="filters"><button class="btn sm">2026 <i data-i="down" class="sm"></i></button><button class="btn sm">Any service <i data-i="down" class="sm"></i></button><button class="btn sm">Any series <i data-i="down" class="sm"></i></button><button class="btn sm">Any book <i data-i="down" class="sm"></i></button><span class="chip acc">Has slides <i data-i="x" class="sm"></i></span><div class="grow"></div><span class="muted">Newest first</span></div>
+        <div class="tr h"><span>Date</span><span>Title</span><span>Text</span><span>Series</span><span>Length</span><span>Slides</span><span>Has</span></div>
+        <div class="tr plan"><span>Jan 3 AM</span><span><i>Light for the Next Step</i></span><span>Psalm 119:113-120</span><span>Walking in the Light</span><span></span><span></span><span class="chip" style="justify-self:start">Planned</span></div>
+        <div class="tr"><span>Dec 27 PM</span><b>The Shepherd Who Stays</b><span>John 10:11-18</span><span class="muted"></span><span>24 min</span><span>9</span><span class="ic"><i data-i="slides" class="sm"></i><i data-i="mic" class="sm off"></i><i data-i="spark" class="sm"></i><i data-i="share" class="sm off"></i></span></div>
+        <div class="tr sel"><span>Dec 27 AM</span><b>A Lamp to My Feet</b><span>Psalm 119:105-112</span><span>Walking in the Light</span><span>13 min</span><span>6</span><span class="ic"><i data-i="slides" class="sm"></i><i data-i="mic" class="sm off"></i><i data-i="spark" class="sm"></i><i data-i="share" class="sm off"></i></span></div>
+        <div class="tr"><span>Dec 20 PM</span><b>When the Brook Dries Up</b><span>1 Kings 17:1-7</span><span class="muted"></span><span>27 min</span><span>11</span><span class="ic"><i data-i="slides" class="sm"></i><i data-i="mic" class="sm"></i><i data-i="spark" class="sm"></i><i data-i="share" class="sm off"></i></span></div>
+        <div class="tr"><span>Dec 20 AM</span><b>Children of Light</b><span>Ephesians 5:8-14</span><span>Walking in the Light</span><span>31 min</span><span>14</span><span class="ic"><i data-i="slides" class="sm"></i><i data-i="mic" class="sm"></i><i data-i="spark" class="sm"></i><i data-i="share" class="sm"></i></span></div>
+        <div class="tr"><span>Dec 16 Wed</span><b>Bible class: Ruth 1</b><span>Ruth 1:1-22</span><span>Ruth</span><span>38 min</span><span>8</span><span class="ic"><i data-i="slides" class="sm"></i><i data-i="mic" class="sm off"></i><i data-i="spark" class="sm off"></i><i data-i="share" class="sm off"></i></span></div>
+        <div class="tr"><span>Dec 13 PM</span><b>Seventy Times Seven</b><span>Matthew 18:21-35</span><span class="muted"></span><span>26 min</span><span>10</span><span class="ic"><i data-i="slides" class="sm"></i><i data-i="mic" class="sm"></i><i data-i="spark" class="sm"></i><i data-i="share" class="sm"></i></span></div>
+        <div class="tr"><span>Dec 13 AM</span><b>The Light Has Come</b><span>John 1:1-9</span><span>Walking in the Light</span><span>29 min</span><span>12</span><span class="ic"><i data-i="slides" class="sm"></i><i data-i="mic" class="sm"></i><i data-i="spark" class="sm"></i><i data-i="share" class="sm"></i></span></div>
+        <div class="tr"><span>Dec 6 PM</span><b>A Table in the Wilderness</b><span>Psalm 78:17-25</span><span class="muted"></span><span>25 min</span><span>9</span><span class="ic"><i data-i="slides" class="sm"></i><i data-i="mic" class="sm"></i><i data-i="spark" class="sm"></i><i data-i="share" class="sm off"></i></span></div>
+        <div class="tr"><span>Dec 6 AM</span><b>What the Lord Requires</b><span>Micah 6:6-8</span><span>Give Thanks</span><span>30 min</span><span>13</span><span class="ic"><i data-i="slides" class="sm"></i><i data-i="mic" class="sm"></i><i data-i="spark" class="sm"></i><i data-i="share" class="sm"></i></span></div>
+        <div class="tr"><span>Nov 29 PM</span><b>The Tenth Leper</b><span>Luke 17:11-19</span><span>Give Thanks</span><span>23 min</span><span>8</span><span class="ic"><i data-i="slides" class="sm"></i><i data-i="mic" class="sm"></i><i data-i="spark" class="sm"></i><i data-i="share" class="sm"></i></span></div>
+        <div class="tr"><span>Nov 29 AM</span><b>In Everything Give Thanks</b><span>1 Thessalonians 5:16-18</span><span>Give Thanks</span><span>28 min</span><span>12</span><span class="ic"><i data-i="slides" class="sm"></i><i data-i="mic" class="sm"></i><i data-i="spark" class="sm"></i><i data-i="share" class="sm"></i></span></div>
+        <div class="tr"><span>Nov 22 PM</span><b>Not Ashamed</b><span>Romans 1:14-17</span><span class="muted"></span><span>27 min</span><span>10</span><span class="ic"><i data-i="slides" class="sm"></i><i data-i="mic" class="sm"></i><i data-i="spark" class="sm"></i><i data-i="share" class="sm off"></i></span></div>
+        <div class="tr"><span>Nov 22 AM</span><b>Enter His Gates</b><span>Psalm 100</span><span>Give Thanks</span><span>26 min</span><span>11</span><span class="ic"><i data-i="slides" class="sm"></i><i data-i="mic" class="sm"></i><i data-i="spark" class="sm"></i><i data-i="share" class="sm"></i></span></div>
+        <div class="grow"></div>
+        <div class="status"><span>94 sermons</span><span>14 shown on this screen</span><span class="row" style="gap:6px"><span class="dot"></span>Synced</span><div class="grow"></div><span><kbd>Enter</kbd> open</span><span><kbd>P</kbd> present</span><span><kbd>N</kbd> new</span></div>
+      </div>
+      <div class="pane peek">
+        <span class="lbl" style="color:var(--accent)">Sunday AM, Dec 27, in 3 days</span>
+        <h2>A Lamp to My Feet</h2>
+        <div class="row" style="flex-wrap:wrap;gap:6px"><span class="chip sc">Psalm 119:105-112</span><span class="chip acc">Walking in the Light, 3 of 6</span></div>
+        <div><div class="row muted" style="font-size:12.5px;margin-bottom:5px"><span>1,840 words, 13 of 28 minutes</span></div><div class="bar"><i style="width:46%"></i></div></div>
+        <div class="acts">
+          <button class="btn primary"><i data-i="pen"></i>Write</button><button class="btn"><i data-i="study"></i>Study</button><button class="btn"><i data-i="play"></i>Present</button>
+          <button class="btn"><i data-i="slides"></i>Slides, 6</button><button class="btn"><i data-i="img"></i>Materials</button><button class="btn"><i data-i="chart"></i>Analysis</button>
+        </div>
+        <p class="muted" style="font-size:13.5px"><b style="color:var(--ink)">Big idea.</b> God gives enough light for the next faithful step, and asks us to take it.</p>
+        <div class="card" style="padding:14px;margin-top:4px">
+          <div class="row" style="margin-bottom:10px"><b>December</b><div class="grow"></div><i data-i="left" class="sm"></i><i data-i="right" class="sm"></i></div>
+          <div class="mini">
+            <span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span>
+            <span></span><span></span><span>1</span><span class="s">2</span><span>3</span><span>4</span><span>5</span>
+            <span class="s">6</span><span>7</span><span>8</span><span class="s">9</span><span>10</span><span>11</span><span>12</span>
+            <span class="s">13</span><span>14</span><span>15</span><span class="s">16</span><span>17</span><span>18</span><span>19</span>
+            <span class="s">20</span><span>21</span><span>22</span><span>23</span><span class="t">24</span><span>25</span><span>26</span>
+            <span class="s">27</span><span>28</span><span>29</span><span class="p">30</span><span>31</span><span></span><span></span>
+          </div>
+          <div class="row muted" style="font-size:12px;margin-top:10px;gap:14px"><span class="row" style="gap:5px"><span class="dot" style="background:var(--accent)"></span>Sermon</span><span>Dashed: planned</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ WRITE ============ -->
+<section data-screen="write">
+  <nav class="rail"><a class="logo"><i data-i="binder"></i></a><a><i data-i="list"></i></a><a><i data-i="cal"></i></a><a><i data-i="chart"></i></a><div class="grow"></div><a><i data-i="gear"></i></a><div class="avatar">J</div></nav>
+  <div class="body">
+    <div class="bar-top">
+      <h1>A Lamp to My Feet</h1><i data-i="down" class="sm"></i>
+      <span class="chip sc hide">Psalm 119:105-112</span>
+      <div class="search cmd"><i data-i="search" class="sm"></i><span class="grow">Jump to, or do anything</span><kbd>Ctrl K</kbd></div>
+      <div class="seg"><a class="on">Write</a><a>Present</a><a class="hide">Review</a></div>
+      <button class="btn sq hide"><i data-i="more"></i></button>
+    </div>
+    <div class="panes" style="grid-template-columns:232px minmax(0,1fr) 400px">
+      <div class="pane outline" style="background:var(--bg)">
+        <div class="ph"><span class="lbl">Outline</span><div class="grow"></div><button class="btn sm ghost"><i data-i="plus" class="sm"></i></button></div>
+        <div class="ol col">
+          <a>Introduction <small>3:10</small></a>
+          <a class="on">1. Enough light for the next step <small>9:50</small></a>
+          <a class="sub">A lamp, not a floodlight</a>
+          <a class="sub">Abraham went out</a>
+          <a class="empty">2. A light you have to carry <small>empty</small></a>
+          <a class="empty">3. An oath to keep walking <small>empty</small></a>
+          <a class="empty">Invitation <small>empty</small></a>
+        </div>
+        <div class="grow"></div>
+        <div style="padding:14px;border-top:1px solid var(--line)">
+          <div class="row" style="margin-bottom:6px"><i data-i="clock" class="sm"></i><b>13 min</b><span class="muted">of 28</span></div><div class="bar"><i style="width:46%"></i></div>
+          <div class="muted" style="font-size:12px;margin-top:8px">1,840 words at 140 a minute</div>
+        </div>
+      </div>
+      <div class="pane">
+        <div class="fmt">
+          <button class="btn">Body <i data-i="down" class="sm"></i></button><span class="sep"></span>
+          <button class="btn"><b>B</b></button><button class="btn"><i class="serif">I</i></button><button class="btn"><u>U</u></button><button class="btn"><i data-i="hl" class="sm"></i></button><span class="sep hide"></span>
+          <button class="btn hide"><i data-i="list" class="sm"></i></button><button class="btn hide">Pause</button><span class="sep"></span>
+          <button class="btn" style="color:var(--sc-accent)"><i data-i="book" class="sm"></i>Scripture</button>
+          <div class="grow"></div><button class="btn hide"><i data-i="undo" class="sm"></i></button><button class="btn hide">Markdown</button>
+        </div>
+        <div class="page"><div class="ms">
+          <h2>1. Enough light for the next step</h2>
+          <p>Good morning. Open your Bibles with me to Psalm 119, and we will read verse 105 together.</p>
+          <div class="scr"><div class="h">Psalm 119:105 <span>KJV</span><i data-i="down" class="sm"></i></div><p><sup>105</sup>Thy word is a lamp unto my feet, and a light unto my path.</p></div>
+          <p>That verse is short enough to fit on a coffee mug, and most of us have seen it on one. This morning I want us to take it off the mug and put it back into our lives.</p>
+          <div class="cue">Slide 3</div>
+          <p>Notice first what the psalmist does not say. He does not say God's word is a floodlight that shows the whole road from here to the horizon. <mark>A lamp in the ancient world was a small clay dish with oil and a wick.</mark> It lit a few steps at a time. <span class="pause">PAUSE</span></p>
+          <p>That is frustrating for people like us who want the five-year plan. But think about Abraham, who went out not knowing where he was going.</p>
+        </div></div>
+      </div>
+      <div class="pane dockp" style="background:var(--bg)">
+        <div class="dock-tabs"><a class="on"><i data-i="slides" class="sm"></i>Slides</a><a>Study</a><a>Claude <span class="chip acc" style="height:18px;padding:0 6px">6</span></a><a>Materials</a><a>Details</a></div>
+        <div class="dock col">
+          <div class="row"><span class="lbl">In this section</span><div class="grow"></div><button class="btn sm">Theme</button><button class="btn sm">Deck <i data-i="down" class="sm"></i></button></div>
+          <div class="srow"><div class="slide ref"><b>Psalm 119:105</b></div><div><b>2. Passage</b><div class="muted" style="font-size:12.5px">Made from the Scripture section</div></div></div>
+          <div class="srow on"><div class="slide on"><b>Enough Light for the Next Step</b><span>A lamp, not a floodlight</span></div><div><b>3. Main point</b><div class="muted" style="font-size:12.5px">Slide cue, follows the cursor</div><div class="row" style="margin-top:6px;gap:6px"><button class="btn sm">Edit</button><button class="btn sm">Change kind</button></div></div></div>
+          <div class="srow"><div class="slide quote"><b>Faith is walking by the light you have.</b></div><div><b>4. Quote</b><div class="muted" style="font-size:12.5px">Matched by wording</div></div></div>
+          <div class="lbl" style="margin-top:6px">Make a slide from the highlighted words</div>
+          <div class="kinds">
+            <button class="btn"><i data-i="quote" class="sm"></i>Quote</button><button class="btn"><i data-i="book" class="sm"></i>Key verse</button><button class="btn"><i data-i="spark" class="sm"></i>Big idea</button><button class="btn"><i data-i="list" class="sm"></i>Points</button>
+            <button class="btn"><i data-i="pen" class="sm"></i>Fill in</button><button class="btn">? Question</button><button class="btn"><i data-i="img" class="sm"></i>Canva</button><button class="btn"><i data-i="img" class="sm"></i>Photo</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="status"><span class="row" style="gap:6px"><span class="dot"></span>Synced</span><span>1,840 words</span><span>13 min</span><span>6 slides</span><span>Sun AM, Dec 27</span><div class="grow"></div><span>Live view off</span><span><kbd>Ctrl K</kbd> commands</span><span><kbd>Ctrl .</kbd> next dock tab</span></div>
+    <nav class="botnav"><a class="on"><i data-i="pen"></i>Text</a><a><i data-i="list"></i>Outline</a><a><i data-i="slides"></i>Slides</a><a><i data-i="study"></i>Study</a><a><i data-i="spark"></i>Claude</a></nav>
+  </div>
+</section>
+
+<!-- ============ PRESENT ============ -->
+<section data-screen="present">
+  <div class="body">
+    <div class="bar-top">
+      <h1>A Lamp to My Feet</h1>
+      <div class="seg"><a>Write</a><a class="on">Present</a><a>Review</a></div>
+      <div class="grow"></div>
+      <span class="live">Live on the screen</span>
+      <button class="btn sm">A-</button><button class="btn sm">A+</button><button class="btn sm">Full screen</button>
+    </div>
+    <div class="panes" style="grid-template-columns:232px minmax(0,1fr) 440px">
+      <div class="pane outline prog" style="background:var(--bg)">
+        <div class="ph"><span class="lbl">Where you are</span></div>
+        <div class="ol col">
+          <a class="done"><i data-i="check" class="sm"></i>Introduction <small>3:05</small></a>
+          <a class="on">1. Enough light for the next step <small>6:37</small></a>
+          <a>2. A light you have to carry <small>7 min</small></a>
+          <a>3. An oath to keep walking <small>6 min</small></a>
+          <a>Invitation <small>2 min</small></a>
+        </div>
+        <div class="grow"></div>
+        <div style="padding:14px;border-top:1px solid var(--line)" class="muted">Double-click any section to jump there. The slide follows.</div>
+      </div>
+      <div class="pane pv-text"><div class="ms">
+        <p>That verse is short enough to fit on a coffee mug, and most of us have seen it on one.</p>
+        <p class="cur">Notice first what the psalmist does not say. He does not say God's word is a floodlight that shows the whole road from here to the horizon. A lamp in the ancient world was a small clay dish with oil and a wick. It lit a few steps at a time.</p>
+        <p>That is frustrating for people like us who want the five-year plan. But think about Abraham, who went out not knowing where he was going.</p>
+        <p>Faith is walking by the light you have, and trusting God for the light you do not have yet.</p>
+      </div></div>
+      <div class="pane dock" style="background:var(--bg);padding:18px;gap:14px">
+        <div class="row"><span class="timer">09:42</span><span class="muted">of 28:00, on pace</span><div class="grow"></div><button class="btn sm">Pause</button></div>
+        <div class="bar"><i style="width:35%"></i></div>
+        <div class="lbl">On the screen, 3 of 12</div>
+        <div class="slide on" style="border-radius:10px"><b>Enough Light for the Next Step</b><span>A lamp, not a floodlight</span></div>
+        <div class="row" style="gap:12px;align-items:flex-start">
+          <div style="flex:1"><div class="lbl" style="margin-bottom:6px">Next</div><div class="slide quote"><b>Faith is walking by the light you have.</b></div></div>
+          <div style="flex:1"><div class="lbl" style="margin-bottom:6px">After that</div><div class="slide ref"><b>Hebrews 11:8</b></div></div>
+        </div>
+        <div class="grow"></div>
+        <div class="row"><button class="btn lg" style="flex:1;height:64px">Previous <kbd>←</kbd></button><button class="btn primary lg" style="flex:1.5;height:64px">Next <kbd>Space</kbd></button></div>
+      </div>
+    </div>
+  </div>
+</section>
+<script src="mock.js"></script>
+</body></html>
