@@ -2064,7 +2064,6 @@ body.sb-collapsed .sc-m{display:block}
   main{padding:0 0 var(--status-h)!important}
   body[data-mode="binder"] main,body[data-view="present"] main{padding-bottom:0!important}
   main > .view{padding:22px clamp(20px,2.4vw,36px) 48px}
-  main > #view-present{padding-bottom:0}
   /* the open sermon, in a bar across the top */
   .sermon-bar,body[data-view="edit"]:not(.set-open) .sermon-bar{position:sticky;top:0;z-index:9;margin:0;padding:0 clamp(16px,2vw,28px);gap:0;background:var(--surface);border-bottom:1px solid var(--line)}
   .sb-head{min-height:56px;gap:10px;align-items:center}
@@ -2112,15 +2111,13 @@ body.sb-collapsed .sc-m{display:block}
   .editor{border:0;border-radius:0;padding:10px clamp(14px,2.4vw,44px) 40px}
   .ed-foot,#ed-hint{padding:0 clamp(10px,1.2vw,18px) 12px}
   #side-sl .panel{border:0;box-shadow:none;background:transparent;padding:0}
-  #side-sl .sl-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:12px 10px}
+  #side-sl .sl-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr));gap:12px 10px}
   #side-sl .sl-size{display:none}
-  #side-sl .sl-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr))}
   #side-sl .sl-act{gap:3px}
   #side-sl .sl-act > *{min-width:0}
   #side-sl .sl-act .icon-btn,#side-sl .sl-act button{width:28px;height:28px;min-height:28px;padding:0}
   #side-sl .sl-act .btn{width:auto;padding:0 7px;font-size:12.5px}
   #side-sl .bind-head{flex-wrap:wrap;gap:8px}
-  /* the line along the foot */
   /* the binder's list, with the chosen sermon in full beside it */
   .sl-split{display:grid;grid-template-columns:minmax(0,1fr) clamp(320px,27vw,400px);gap:18px;align-items:start}
   .sl-peek{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto;display:flex;flex-direction:column;gap:12px;padding:18px;background:var(--surface);border:1px solid color-mix(in srgb,var(--line) 85%,transparent);border-radius:14px;box-shadow:var(--shadow-1)}
@@ -2135,6 +2132,7 @@ body.sb-collapsed .sc-m{display:block}
   .sl-split .sl-r.sel > td{background:var(--accent-soft)}
   .sl-split .hide-md{display:none}
   main > #view-present{padding-bottom:22px}
+  /* the line along the foot */
   body[data-mode="sermon"]:not([data-view="present"]):not(.set-open) .statusbar{display:flex}
   .statusbar{position:fixed;left:var(--app-nav);right:0;bottom:0;z-index:8;height:var(--status-h);align-items:center;gap:18px;padding:0 16px;background:var(--surface);border-top:1px solid var(--line);font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden}
   .statusbar .spacer{flex:1}
