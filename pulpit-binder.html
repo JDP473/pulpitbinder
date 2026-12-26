@@ -344,6 +344,22 @@ main{padding-block:18px 40px}
 .mk-check input{flex:none;accent-color:var(--accent);width:15px;height:15px;margin:0;transform:translateY(2px)}
 @media (pointer:coarse){.mk-check{padding-block:10px}.mk-check input{width:18px;height:18px}}
 .mk-fields textarea{font-family:var(--f-read);font-size:14.5px}
+/* generate slides: the proposals, each with a box to tick; the list scrolls and the buttons stay in view */
+.modal-card.gs-card{width:min(1080px,100%);overflow:hidden}
+.gs-card:focus{outline:none}
+.gs-head{display:flex;flex-direction:column;gap:4px}
+.gs-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:12px;align-content:start;overflow:auto;min-height:0;flex:1 1 auto;margin:0 -8px;padding:4px 8px}
+.gs-item{display:flex;flex-direction:column;gap:7px;min-width:0;border:1px solid var(--line);border-radius:10px;padding:9px;background:var(--surface);cursor:pointer}
+.gs-item:hover{border-color:var(--muted)}
+.gs-item.on{border-color:var(--accent);background:var(--accent-soft)}
+.gs-item:not(.on) .slide{opacity:.45}
+.gs-item .slide{border-radius:5px;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+.gs-top{display:flex;align-items:center;gap:8px;font-size:14px}
+.gs-top input{flex:none;width:17px;height:17px;margin:0;accent-color:var(--accent)}
+.gs-at{font-family:var(--f-read);font-size:13.5px;line-height:1.35;overflow-wrap:anywhere}
+.gs-msg{grid-column:1/-1;min-height:200px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;color:var(--muted);font-size:14.5px;line-height:1.45;padding:16px}
+@media (pointer:coarse){.gs-top input{width:20px;height:20px}}
+@media (max-width:640px){.gs-foot .spacer{display:none}.gs-foot .btn{flex:1 1 40%}}
 .sec .pb-sc-ref{pointer-events:none}
 .sec .pb-scripture{max-width:46em}
 .tb-sc{color:var(--sc-accent);font-weight:600}
@@ -2399,6 +2415,7 @@ body.sb-collapsed .sc-m{display:block}
           <select id="ed-slide" aria-label="Insert slide cue"></select>
           <button class="tb wide" id="tb-preview" title="See the slides full screen and scroll through them">Preview slides</button>
           <button class="tb wide" id="tb-gexp" aria-pressed="false" title="Show every slide at full size beside the text, opening space between paragraphs where the slides need it">Expand slides</button>
+          <button class="tb wide" id="tb-gen" hidden title="Claude reads the sermon as it stands and proposes slides for you to choose from">Generate slides</button>
           <span class="sep"></span>
           <span class="tb-group"><button class="tb" data-cmd="undo" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button><button class="tb" data-cmd="redo" title="Redo" aria-label="Redo">↷</button></span>
           <div class="spacer keep"></div>
@@ -2737,6 +2754,13 @@ body.sb-collapsed .sc-m{display:block}
       <div class="mk-body"><div class="mk-preview" id="mk-preview" aria-live="polite"></div><div class="mk-fields" id="mk-fields"></div></div>
       <div class="sc-pop-row"><button type="button" class="btn" id="mk-again">Ask Claude again</button><div class="spacer"></div><button type="button" class="btn ghost" id="mk-cancel2">Cancel</button><button type="button" class="btn primary" id="mk-add">Add slide</button></div>
     </div>
+  </div>
+</div>
+<div class="modal" id="gs-modal" hidden role="dialog" aria-modal="true" aria-labelledby="gs-title">
+  <div class="modal-card gs-card" tabindex="-1">
+    <div class="gs-head"><h2 id="gs-title">Proposed slides</h2><span class="hint" id="gs-note" role="status" aria-live="polite"></span></div>
+    <div class="gs-list" id="gs-list"></div>
+    <div class="sc-pop-row gs-foot"><button type="button" class="btn" id="gs-again">Ask Claude again</button><button type="button" class="btn ghost" id="gs-all">Untick all</button><div class="spacer"></div><button type="button" class="btn ghost" id="gs-cancel">Cancel</button><button type="button" class="btn primary" id="gs-add">Add slides</button></div>
   </div>
 </div>
 <div class="modal sp-modal" id="sp-modal" hidden role="dialog" aria-modal="true" aria-labelledby="sp-title">
@@ -6819,7 +6843,7 @@ const sgKey = s => s.type + "|" + (s.anchor || "").slice(0, 60).toLowerCase();
 function quickChecks() {
   const out = []; const dismissed = new Set(S.dismissed || []);
   const have = new Set([...ed.querySelectorAll(".pb-scripture")].map(e => (e.getAttribute("data-ref") || "").toLowerCase()));
-  const prose = [...ed.children].filter(e => !e.classList.contains("pb-scripture")).map(blockText).join("\n");
+  const prose = [...ed.children].filter(e => !e.matches(".pb-scripture,.pb-slide")).map(blockText).join("\n");   // a cue line names its slide, which is not his writing
   const seen = new Set();
   for (const r of findRefs(prose)) {
     const txt = prose.substr(r.index, r.length).replace(/\s+/g, " ").trim();
@@ -8977,6 +9001,25 @@ function showKind(key, draft) {
   $("#mk-kind-title").textContent = KINDS[key].name;
   renderMkFields(); renderMkPreview();
 }
+/* the draft a kind starts from; the outline kind reads the headings, so chooseKind fills that one in */
+function newDraft(key, s, base) {
+  if (key === "quote") return { ...base, made: "quote", text: s.text, ref: "" };
+  if (key === "passage") return { ...base, made: "passage", per: 2, look: "plain", from: 0, zoom: 1 };
+  if (key === "scroll") return { ...base, made: "passage", per: 2, look: "context", from: 0, zoom: 1 };
+  if (key === "keyverse") return { ...base, made: "keyverse", vi: 0 };
+  if (key === "title") return { ...base, made: "title", kicker: tagsOf(S.meta)[0] || "", ttl: S.meta.title || "", ref: S.meta.text || (s.kind === "scripture" ? s.ref : ""), pic: base.theme.img ? "theme" : "none", img: null };
+  if (key === "section") { const h = headingAbove(s.target); return { ...base, made: "title", section: true, kicker: h.kicker, ttl: h.text || (s.kind === "scripture" ? s.ref : s.text.split(/\s+/).slice(0, 9).join(" ")), ref: s.kind === "scripture" ? `${s.ref}` : "", pic: base.theme.img ? "theme" : "none", img: null }; }
+  if (key === "point") { const o = outlinePointAt(s.target); return { ...base, made: "point", num: o.num, text: o.text || s.text.split(/\s+/).slice(0, 9).join(" ") }; }
+  if (key === "photo") return { ...base, made: "photo", img: null, caption: s.kind === "scripture" ? "" : (words(s.text).length <= 14 ? s.text : ""), ref: s.kind === "scripture" ? s.ref : "", ver: s.kind === "scripture" ? s.ver : "" };
+  if (key === "infographic") return { ...base, made: "infographic", layout: "steps", title: "", info: "" };
+  if (key === "bigref") return { ...base, made: "bigref", kicker: "Turn with me to", ttl: s.kind === "scripture" ? s.ref : S.meta.text || "", sub: s.kind === "scripture" ? s.ver || "" : "" };
+  if (key === "define") return { ...base, made: "define", word: "", say: "", text: "", ref: s.kind === "scripture" ? s.ref : "" };
+  if (key === "contrast") return { ...base, made: "contrast", ka: "Not", kb: "But", a: "", b: "" };
+  if (key === "refs") return { ...base, made: "refs", ttl: "See also", list: "" };
+  if (key === "blank") return { ...base, made: "blank", tone: "theme" };
+  if (key === "art") return { ...base, made: "art", img: null, style: "painterly", prompt: "", caption: "", ref: s.kind === "scripture" ? s.ref : "", ver: s.kind === "scripture" ? s.ver : "" };
+  return { ...base, made: key, text: "", ref: s.kind === "scripture" ? s.ref : "", ver: s.kind === "scripture" ? s.ver : "" };
+}
 async function chooseKind(key) {
   if (!mk) return;
   if (mk.edit && mk.edit.orig.made) { const [k0, d0] = draftFromSlide(mk.edit.orig, mk.src); if (k0 === key) { showKind(key, d0); return; } }
@@ -8986,24 +9029,9 @@ async function chooseKind(key) {
   $("#mk-kind-title").textContent = k.name;
   const s = mk.src, theme = mk.edit && mk.edit.orig.made && mk.edit.orig.theme ? { ...mk.edit.orig.theme } : deckTheme();
   const base = { theme, notes: "" };
-  if (key === "quote") mk.draft = { ...base, made: "quote", text: s.text, ref: "" };
-  else if (key === "passage") mk.draft = { ...base, made: "passage", per: 2, look: "plain", from: 0, zoom: 1 };
-  else if (key === "scroll") mk.draft = { ...base, made: "passage", per: 2, look: "context", from: 0, zoom: 1 };
-  else if (key === "keyverse") mk.draft = { ...base, made: "keyverse", vi: 0 };
-  else if (key === "title") mk.draft = { ...base, made: "title", kicker: tagsOf(S.meta)[0] || "", ttl: S.meta.title || "", ref: S.meta.text || (s.kind === "scripture" ? s.ref : ""), pic: theme.img ? "theme" : "none", img: null };
-  else if (key === "section") { const h = headingAbove(s.target); mk.draft = { ...base, made: "title", section: true, kicker: h.kicker, ttl: h.text || (s.kind === "scripture" ? s.ref : s.text.split(/\s+/).slice(0, 9).join(" ")), ref: s.kind === "scripture" ? `${s.ref}` : "", pic: theme.img ? "theme" : "none", img: null }; }
-  else if (key === "point") { const o = outlinePointAt(s.target); mk.draft = { ...base, made: "point", num: o.num, text: o.text || s.text.split(/\s+/).slice(0, 9).join(" ") }; }
-  else if (key === "photo") mk.draft = { ...base, made: "photo", img: null, caption: s.kind === "scripture" ? "" : (words(s.text).length <= 14 ? s.text : ""), ref: s.kind === "scripture" ? s.ref : "", ver: s.kind === "scripture" ? s.ver : "" };
-  else if (key === "infographic") mk.draft = { ...base, made: "infographic", layout: "steps", title: "", info: "" };
-  else if (key === "bigref") mk.draft = { ...base, made: "bigref", kicker: "Turn with me to", ttl: s.kind === "scripture" ? s.ref : S.meta.text || "", sub: s.kind === "scripture" ? s.ver || "" : "" };
-  else if (key === "define") mk.draft = { ...base, made: "define", word: "", say: "", text: "", ref: s.kind === "scripture" ? s.ref : "" };
-  else if (key === "contrast") mk.draft = { ...base, made: "contrast", ka: "Not", kb: "But", a: "", b: "" };
-  else if (key === "outline") { const { H, top, here, parent } = olCtx(); let sec = here; while (sec >= 0 && H[sec].lv > top) sec = parent(sec);
+  if (key === "outline") { const { H, top, here, parent } = olCtx(); let sec = here; while (sec >= 0 && H[sec].lv > top) sec = parent(sec);
     mk.draft = { ...base, made: "outline", ttl: S.meta.title || "", list: "", on: -1, pick: [], sec: sec >= 0 && H[sec].lv === top && H[sec].kids.length ? String(sec) : "all" }; olFill(mk.draft); }
-  else if (key === "refs") mk.draft = { ...base, made: "refs", ttl: "See also", list: "" };
-  else if (key === "blank") mk.draft = { ...base, made: "blank", tone: "theme" };
-  else if (key === "art") mk.draft = { ...base, made: "art", img: null, style: "painterly", prompt: "", caption: "", ref: s.kind === "scripture" ? s.ref : "", ver: s.kind === "scripture" ? s.ver : "" };
-  else { mk.draft = { ...base, made: key, text: "", ref: s.kind === "scripture" ? s.ref : "", ver: s.kind === "scripture" ? s.ver : "" }; }
+  else mk.draft = newDraft(key, s, base);
   renderMkFields(); renderMkPreview();
   if (k.ai) await askClaude(false);
   if (key === "art") { if (sample) await askClaude(false); else mk.draft.prompt = `${srcPlain().slice(0, 300)}`; if (mk && mk.kind === "art") artPaint(); }
@@ -9019,6 +9047,21 @@ const AI_ASK = {
   refs: `List 3 to 5 other passages of Scripture that speak directly to the point of this text, each with a note of 3 to 8 words saying what it adds. Use only passages you are certain of, with book, chapter, and verse; do not repeat the passage itself. Give a title of 2 to 4 words. Return JSON {"title": "...", "items": [{"ref": "...", "note": "..."}]}`,
   art: null
 };
+/* Claude's answer for a kind, trimmed to what a slide holds and put into its draft */
+function takeAnswer(key, d, r) {
+  if (key === "points") { d.title = String(r.title || "").slice(0, 80); d.points = (Array.isArray(r.points) ? r.points : []).slice(0, 4).map(x => String(x).slice(0, 90)); }
+  else if (key === "infographic") {
+    const lay = IG_LAYOUTS[r.layout] ? r.layout : "steps"; d.layout = lay; d.title = String(r.title || "").slice(0, 60);
+    d.info = lay === "compare" ? infoText([r.left, r.right].filter(Boolean).map(c => ({ h: String(c.head || "").slice(0, 40), pts: (Array.isArray(c.points) ? c.points : []).map(x => String(x).slice(0, 90)) })), "compare")
+      : infoText((Array.isArray(r.items) ? r.items : []).slice(0, IG_MAX[lay]).map(i => ({ h: String(i.label || "").slice(0, 40), t: String(i.detail || "").slice(0, 110) })), lay);
+    if (!d.info.trim()) throw { code: "empty" };
+  }
+  else if (key === "define") { d.word = String(r.word || "").slice(0, 40); d.say = String(r.say || "").slice(0, 60); d.text = String(r.text || "").slice(0, 220); if (!d.word) throw { code: "empty" }; }
+  else if (key === "contrast") { d.a = String(r.a || "").slice(0, 120); d.b = String(r.b || "").slice(0, 120); if (!d.a && !d.b) throw { code: "empty" }; }
+  else if (key === "refs") { d.ttl = String(r.title || d.ttl || "").slice(0, 60); d.list = (Array.isArray(r.items) ? r.items : []).slice(0, 6).map(i => [String(i.ref || "").slice(0, 40), String(i.note || "").slice(0, 80)].filter(Boolean).join(" | ")).filter(Boolean).join("\n"); if (!d.list) throw { code: "empty" }; }
+  else if (key === "art") { d.prompt = String(r.prompt || "").slice(0, 600); if (!d.caption) d.caption = String(r.caption || "").slice(0, 80); if (!d.prompt) throw { code: "empty" }; }
+  else d.text = String(r.text || "").slice(0, 300);
+}
 async function askClaude(fresh) {
   if (!mk || !sample) return;
   const key = mk.kind, d = mk.draft, theme = d.theme;
@@ -9030,18 +9073,7 @@ async function askClaude(fresh) {
   try {
     const { value: r } = await askJson(prompt, { tier: key === "art" ? "complex" : "default", fresh });
     if (!mk || mk.kind !== key) return;
-    if (key === "points") { d.title = String(r.title || "").slice(0, 80); d.points = (Array.isArray(r.points) ? r.points : []).slice(0, 4).map(x => String(x).slice(0, 90)); }
-    else if (key === "infographic") {
-      const lay = IG_LAYOUTS[r.layout] ? r.layout : "steps"; d.layout = lay; d.title = String(r.title || "").slice(0, 60);
-      d.info = lay === "compare" ? infoText([r.left, r.right].filter(Boolean).map(c => ({ h: String(c.head || "").slice(0, 40), pts: (Array.isArray(c.points) ? c.points : []).map(x => String(x).slice(0, 90)) })), "compare")
-        : infoText((Array.isArray(r.items) ? r.items : []).slice(0, IG_MAX[lay]).map(i => ({ h: String(i.label || "").slice(0, 40), t: String(i.detail || "").slice(0, 110) })), lay);
-      if (!d.info.trim()) throw { code: "empty" };
-    }
-    else if (key === "define") { d.word = String(r.word || "").slice(0, 40); d.say = String(r.say || "").slice(0, 60); d.text = String(r.text || "").slice(0, 220); if (!d.word) throw { code: "empty" }; }
-    else if (key === "contrast") { d.a = String(r.a || "").slice(0, 120); d.b = String(r.b || "").slice(0, 120); if (!d.a && !d.b) throw { code: "empty" }; }
-    else if (key === "refs") { d.ttl = String(r.title || d.ttl || "").slice(0, 60); d.list = (Array.isArray(r.items) ? r.items : []).slice(0, 6).map(i => [String(i.ref || "").slice(0, 40), String(i.note || "").slice(0, 80)].filter(Boolean).join(" | ")).filter(Boolean).join("\n"); if (!d.list) throw { code: "empty" }; }
-    else if (key === "art") { d.prompt = String(r.prompt || "").slice(0, 600); if (!d.caption) d.caption = String(r.caption || "").slice(0, 80); if (!d.prompt) throw { code: "empty" }; }
-    else d.text = String(r.text || "").slice(0, 300);
+    takeAnswer(key, d, r);
   } catch (e) {
     if (mk && mk.kind === key) toast(e && e.code === "not_granted" ? "Claude wasn't allowed for this page." : e && e.code === "rate_limited" ? "Too many requests right now. Try again in a minute." : "Claude didn't finish that. Try again, or type it yourself.");
     if (mk && key === "art" && !d.prompt) d.prompt = srcPlain().slice(0, 300);
@@ -9061,8 +9093,7 @@ function cleanSvg(svg) {
   root.setAttribute("xmlns", "http://www.w3.org/2000/svg");
   const out = new XMLSerializer().serializeToString(root); return out.length < 40000 ? out : "";
 }
-function draftSlides() {
-  const d = mk.draft, s = mk.src;
+function draftSlides(d = mk.draft, s = mk.src) {
   const title = t => { const w = String(t || "").replace(/\[\[|\]\]/g, "").split(/\s+/); return w.slice(0, 8).join(" ") + (w.length > 8 ? "…" : ""); };
   if (d.made === "passage") { const z = scZoom(d.zoom), out = passageSlides(s.d, d.per, d.theme, "", d.look === "context" && !d.ctx0 ? d.from : 0, d.look === "context" && !d.ctx0 && d.to != null ? d.to : -1).map(x => z === 1 ? x : { ...x, zoom: z }); return d.look !== "context" ? out : withContext(out, d.ctx0 && d.ctx0.length ? d.ctx0 : scCtxList(scUnits(s.d)), z, d.size0 || 0); }
   if (d.made === "keyverse") { const units = scUnits(s.d), u = units[d.vi] || units[0]; if (!u) return []; const ref = unitRef(bookOf(s.ref), u, u); const text = u.t.replace(/^\{\{[\d:]+\}\}\s*/, "").trim(); return [{ made: "keyverse", title: `${ref} (${s.ver})`, body: [scPlainText(text)], text, ref, ver: s.ver, theme: d.theme, notes: "", sc: { id: s.d.id, a: scKey(u), z: scKey(u) } }]; }
@@ -9500,6 +9531,177 @@ function swapSlides(idx, count, newSlides) {   // these slides in place of those
   for (const [k, v] of Object.entries(S.manual)) if (v != null) S.manual[k] = map(v);
   S.slides.splice(idx, count, ...newSlides);
 }
+
+/* ---------------- Generate slides ----------------
+   Claude reads the manuscript as it stands, along with the slides it already has, and proposes new ones, each at the paragraph
+   that should bring it up. They are shown to choose from; nothing is added until Add, and one Undo takes them all out again.
+   Each is built by the same code as the slide picker, so it can be edited afterward like any other. No Bible text comes from
+   Claude: passage and key verse slides are made from a Scripture section's own words, a quote has to be in the manuscript word
+   for word, and a passage is only named when the sermon names it. */
+const GS_KINDS = ["title", "section", "statement", "points", "question", "quote", "contrast", "define", "bigref", "refs", "outline", "infographic", "passage", "keyverse"];
+const GS_MAX = 24;
+let gs = null, gsAsk = null;   // gs: {id, rows: [{at, text, kind, slides, why, on}], busy, note, err}; gsAsk: an answer on its way, {prompt, p}
+const gsModal = $("#gs-modal");
+const gsBlocks = () => [...ed.children].filter(e => !isCue(e) && blockText(e).trim());
+const gsNorm = t => String(t || "").replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, "-").replace(/\s+/g, " ").trim().toLowerCase();
+const gsChapter = ref => String(ref).split(":")[0];
+function gsPrompt(blocks) {
+  let budget = 60000;
+  const lines = blocks.map((b, i) => {
+    let t = blockText(b).replace(/\s+/g, " "); const cap = Math.max(200, Math.floor(budget / Math.max(1, blocks.length - i))); if (t.length > cap) t = t.slice(0, cap) + " …"; budget -= t.length;
+    const lv = levelOf(b), n = b.classList.contains("pb-scripture") ? scSlidesOf(b.getAttribute("data-id")).pass.length : -1;
+    return `¶${i + 1} ${lv ? `[heading ${lv}] ` : n >= 0 ? `[Scripture section, ${n ? "its verses already have slides" : "no slides yet"}] ` : ""}${t}`;
+  });
+  const groups = groupBlocks([...ed.children]), st = slideStarts();
+  const deck = S.slides.map((s, i) => { const g = groups[st.get(i)], at = g ? blocks.indexOf(g.els[0]) + 1 : 0, w = (s.sc ? s.title : slideWords(s) || s.title || "").replace(/\s+/g, " ").trim().slice(0, 160); return `${i + 1}. ${at ? `(¶${at}) ` : ""}${w || (s.made === "blank" ? "(blank)" : "(a picture)")}`; });
+  const want = Math.max(8, Math.min(20, Math.round(words(S.transcript).length / 250) + 3));   // a few more than he will keep, so there is something to choose from
+  return `You are helping a preacher in the churches of Christ make the slides for a sermon he will preach from the manuscript below. Read the sermon as it now stands and propose slides worth adding. He will look at each one and choose which to keep.
+
+What makes a good set:
+- Slides serve the people listening. They show where the sermon is, hold up its main idea, and leave words worth remembering on the screen. They do not repeat the manuscript.
+- Propose about ${want} slides, in the order of the sermon and spread through all of it. Propose fewer where the deck already does the work, and none that say what a slide already in the deck says.
+- Few words on each, and his own wording wherever possible. Do not add doctrine, claims, numbers, or quotations the sermon does not contain.
+- Choose the kind that fits what that part of the sermon is doing, and vary the kinds.
+- Main points come as a set: if one main point heading gets a "section" slide, every main point heading gets one.
+- Never write out Bible text from memory. "passage" and "keyverse" only work at a paragraph marked [Scripture section]; anywhere else, name the reference with "bigref".
+- No emojis.
+
+Kinds, and the fields each one needs:
+- "title": the opening slide with the sermon's title and text, only when the deck does not have one yet. "title"
+- "section": opens a main point; it goes at that point's heading. "title"
+- "statement": the big idea, or one point, in a line of 4 to 12 words. "text"
+- "points": "title" (2 to 6 words) and "points" (2 to 4, parallel, 2 to 8 words each)
+- "question": a question for the congregation, under 18 words, addressed to "you". "text"
+- "quote": a sentence worth leaving on the screen, copied exactly, character for character, from one paragraph, at most 35 words. "text", and, when he is quoting someone, "by": the name or the Scripture reference, as the sermon gives it
+- "contrast": two short parallel lines of 3 to 9 words, what it is not and then what it is. "a", "b" (do not begin them with "Not" or "But"; the slide adds those)
+- "define": a word the sermon explains. "word", "text" (its meaning as the sermon gives it, at most 22 words), and "say" (the Greek or Hebrew word, only if the sermon gives it)
+- "bigref": only a reference, large, where he asks people to turn to a passage. "ref"
+- "refs": two to six passages this part of the sermon cites. "title", "items": [{"ref", "note" of 3 to 8 words}]
+- "outline": the sermon's main points in order. "title", "items": ["..."]
+- "infographic": "layout" ("steps", "timeline", "stats", or "compare"), "title", and "items": [{"label" of 1 to 4 words, "detail" under 12 words}]; for "compare" use "left" and "right", each {"head", "points": ["..."]}, in place of items
+- "passage": the whole passage of a Scripture section that has no slides yet. No other fields
+- "keyverse": one verse of a Scripture section, large, to linger on. "verse" (its number)
+
+Return ONLY JSON: {"slides":[{"before": number of the paragraph the slide comes up at (the ¶ number), "kind": "...", "why": "for the preacher, under 14 words: what this slide does here", ...its fields}]}. If the deck already covers the sermon well, return {"slides":[]}.
+
+Sermon: ${S.meta.title || "(untitled)"}${S.meta.text ? ", text " + S.meta.text : ""}.
+
+Slides already in the deck:
+${deck.join("\n") || "(none)"}
+
+The manuscript, by paragraph (the ¶ numbers and the notes in brackets are not part of it):
+${lines.join("\n\n")}`;
+}
+/* One proposal made into its slides, or null when it does not hold up: a kind there is not, words that are not in the manuscript, a passage the sermon does not name */
+function gsRow(r, blocks, cited, all) {
+  const kind = r && GS_KINDS.includes(r.kind) ? r.kind : null; if (!kind) return null;
+  let i = kind === "title" ? 0 : (+r.before || 0) - 1, own = ""; if (!blocks[i]) return null;
+  const str = v => typeof v === "string" || typeof v === "number" ? String(v).replace(/\s+/g, " ").trim() : "";
+  const named = v => { const ref = normalizeRef(str(v)); return ref && cited.has(gsChapter(ref)) ? ref : ""; };
+  if (kind === "title" && S.slides.some(s => s.made === "title" && !s.section)) return null;
+  if (kind === "section" && !levelOf(blocks[i]) && i > 0 && levelOf(blocks[i - 1])) i--;   // named by the paragraph under its heading
+  if (kind === "quote") {   // his own words, where they stand
+    own = str(r.text).replace(/^["“]+|["”]+$/g, "").trim(); const q = gsNorm(own); if (q.length < 8) return null;
+    const has = b => !b.classList.contains("pb-scripture") && gsNorm(blockText(b)).includes(q); if (!has(blocks[i])) i = blocks.findIndex(has); if (i < 0) return null;
+  }
+  const at = blocks[i], sc = at.classList.contains("pb-scripture") ? readSc(at) : null, base = { theme: { ...deckTheme() }, notes: "" };
+  if ((kind === "passage" || kind === "keyverse") && !(sc && sc.texts[sc.ver])) return null;
+  const src = sc && sc.texts[sc.ver] ? { kind: "scripture", d: sc, ref: sc.ref, ver: sc.ver, tokens: sc.texts[sc.ver].t, text: scPlainText(sc.texts[sc.ver].t), target: at } : { kind: "text", text: blockText(at), target: at };
+  const d = kind === "outline" ? { ...base, made: "outline", on: -1 } : newDraft(kind, src, base);
+  try {
+    if (kind === "title") d.ttl = S.meta.title || str(r.title).slice(0, 120);
+    else if (kind === "section") { if (!levelOf(at)) { d.kicker = ""; d.ttl = str(r.title).slice(0, 120); } else if (levelOf(at) > 2) { d.kicker = ""; d.ttl = blockText(at); } d.ref = ""; }
+    else if (kind === "quote") { d.text = own; const by = str(r.by).slice(0, 60), ref = findRefs(by).map(x => named(x.ref)).find(Boolean); d.ref = ref || (by && all.includes(gsNorm(by)) ? by : ""); if (!d.ref && all.includes('"' + gsNorm(own))) return null; }   // words he quotes go up only with whose they are
+    else if (kind === "bigref") { d.ttl = named(r.ref); d.sub = ""; }
+    else if (kind === "outline") { d.ttl = str(r.title).slice(0, 80) || S.meta.title || ""; d.list = (Array.isArray(r.items) ? r.items : []).map(x => str(x).slice(0, 90)).filter(Boolean).join("\n"); if (olLines(d.list).length < 2) return null; }
+    else if (kind === "refs") { takeAnswer("refs", d, { title: r.title, items: (Array.isArray(r.items) ? r.items : []).map(x => ({ ref: named(x && x.ref), note: str(x && x.note) })).filter(x => x.ref) }); }
+    else if (kind === "passage") { if (scSlidesOf(sc.id).pass.length) return null; if (sc.pres) { d.per = 1; d.look = "context"; } }   // the slides a new Scripture section makes for itself
+    else if (kind === "keyverse") { const us = scUnits(sc), v = +(str(r.verse).match(/(\d+)$/) || [])[1]; d.vi = us.findIndex(u => u.v === v); if (d.vi < 0 || (us.length < 2 && scSlidesOf(sc.id).all.length)) return null; }
+    else { takeAnswer(kind, d, r); if (["statement", "question"].includes(kind) && !str(d.text)) return null; if (kind === "points" && d.points.filter(x => x.trim()).length < 2) return null; }
+  } catch { return null; }
+  const slides = draftSlides(d, src); if (!slides.length) return null;
+  if (sc) slides.forEach(x => { if (!x.sc) x.scFrom = sc.id; });
+  return { at, i, text: blockText(at), kind, slides, why: str(r.why).slice(0, 160), on: true };
+}
+function gsRows(list, blocks) {
+  const all = gsNorm(blocks.map(blockText).join("\n")), cited = new Set(findRefs([S.meta.text || "", ...blocks.map(blockText)].join("\n")).map(r => gsChapter(r.ref)));
+  const said = new Set(S.slides.map(s => gsNorm(slideWords(s))).filter(Boolean)), rows = [];
+  for (const r of list.slice(0, GS_MAX)) {
+    const row = gsRow(r, blocks, cited, all); if (!row) continue;
+    const w = gsNorm(slideWords(row.slides[0])); if (w && said.has(w)) continue; said.add(w);   // the deck, or this set, says it already
+    rows.push(row);
+  }
+  return rows.map((r, k) => ({ r, k })).sort((a, b) => a.r.i - b.r.i || (b.r.kind === "title") - (a.r.kind === "title") || a.k - b.k).map(x => x.r);
+}
+async function gsRun(fresh) {
+  const g = gs; if (!g) return;
+  onEdit(true); const blocks = gsBlocks(), prompt = gsPrompt(blocks);
+  g.busy = true; g.err = g.note = ""; g.rows = []; renderGs();
+  if (fresh || !gsAsk || gsAsk.prompt !== prompt) { const a = gsAsk = { prompt, p: askJson(prompt, { fresh }) }; a.p.catch(() => {}).then(() => { if (gsAsk === a) gsAsk = null; }); }   // closed and opened again while Claude is reading: the same answer is waited for
+  try {
+    const { value: res, cached } = await gsAsk.p; if (gs !== g) return;
+    const list = res && Array.isArray(res.slides) ? res.slides : null; if (!list) throw { code: "empty" };
+    g.rows = gsRows(list, blocks);
+    if (list.length && !g.rows.length) throw { code: "empty" };
+    if (!list.length) g.err = "Claude had nothing to add. The slides you have already cover this sermon.";
+    else if (cached) g.note = " This is Claude's saved answer for the sermon as it is, so no usage was spent.";
+  } catch (e) {
+    if (gs !== g) return;
+    g.err = { not_granted: "Claude wasn't allowed for this page.", rate_limited: "Too many requests right now. Try again in a minute.", empty: "Claude didn't return slides that fit the manuscript. Ask again." }[e && e.code] || "Claude didn't finish that. Ask again.";
+  }
+  g.busy = false; renderGs();
+}
+function renderGs() {
+  if (!gs) return; const list = $("#gs-list"), n = gs.rows.length; list.replaceChildren(); list.scrollTop = 0;
+  if (gs.busy) list.append(el("div", { class: "gs-msg", role: "status" }, el("span", { class: "spin" }), "Claude is reading the sermon as it stands. This usually takes under a minute."));
+  else if (gs.err) list.append(el("div", { class: "gs-msg", role: "status", text: gs.err }));
+  gs.rows.forEach((r, k) => {
+    const cb = el("input", { type: "checkbox", id: "gs-cb-" + k }), pic = el("div", { class: "slide" }), sl = r.slides[0], more = r.slides.length; cb.checked = r.on;
+    pic.style.aspectRatio = String(S.aspect || 16 / 9); pic.setAttribute("aria-hidden", "true"); renderMade(pic, sl);
+    const snip = r.text.replace(/\s+/g, " "), say = slideWords(sl).replace(/\s+/g, " ").slice(0, 120), name = KINDS[r.kind].name;
+    cb.setAttribute("aria-label", `${name}: ${say}`);
+    const card = el("label", { class: "gs-item", for: cb.id }, pic, el("span", { class: "gs-top" }, cb, el("b", { text: name }), more > 1 ? el("span", { class: "hint", text: `${more} slides` }) : null),
+      el("span", { class: "gs-at", text: `At “${snip.length > 64 ? snip.slice(0, 62).trimEnd() + "…" : snip}”` }), r.why ? el("span", { class: "hint", text: r.why }) : null);
+    cb.onchange = () => { r.on = cb.checked; gsCount(); }; r.card = card; r.cb = cb; list.append(card);
+  });
+  $("#gs-note").textContent = n ? `${n === 1 ? "One idea" : n + " ideas"}, in the order of the sermon. Untick any you don't want. Each can be changed after it is added.${gs.note}` : "";
+  $("#gs-again").hidden = gs.busy; $("#gs-all").hidden = !n; gsCount();
+}
+function gsCount() {
+  const on = gs.rows.filter(r => r.on), n = on.reduce((a, r) => a + r.slides.length, 0), add = $("#gs-add");
+  gs.rows.forEach(r => r.card.classList.toggle("on", r.on));
+  $("#gs-all").textContent = on.length ? "Untick all" : "Tick all";
+  add.disabled = !n; add.textContent = n ? `Add ${n} slide${n === 1 ? "" : "s"}` : "Add slides";
+}
+function closeGs() { gsModal.hidden = true; gs = null; }
+function gsAdd() {
+  const g = gs; if (!g || g.busy) return; const want = g.rows.filter(r => r.on); if (!want.length) return;
+  closeGs(); onEdit(true);
+  const now = S.id === g.id ? want.map(r => ({ ...r, at: ed.contains(r.at) ? r.at : gsBlocks().find(b => blockText(b) === r.text) })).filter(r => r.at) : [];   // the sermon may have synced from another device meanwhile
+  if (!now.length) { toast("The manuscript changed while you were choosing. Generate the slides again."); return; }
+  const keep = [...ed.children].find(e => !isCue(e) && e.getBoundingClientRect().bottom > innerHeight / 3), y = keep ? keep.getBoundingClientRect().top : 0;
+  snapshot(); let n = 0;
+  for (const r of now) {
+    r.slides.forEach(dressSlide); const pos = putSlides(r.at, r.slides); n += r.slides.length;
+    if (r.kind === "title" && pos > 0) { const c = cueRange(cueOver(r.at)); if (c && c.lo === 0) reorderDeck([pos, ...S.slides.map((_, i) => i).filter(i => i !== pos)]); }   // the sermon opens with a passage: the title comes up before it
+    tieRead();
+  }
+  deckEdited();
+  if (keep && keep.isConnected) { const d = keep.getBoundingClientRect().top - y; if (Math.abs(d) > 2) window.scrollBy({ top: d, behavior: "instant" }); }   // the new cue lines push the words down; keep them where they were on screen
+  toast(`${n} slide${n === 1 ? "" : "s"} added. Undo takes ${n === 1 ? "it" : "them all"} out again.`);
+}
+$("#tb-gen").onclick = () => {
+  if (!sample) { toast("Claude is not available in this view"); return; }
+  onEdit(true);
+  if (words(S.transcript).length < 40) { toast("Write or paste more of the manuscript first"); return; }
+  closeGutterPop(); gs = { id: S.id, rows: [], busy: true, note: "", err: "" };
+  gsModal.hidden = false; gsModal.querySelector(".gs-card").focus({ preventScroll: true }); gsRun(false);
+};
+$("#gs-again").onclick = () => { gsModal.querySelector(".gs-card").focus({ preventScroll: true }); gsRun(true); };
+$("#gs-all").onclick = () => { if (!gs) return; const on = !gs.rows.some(r => r.on); gs.rows.forEach(r => { r.on = r.cb.checked = on; }); gsCount(); };
+$("#gs-cancel").onclick = closeGs; $("#gs-add").onclick = gsAdd;
+gsModal.addEventListener("click", e => { if (e.target === gsModal) closeGs(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !gsModal.hidden) { e.preventDefault(); closeGs(); } });
 
 /* entry points */
 $("#btn-make-slide").onclick = () => {
@@ -14650,7 +14852,7 @@ shellMode(shellModeOf((location.hash || "").slice(1) || (placeAtStart && placeAt
   if (h === "build" || !h) goBuild(buildSub); else setView(["dash", "sermons", "study", "edit", "slides", "listen", "bindings", "series", "present", "materials", "analysis"].includes(h) ? h : "build");
 })();
 if (window.claude && window.claude.use) {
-  claude.use("sample").then(s => { sample = s; if (!s) { $("#btn-ai").hidden = true; $("#btn-suggest").hidden = true; $("#btn-ao").hidden = true; } renderSuggestions(); matSaveState(); }).catch(() => { $("#btn-ai").hidden = true; $("#btn-suggest").hidden = true; });
+  claude.use("sample").then(s => { sample = s; if (!s) { $("#btn-ai").hidden = true; $("#btn-suggest").hidden = true; $("#btn-ao").hidden = true; } $("#tb-gen").hidden = !s; renderSuggestions(); matSaveState(); }).catch(() => { $("#btn-ai").hidden = true; $("#btn-suggest").hidden = true; });
   claude.use("mcp").then(m => { mcpNs = m; }).catch(() => {});
   claude.use("downloads").then(d => { downloads = d; $("#btn-export").hidden = !d; $("#btn-save-pptx").hidden = !d; $("#btn-save-pptx-anim").hidden = !d; $("#btn-save-spdf").hidden = !d; matSaveState(); }).catch(() => {});
 } else { $("#btn-ai").hidden = true; $("#btn-suggest").hidden = true; $("#btn-ao").hidden = true; }
