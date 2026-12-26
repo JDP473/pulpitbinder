@@ -3343,6 +3343,7 @@ function rebuild() {
       let b = i; while (b + 1 < n && fixed[b + 1] === undefined) b++;
       let p = null; for (let k = i - 1; k >= 0; k--) if (fixed[k] != null) { p = fixed[k] + span[k] - 1; break; }
       let q = null; for (let k = b + 1; k < n; k++) if (fixed[k] != null) { q = fixed[k]; break; }
+      if (p == null && q === 0 && fromSc(S.slides[0])) { i = b + 1; continue; }   // the deck opens with a Scripture section's slide: it waits for its cue, and nothing is up before it
       const lo = p == null ? 0 : p, hi = q == null ? m - 1 : Math.max(lo, q - 1);
       dpRun(score.slice(i, b + 1), lo, hi).forEach((v, k) => { slide[i + k] = v; });
       i = b + 1;
@@ -5499,8 +5500,10 @@ function mdToHtml(src, opts = {}) {
         const used = (opts._used = opts._used || new Set());   // a block already in the manuscript is reused (by id, else by reference) so its fetched translations stay
         const ex = opts.keepIds ? (id && edSc(id) && !used.has(id) ? edSc(id) : [...ed.querySelectorAll(".pb-scripture")].find(e => !used.has(e.getAttribute("data-id")) && readSc(e).ref === ref)) || null : null;
         if (ex) used.add(ex.getAttribute("data-id"));
-        const d = ex ? readSc(ex) : { id: uid(), ref, ver: ver || settings.defVer, texts: {} };
-        if (ex && d.ref !== ref) d.texts = {};
+        const back = !ex && opts.keepIds && id && !used.has(id) ? S.slides.filter(x => x.sc && x.sc.id === id) : [];   // a block that was broken for a moment while it was being typed over: its slides are still here, so it takes its id again
+        if (back.length) used.add(id);
+        const d = ex ? readSc(ex) : { id: back.length ? id : uid(), ref, ver: ver || settings.defVer, texts: {}, pres: back.some(x => x.pr) };
+        if (ex && d.ref !== ref) { d.texts = {}; if (scSlidesOf(d.id).pass.length) scRedo.add(d.id); }
         d.ref = ref; if (ver) d.ver = ver;
         const text = body.join("\n").trim();
         if (text) { const cur = d.texts[d.ver]; if (!cur || cur.t !== text) d.texts[d.ver] = { t: text, s: "typed" }; }
@@ -5803,7 +5806,8 @@ function groupBlocks(children) {
     const mk = t.match(MARKER_RE); if (mk) { cue = mk[1] ? { n: +mk[1] } : { next: true }; continue; }
     if (!t) continue;
     if (/^H[1-6]$/.test(b.tagName)) { if (head) groups.push(head); head = { els: [b], text: t, cue }; cue = null; continue; }
-    if (head) { groups.push({ els: [...head.els, b], text: head.text + "\n" + t, cue: head.cue || cue }); head = null; }
+    if (head && head.cue && cue) { groups.push(head, { els: [b], text: t, cue }); head = null; }   // a cue line over the heading and another over the words under it: each brings up its own slides
+    else if (head) { groups.push({ els: [...head.els, b], text: head.text + "\n" + t, cue: head.cue || cue }); head = null; }
     else groups.push({ els: [b], text: t, cue });
     cue = null;
   }
@@ -5867,6 +5871,7 @@ function syncBlockSelect() {
 function loadEditor() {
   if (!S.html) S.html = textToHtml(S.transcript || "");
   ed.innerHTML = sanitize(S.html);
+  if (tieScripture(true)) { S.html = ed.innerHTML; save(); }
   refreshCueLabels(); keepTail();
 }
 /* A Scripture section or a slide cue cannot hold the cursor, so when one is the last thing in the manuscript an empty
@@ -5883,7 +5888,7 @@ function refreshCueLabels() {
 function onEdit(immediate) {
   clearTimeout(edT);
   const run = () => {
-    edT = null; keepTail(); S.html = ed.innerHTML; S.transcript = plainFromHtml(S.html);
+    edT = null; keepTail(); tieScripture(); S.html = ed.innerHTML; S.transcript = plainFromHtml(S.html);
     rebuild(); save(); renderEditStats(); if (olOn()) renderOutline(); if (sideTab !== "ol") renderSuggestions(); queueGutter();
   };
   if (immediate) run(); else edT = setTimeout(run, 350);
@@ -5915,7 +5920,20 @@ async function copyScripture(e) {
   toast(done ? `${d.ref} copied${n ? ` with its ${n === 1 ? "slide" : n + " slides"}` : ""}. Click where it should go and paste.` : "This browser would not let the page copy. Select across the section and press Ctrl+C instead.");
 }
 // a selection copied or cut with the keyboard: remember the slides of the sections in it
-["copy", "cut"].forEach(t => ed.addEventListener(t, () => { try { const s = getSelection(); if (!s.rangeCount || s.isCollapsed) return; const r = s.getRangeAt(0), els = [...ed.querySelectorAll(".pb-scripture")].filter(e => r.intersectsNode(e)); if (els.length) scRemember(els); } catch {} }));
+["copy", "cut"].forEach(t => ed.addEventListener(t, () => { try { const s = getSelection(); if (!s.rangeCount || s.isCollapsed) return; const r = s.getRangeAt(0), els = [...ed.querySelectorAll(".pb-scripture")].filter(e => r.intersectsNode(e)); if (els.length) scRemember(els);
+  cueClip = { deck: S.slides.slice(), cues: new Set([...ed.querySelectorAll(".pb-slide")].filter(c => r.intersectsNode(c)).map(c => c.dataset.n + "|" + (c.dataset.k || 1))) }; } catch {} }));
+/* A slide cue is a number, and the deck may have changed since the cue was cut or copied (a section cut with it takes its slides
+   along), so a pasted cue looks for its slides by what they were, and one whose slides are not in this deck is left out. */
+let cueClip = null;   // the deck at the last copy or cut, and the cues that were in it
+function settlePastedCues(before) {
+  if (!cueClip || !cueClip.cues.size) return;
+  const now = s => { const i = S.slides.indexOf(s); return i >= 0 ? i : S.slides.findIndex(x => x.made === s.made && x.title === s.title && (x.text || "") === (s.text || "") && (x.sc ? x.sc.id : "") === (s.sc ? s.sc.id : "")); };
+  ed.querySelectorAll(".pb-slide").forEach(c => {
+    const r = cueRange(c); if (before.has(c) || !r || !cueClip.cues.has(c.dataset.n + "|" + (c.dataset.k || 1))) return;
+    const at = cueClip.deck.slice(r.lo, r.hi + 1).map(now).filter(i => i >= 0); if (!at.length) { c.remove(); return; }
+    let k = 1; while (at.includes(at[0] + k)) k++; setCue(c, at[0], k);
+  });
+}
 /* After a paste: each section that came in gets its place in this sermon. One whose id is already here is a copy, so it takes
    a new id; then its slides come with it, from what was remembered at the copy, or as copies of the original's, or made new. */
 function settlePastedScripture(before) {
@@ -5932,21 +5950,40 @@ function settlePastedScripture(before) {
   });
   keepTail();
 }
+/* Whole blocks at the cursor: the paragraph opens there and they go between its halves. The browser's own insert would pour a
+   Scripture section into the paragraph or heading the cursor is in, and leave only its words. */
+function insertBlocks(html) {
+  const t = document.createElement("template"); t.innerHTML = html; const nodes = [...t.content.children]; if (!nodes.length) return;
+  const s = getSelection(); let r = s && s.rangeCount && ed.contains(s.getRangeAt(0).startContainer) ? s.getRangeAt(0) : null;
+  if (r && !r.collapsed) { r.deleteContents(); r = s.rangeCount ? s.getRangeAt(0) : r; r.collapse(true); }
+  let b = r && topBlock(r.startContainer), rest = null;
+  if (b && /^(P|DIV|BLOCKQUOTE|H[1-6])$/.test(b.tagName) && !b.matches(".pb-slide,.pb-scripture")) {
+    const rr = document.createRange(); rr.setStart(r.startContainer, r.startOffset); rr.setEnd(b, b.childNodes.length); rest = b.cloneNode(false); rest.append(rr.extractContents());
+    b.after(...nodes, rest);
+    const bare = x => !x.textContent.trim() && !x.querySelector(".pb-cue"); if (bare(rest)) { rest.remove(); rest = null; } if (bare(b)) b.remove();
+  } else if (b) b.after(...nodes);
+  else if (r && r.startContainer === ed && ed.childNodes[r.startOffset]) ed.childNodes[r.startOffset].before(...nodes);
+  else ed.append(...nodes);
+  const last = nodes[nodes.length - 1], words = !last.matches(".pb-slide,.pb-scripture"); let to = words ? last : rest || last.nextElementSibling;
+  if (!to || to.matches(".pb-slide,.pb-scripture")) { to = document.createElement("p"); to.append(document.createElement("br")); last.after(to); }
+  const c = document.createRange(); c.selectNodeContents(to); c.collapse(!words); s.removeAllRanges(); s.addRange(c);
+}
 ed.addEventListener("paste", e => {
   const dt = e.clipboardData; if (!dt) return;
   e.preventDefault();
-  const hadSc = new Set(ed.querySelectorAll(".pb-scripture")), bringsSc = /pb-scripture/.test(dt.getData("text/html")) || /^\s{0,3}:::\s*scripture/mi.test(dt.getData("text/plain"));
+  const hadCues = new Set(ed.querySelectorAll(".pb-slide")), hadSc = new Set(ed.querySelectorAll(".pb-scripture")), bringsSc = /pb-scripture/.test(dt.getData("text/html")) || /^\s{0,3}:::\s*scripture/mi.test(dt.getData("text/plain"));
   if (bringsSc) snapshot();
   const html = dt.getData("text/html"); let text = dt.getData("text/plain");
   const fmd = splitFrontMatter(text);   // pasted Markdown that starts with a details block fills in the sermon's details
   if (fmd.fm) { text = fmd.body; const done = applyDetails(detectDetails([], fmd.fm).found); if (done.length) toast(`Filled in ${done.join(", ")} from the details block.`); }
-  const fromCode = /monospace|consolas|menlo|courier|<pre\b|<code\b/i.test(html);   // an editor shows Markdown source as styled HTML; the plain text is the truth
+  const fromCode = !/\bpb-(scripture|slide|cue)\b/.test(html) && /monospace|consolas|menlo|courier|<pre\b|<code\b/i.test(html);   // an editor shows Markdown source as styled HTML; the plain text is the truth. (This manuscript's own sections and cue lines have such type in them, and are not code.)
   const blockish = /^\s{0,3}(#{1,6}\s|>|[-*+]\s|\d{1,3}[.)]\s|:::\s*scripture|\[slides?\b)/m.test(text);
-  if (html && !(fromCode && text) && !fmd.fm) document.execCommand("insertHTML", false, sanitize(html));
-  else if (/\n/.test(text) || blockish) document.execCommand("insertHTML", false, sanitize(mdToHtml(text)));
+  const put = h => bringsSc ? insertBlocks(h) : document.execCommand("insertHTML", false, h);
+  if (html && !(fromCode && text) && !fmd.fm) put(sanitize(html));
+  else if (/\n/.test(text) || blockish) put(sanitize(mdToHtml(text)));
   else if (/[*_=+`]|\[pause\]/.test(text)) document.execCommand("insertHTML", false, mdInline(text));
   else document.execCommand("insertText", false, text);
-  normalizeEditor(); if (bringsSc) { try { settlePastedScripture(hadSc); } catch (err) { console.warn(err); } } onEdit();
+  normalizeEditor(); settlePastedCues(hadCues); if (bringsSc) { try { settlePastedScripture(hadSc); } catch (err) { console.warn(err); } } onEdit();
 });
 function normalizeEditor() {
   ed.querySelectorAll("span[style*='background']").forEach(sp => { if (sp.closest(".pb-scripture")) return; const m = document.createElement("mark"); m.className = "hl-" + nearestHl(sp.style.backgroundColor); m.append(...sp.childNodes); sp.replaceWith(m); });
@@ -5989,9 +6026,11 @@ function updateHist() {
   const u = document.querySelector('#ed-toolbar [data-cmd="undo"]'), r = document.querySelector('#ed-toolbar [data-cmd="redo"]');
   if (u) u.disabled = !undoStack.length; if (r) r.disabled = !redoStack.length;
 }
-function snapshot(opts) { undoStack.push(histState(opts && opts.meta)); if (undoStack.length > 80) undoStack.shift(); redoStack = []; burstT && clearTimeout(burstT); burstT = 0; burstKind = ""; updateHist(); }
+function snapshot(opts) {
+  if (edT && [...tieSeen.keys()].some(id => !edSc(id))) onEdit(true);   // a section was just cut or deleted: its slides go first, so that Undo never comes back to a deck out of step with the text
+  undoStack.push(histState(opts && opts.meta)); if (undoStack.length > 80) undoStack.shift(); redoStack = []; burstT && clearTimeout(burstT); burstT = 0; burstKind = ""; updateHist(); }
 function applyHist(u) {
-  ed.innerHTML = typeof u === "string" ? u : u.h; keepTail(); setTimeout(refreshScSlideBtns, 0);
+  ed.innerHTML = typeof u === "string" ? u : u.h; edTook = ""; keepTail(); setTimeout(refreshScSlideBtns, 0);
   if (u.deck && DECK_KEYS.some(k => u.deck[k] !== S[k])) {   // a deck was loaded or removed: put the files and their slides back together
     Object.assign(S, u.deck); S.slides = u.slides; S.manual = u.manual; applyPdf(); liveDeckSoon(); S.deckVer = Date.now(); cacheDeck = null; renderDeckStatus(); renderBindings(); renderTags(); if (view === "present") renderPresent();
   }
@@ -6012,9 +6051,32 @@ function redoEdit() {
   undoStack.push(histState(!!u.meta)); applyHist(u); updateHist(); toast("Redid the change");
 }
 $("#sg-undo").onclick = undoEdit;
+/* Backspace at the start of a paragraph under a Scripture section or a slide cue, and Delete at the end of the one above. The
+   browser takes out the block it cannot put the cursor in, and with it the paragraph next to it, all in one press. Here a blank
+   line goes, a cue line of its own goes, and a Scripture section stays: it is taken out with its Remove button, or by selecting it. */
+function besideBlock(e) {
+  const back = /^delete(Content|Word|SoftLine|HardLine)Backward$/.test(e.inputType), fwd = /^delete(Content|Word|SoftLine|HardLine)Forward$/.test(e.inputType), s = getSelection();
+  if ((!back && !fwd) || !e.cancelable || !s || !s.rangeCount || !s.isCollapsed) return false;
+  const r = s.getRangeAt(0), b = topBlock(r.startContainer); if (!b || !/^(P|DIV|BLOCKQUOTE|H[1-6])$/.test(b.tagName) || b.matches(".pb-slide,.pb-scripture")) return false;
+  const rest = document.createRange(); if (back) { rest.setStart(b, 0); rest.setEnd(r.startContainer, r.startOffset); } else { rest.setStart(r.startContainer, r.startOffset); rest.setEnd(b, b.childNodes.length); }
+  const blank = !blockText(b) && !b.querySelector(".pb-cue"), between = rest.cloneContents(); if (!blank && (between.textContent || between.querySelector(".pb-cue") || between.querySelectorAll("br").length > (back ? 0 : 1))) return false;
+  const near = back ? b.previousElementSibling : b.nextElementSibling; if (!near || !near.matches(".pb-slide,.pb-scripture")) return false;
+  e.preventDefault();
+  const step = x => back ? x.previousElementSibling : x.nextElementSibling; let sec = near; while (sec && sec.matches(".pb-slide")) sec = fwd ? step(sec) : null;   // Delete meets the cue line first, and the section after it
+  sec = sec && sec.matches(".pb-scripture") ? sec : null;
+  if (blank) {   // the blank line goes, and the cursor to the nearest words on its other side
+    const to = back ? b.nextElementSibling : b.previousElementSibling;
+    if (to && !to.matches(".pb-slide,.pb-scripture")) { snapshot(); b.remove(); const c = document.createRange(); c.selectNodeContents(to); c.collapse(back); s.removeAllRanges(); s.addRange(c); onEdit(); return true; }
+  }
+  if (!sec) { snapshot(); near.remove(); refreshCueLabels(); onEdit(); }
+  else toast(`${sec.getAttribute("data-ref")} stays where it is. To take it out, use the × at the top of the section.`);
+  return true;
+}
 ed.addEventListener("beforeinput", e => {
   if (e.inputType === "historyUndo") { e.preventDefault(); undoEdit(); return; }
   if (e.inputType === "historyRedo") { e.preventDefault(); redoEdit(); return; }
+  if (besideBlock(e)) return;
+  { const g = getSelection(); if (/^delete/.test(e.inputType) || (g && g.rangeCount && !g.isCollapsed && /^insert(Text|Paragraph|LineBreak|ReplacementText)$/.test(e.inputType))) edTook = /^deleteBy(Cut|Drag)$/.test(e.inputType) ? "cut" : edTook || "del"; }
   const kind = /^delete/.test(e.inputType) ? "del" : /^insert(Composition)?Text$/.test(e.inputType) ? "ins" : e.inputType;
   if (!burstT || kind !== burstKind) { const keep = burstT; snapshot(); burstKind = kind; }
   clearTimeout(burstT); burstT = setTimeout(() => { burstT = 0; burstKind = ""; }, 900);
@@ -6428,7 +6490,7 @@ function mdShow(on) {
   mdOn = on; $(".ed-col").classList.toggle("md-on", on); $("#md-wrap").hidden = !on;
   const b = $("#btn-md"); b.setAttribute("aria-pressed", String(on)); b.textContent = on ? "Back to editor" : "Markdown";
   if (on) { onEdit(true); const t = $("#md-src"); t.value = mdDocument(); $("#btn-md-save").hidden = !downloads; t.focus({ preventScroll: true }); }
-  else { clearTimeout(mdT); mdApply(true); queueGutter(); }
+  else { clearTimeout(mdT); mdApply(true); onEdit(true); queueGutter(); }
 }
 $("#btn-md").onclick = () => mdShow(!mdOn);
 $("#md-src").addEventListener("input", () => { if (S.example) { S.example = false; renderTags(); } clearTimeout(mdT); mdT = setTimeout(() => { mdT = 0; mdApply(false); }, 700); });
@@ -6555,7 +6617,7 @@ function closeGutterPop() { if (gutterPop) { gutterPop.remove(); gutterPop = nul
 function slideStarts() { const m = new Map(); for (const x of buildSteps()) if (x.slide != null && x.sec != null && !m.has(x.slide)) m.set(x.slide, x.sec); return m; }
 function gMoveTo(N, dir, st = slideStarts()) {
   const i = st.get(N); if (i == null) return -1; const j = i + dir;
-  if (j < 0 || j >= sections.length || (dir > 0 && N === 0)) return -1;   // the first slide is up from the first word
+  if (j < 0 || j >= sections.length || (dir > 0 && N === 0 && !fromSc(S.slides[0]))) return -1;   // the first slide is up from the first word, unless it is a passage
   if (dir < 0 ? N > 0 && !(st.get(N - 1) <= j) : N < S.slides.length - 1 && !(st.get(N + 1) >= j)) return -1;
   return j;
 }
@@ -6580,6 +6642,8 @@ function gMoveSlide(N, dir) {
     undoStack.pop(); updateHist(); ed.innerHTML = before; S.manual = man; S.html = before; S.transcript = plainFromHtml(before); rebuild(); queueGutter();
     toast("That slide could not be moved there. Put the cursor where it belongs and use Slide cue in the toolbar."); return false;
   }
+  const sl = S.slides[N], id = sl.sc ? sl.sc.id : sl.scFrom, home = id && edSc(id);   // moved by hand off its Scripture section, a slide stays where it is put; moved back, it belongs to the section again
+  if (home) { const g = groupBlocks([...ed.children])[j], away = !(g && g.els.includes(topBlock(home))); if (!!sl.scFree !== away) { const x = { ...sl }; if (away) x.scFree = true; else delete x.scFree; S.slides = S.slides.map((y, k) => k === N ? x : y); S.deckVer = Date.now(); cacheDeck = null; } }
   gFocus = [N, dir]; refreshCueLabels(); onEdit(true);
   toast(`Slide ${N + 1} now comes up one paragraph ${dir < 0 ? "earlier" : "later"}. Undo puts it back.`); return true;
 }
@@ -7226,8 +7290,9 @@ async function loadSc(id, ver, force) {
   if (force) delete verseCache[ver + "|" + d.ref.toLowerCase()];
   scBusy.set(k, "loading"); rerenderSc(id);
   try {
-    const r = await fetchPassage(d.ref, ver);
-    const e2 = edSc(id); if (e2) { const d2 = readSc(e2); d2.texts[ver] = r; writeSc(e2, d2); syncScSlides(id); }
+    const r = (d.pres && await bibleText(d.ref, ver)) || await fetchPassage(d.ref, ver);
+    const e2 = edSc(id); if (e2 && readSc(e2).ref !== d.ref) { scBusy.delete(k); return loadSc(id, ver); }   // the reference was changed while this was on its way: these are not its words
+    if (e2) { const d2 = readSc(e2); d2.texts[ver] = r; writeSc(e2, d2); syncScSlides(id); }
     scBusy.delete(k);
   } catch (err) { scBusy.set(k, { err: err.message }); }
   rerenderSc(id); onEdit(true); autoScSlides(id);
@@ -7494,6 +7559,11 @@ function renderBibleSetting(msg) {
   box.replaceChildren(st, row);
   if (b && !bibleSrc) bibleLoad().then(x => { if (x && $("#set-bible-status")) renderBibleSetting(); });
 }
+async function bibleText(ref, ver) {   // a passage from the Bible file, when the file is in this translation and has it
+  if (!bibleSrc) { try { await bibleLoad(); } catch {} }
+  const hit = bibleSrc && bibleSrc.ver === ver ? bibleFind(ref) : null, t = hit ? bibleTokens(hit) : "";
+  return t && t.length < 60000 ? { t, s: "md" } : null;
+}
 /* a "#reference" just before the cursor */
 function presAtCaret() {
   const s = getSelection(); if (!s || !s.rangeCount || !s.isCollapsed) return null;
@@ -7691,7 +7761,8 @@ document.addEventListener("click", e => {
     if (!ed.contains(box)) return;
     const inp = el("input", { type: "text", class: "pb-sc-refin", value: d.ref, "aria-label": "Scripture reference" });
     btn.replaceWith(inp); inp.focus(); inp.select();
-    const done = ok => { if (!inp.isConnected) return; const nr = ok ? normalizeRef(inp.value) : null; if (ok && !nr) { toast("Type a reference like Romans 8:28-30"); } if (nr && nr !== d.ref) { snapshot(); const d2 = readSc(src); d2.ref = nr; d2.texts = {}; writeSc(src, d2); onEdit(true); loadSc(id, d2.ver); } else rerenderSc(id); };
+    let over = false;   // once: taking the box away also blurs it
+    const done = ok => { if (over || !inp.isConnected) return; over = true; const nr = ok ? normalizeRef(inp.value) : null; if (ok && !nr) { toast("Type a reference like Romans 8:28-30"); } if (nr && nr !== d.ref) { snapshot(); const d2 = readSc(src); d2.ref = nr; d2.texts = {}; if (scSlidesOf(id).pass.length) scRedo.add(id); writeSc(src, d2); onEdit(true); loadSc(id, d2.ver); } else rerenderSc(id); };
     inp.addEventListener("keydown", ev => { ev.stopPropagation(); if (ev.key === "Enter") { ev.preventDefault(); done(true); } else if (ev.key === "Escape") { ev.preventDefault(); done(false); } });
     inp.addEventListener("input", ev => ev.stopPropagation());
     inp.addEventListener("blur", () => done(true));
@@ -7701,7 +7772,7 @@ document.addEventListener("click", e => {
     const save = el("button", { type: "button", class: "pb-sc-btn", text: "Save" });
     bodyEl.replaceChildren(ta, el("p", {}, save)); ta.focus();
     ["keydown", "input"].forEach(t => ta.addEventListener(t, ev => ev.stopPropagation()));
-    save.onclick = ev => { ev.stopPropagation(); const v = ta.value.trim(); if (!v) return; const d2 = readSc(src); d2.texts[d2.ver] = { t: v.replace(/\r/g, "").replace(/(^|\s)(\d{1,3})(?=\s)/g, "$1{{$2}}"), s: "typed" }; scBusy.delete(id + "|" + d2.ver); writeSc(src, d2); rerenderSc(id); syncScSlides(id); onEdit(true); autoScSlides(id); };
+    save.onclick = ev => { ev.stopPropagation(); const v = ta.value.trim(); if (!v) return; snapshot(); const d2 = readSc(src); d2.texts[d2.ver] = { t: v.replace(/\r/g, "").replace(/(^|\s)(\d{1,3})(?=\s)/g, "$1{{$2}}"), s: "typed" }; scBusy.delete(id + "|" + d2.ver); writeSc(src, d2); rerenderSc(id); syncScSlides(id); onEdit(true); autoScSlides(id); };
   }
 }, true);
 
@@ -7887,27 +7958,152 @@ function deckTheme(raw) {
 }
 function madeTextHtml(t) { return scMarkHtml(esc(String(t || "")).replace(/\{\{(\d{1,3}(?::\d{1,3})?)\}\}/g, '<sup class="vn">$1</sup>').replace(scItalic, "<i>$1</i>").replace(/\n{2,}/g, "<br>").replace(/\n/g, "<br>")); }
 function slideAtSection(si) { let s = -1; for (const x of buildSteps()) if (x.sec != null && x.sec <= si && x.slide != null) s = Math.max(s, x.slide); return s; }
+function dressSlide(sl) {   // what a slide takes from its Scripture section: its stacked translations and, for Scripture Presenter, its book and how it is reached
+  const se = sl.sc && edSc(sl.sc.id); if (!se) return sl;
+  const sd = readSc(se), stk = scStkFor(sd, sl); if (stk) sl.stk = stk;
+  if (sd.pres && sl.look === "context") sl.pr = { book: bookOf(sd.ref), mode: sd.go.mode, speed: sd.go.speed }; else delete sl.pr;
+  return sl;
+}
 function insertMadeSlides(target, newSlides, opts = {}) {
   if (!newSlides.length) return;
-  newSlides.forEach(sl => { if (sl.sc) { const se = edSc(sl.sc.id); if (se) { const sd = readSc(se), stk = scStkFor(sd, sl); if (stk) sl.stk = stk; if (sd.pres && sl.look === "context") sl.pr = { book: bookOf(sd.ref), mode: sd.go.mode, speed: sd.go.speed }; else delete sl.pr; } } });
+  newSlides.forEach(dressSlide);
   onEdit(true);
-  const groups = groupBlocks([...ed.children]);
-  const si = groups.findIndex(g => g.els.includes(target));
-  const first = si >= 0 ? groups[si].els[0] : target;
-  let cue = first.previousElementSibling && first.previousElementSibling.classList.contains("pb-slide") ? first.previousElementSibling : null;
-  let pos;
-  if (cue && si >= 0 && sections[si] && sections[si].slide != null) { pos = sections[si].slide + (sections[si].span || 1); }
-  else { cue = null; pos = si > 0 ? slideAtSection(si - 1) + 1 : 0; }
   if (!opts.noSnap) snapshot();
-  const count = newSlides.length;
-  ed.querySelectorAll(".pb-slide").forEach(c => { if (c === cue) return; const n = +c.dataset.n; if (n && n - 1 >= pos) c.dataset.n = String(n + count); });
-  for (const [k, v] of Object.entries(S.manual)) if (v != null && v >= pos) S.manual[k] = v + count;
-  S.slides.splice(pos, 0, ...newSlides);
-  if (cue) { const start = sections[si].slide; cue.dataset.n = String(start + 1); cue.dataset.k = String((sections[si].span || 1) + count); }
-  else { const t = document.createElement("template"); t.innerHTML = slideCueHtml(pos + 1, count); first.before(t.content); }
+  const count = newSlides.length, pos = putSlides(target, newSlides);
   deckEdited();
   toast((count === 1 ? `Slide ${pos + 1} added` : `Slides ${pos + 1}–${pos + count} added`) + (opts.from ? ` for ${opts.from}` : ""));
   return pos;
+}
+const isCue = e => !!(e && e.classList && e.classList.contains("pb-slide"));
+function cueOver(b) {   // the cue line standing over a block, past any blank lines between
+  let p = b && b.previousElementSibling; while (p && !isCue(p) && !blockText(p)) p = p.previousElementSibling;
+  return isCue(p) ? p : null;
+}
+const cueRange = c => { const n = c ? +c.dataset.n : 0; return n ? { c, lo: n - 1, hi: n - 2 + Math.max(1, +c.dataset.k || 1) } : null; };
+function setCue(c, lo, k) { c.dataset.n = String(lo + 1); if (k > 1) c.dataset.k = String(k); else delete c.dataset.k; }
+/* New slides go into the deck where `target` stands in the text: after the slides that come up before it, ahead of the ones cued
+   after it, and never into the middle of another paragraph's slides. Their cue line goes right over the target, so words written
+   later between a heading and the target do not come between the slides and what they were made from. `sections` must be current.
+   floor: no earlier in the deck than this. */
+function putSlides(target, newSlides, floor = 0) {
+  const block = topBlock(target) || target, count = newSlides.length, id = block.classList.contains("pb-scripture") ? block.getAttribute("data-id") : null;
+  const groups = groupBlocks([...ed.children]); let si = groups.findIndex(g => g.els.includes(block)); const mine = si >= 0;
+  if (!mine) { si = groups.findIndex(g => block.compareDocumentPosition(g.els[0]) & Node.DOCUMENT_POSITION_FOLLOWING); if (si < 0) si = groups.length; }
+  const sec = mine ? sections[si] : null, set = x => x && x.slide != null && x.how !== "auto";
+  let cue = cueOver(block), lo = -1, hi = -1;   // lo to hi: the slides that already come up here
+  if (sec && sec.how === "manual") { if (sec.slide != null) lo = hi = sec.slide; delete S.manual[sec.key]; }   // a paragraph pinned to a slide keeps it, and the new ones follow it
+  else if (cue && sec && sec.slide != null) { lo = sec.slide; hi = lo + (sec.span || 1) - 1; }
+  if (id && lo >= 0) {   // a cue left over from somewhere else does not hold on to another section's slides
+    const own = i => { const l = scLink(S.slides[i]); return i >= floor && (!l || l === id || !edSc(l)); };
+    while (lo <= hi && !own(lo)) lo++; let z = lo - 1; while (z < hi && own(z + 1)) z++; hi = z;
+  }
+  let pos;
+  if (lo >= 0 && hi >= lo) pos = hi + 1;
+  else {
+    if (cue) { cue.remove(); cue = null; }
+    lo = -1; let from = 0, to = S.slides.length;
+    for (let g = mine && block !== groups[si].els[0] && set(sec) ? si : si - 1; g >= 0; g--) if (set(sections[g])) { from = sections[g].slide + (sections[g].span || 1); break; }
+    for (let g = si + 1; g < sections.length; g++) if (set(sections[g])) { to = sections[g].slide; break; }
+    pos = Math.max(from, Math.min(si > 0 ? slideAtSection(si - 1) + 1 : 0, Math.max(from, to)));
+  }
+  pos = Math.min(S.slides.length, Math.max(pos, floor));
+  ed.querySelectorAll(".pb-slide").forEach(c => { const r = c === cue ? null : cueRange(c); if (!r) return; if (r.lo >= pos) c.dataset.n = String(r.lo + 1 + count); else if (r.hi >= pos) setCue(c, r.lo, r.hi - r.lo + 1 + count); });
+  for (const [k, v] of Object.entries(S.manual)) if (v != null && v >= pos) S.manual[k] = v + count;
+  S.slides.splice(pos, 0, ...newSlides);
+  if (!cue) { const t = document.createElement("template"); t.innerHTML = slideCueHtml(pos + 1, count); cue = t.content.firstElementChild; block.before(cue); }
+  if (lo >= 0) setCue(cue, lo, pos - lo + count); else setCue(cue, pos, count);
+  return pos;
+}
+/* ---- a Scripture section and its slides stay together ----
+   A slide cue is only a number, so writing between a heading and a passage, moving or cutting and pasting the passage, or losing
+   its cue line used to leave the slides with some other paragraph. The section and the slides made from it carry the same id
+   (slide.sc.id; slide.scFrom for a big idea, a picture, or another kind made from the section), so after every edit, and when a
+   sermon is opened, each section is checked: its slides come up at it, all of them, in the order of the text, and they are its own
+   verses. Whatever is not so is put right. A slide you move away from its section yourself is let go (slide.scFree) and stays where
+   you put it, and a section you pinned to a slide is left alone. */
+const fromSc = s => !!(s && (s.sc || s.scFrom));
+const scLink = s => s && !s.scFree ? (s.sc ? s.sc.id : s.scFrom) || null : null;
+let tieSeen = new Map(), edTook = "", tying = false;   // the sections there were at the last look; how the last edit took words out ("del", "cut", or "")
+const scRedo = new Set();   // sections given a new reference, whose slides are made again once the text is in
+const tieRead = () => { S.html = ed.innerHTML; rebuild(); };
+function cueFor(b) {   // the cue that brings a block up: over the block, or over the heading right above it
+  const c = cueOver(b); if (c) return cueRange(c);
+  let h = b.previousElementSibling; while (h && !blockText(h)) h = h.previousElementSibling;
+  return h && levelOf(h) ? cueRange(cueOver(h)) : null;
+}
+function scStale(d, s) {   // a slide whose verses are no longer the section's
+  if (!s.sc || !s.ref || (s.made !== "scripture" && s.made !== "keyverse")) return false;
+  const t = d.texts[s.ver] || d.texts[d.ver]; if (!t) return false;
+  if (bookOf(s.ref) !== bookOf(d.ref)) return true;
+  // Outside the reference, and not in the text either: pasted text may have no verse numbers, or number them its own way, and its slides are left as they are.
+  const m = d.ref.match(/(\d{1,3})(?::(\d{1,3}))?(?:-(?:(\d{1,3}):)?(\d{1,3}))?$/); if (!m) return false;
+  const n = k => { const [c, v] = String(k).split(":").map(Number); return c * 1000 + v; };
+  const from = +m[1] * 1000 + (+m[2] || 0), to = m[4] == null ? (m[2] ? from : from + 999) : m[2] ? (+(m[3] || m[1])) * 1000 + +m[4] : +m[4] * 1000 + 999;
+  const out = k => n(k) < from || n(k) > to; if (!out(s.sc.a) && !out(s.sc.z)) return false;
+  const ks = new Set(unitsFromTokens(t.t, d.ref).map(scKey)); return !ks.has(s.sc.a) || !ks.has(s.sc.z);
+}
+/* A section's passage slides made again from its verses as they are now, in the same place and of the same kind, with their theme,
+   verses per slide, text size, and any speaker notes on a verse that is still there. A key verse that is gone goes too. */
+function remakeScSlides(id) {
+  scRedo.delete(id);
+  const e = edSc(id), d = e && readSc(e), units = d ? scUnits(d) : []; if (!units.length) return 0;
+  const has = new Set(units.map(scKey)), same = s => bookOf(s.ref) === bookOf(d.ref);
+  for (const i of scSlidesOf(id).all.reverse()) { const s = S.slides[i]; if (s.made === "keyverse" && (!same(s) || !has.has(s.sc.a))) dropSlide(i); }
+  const at = scSlidesOf(id).pass; if (!at.length) return 1;
+  const old = at.map(i => S.slides[i]), s0 = old[0], zoom = scZoom(s0.zoom), notes = new Map(old.filter(s => s.notes && same(s)).map(s => [s.sc.a, s.notes]));
+  const per = Math.max(1, Math.min(3, Math.max(...old.map(s => unitsFromTokens(s.text, s.ref).length))));
+  let out = passageSlides(d, per, s0.theme || deckTheme()).map(x => ({ ...x, ...(zoom === 1 ? {} : { zoom }), notes: notes.get(x.sc.a) || "" }));
+  if (s0.look === "context") out = withContext(out, scCtxList(units), zoom);
+  let run = 1; while (at[run] === at[0] + run) run++;
+  at.slice(run).reverse().forEach(dropSlide);
+  swapSlides(at[0], run, out.map(dressSlide));
+  return out.length;
+}
+function scPinned(b) { if (!Object.keys(S.manual).length) return false; const g = groupBlocks([...ed.children]).find(x => x.els.includes(b)); return !!g && S.manual[keyOf(g.text)] !== undefined; }
+function tieScripture(opening) {
+  if (tying || !S || (mdOn && !opening)) return false;   // while the Markdown is open the numbers in it must stay as they are; it is looked at when it closes
+  const here = new Map(), was = opening ? new Map() : tieSeen, took = opening ? "" : edTook, said = [], back = new Set();
+  ed.querySelectorAll(".pb-scripture").forEach(e => { const id = e.getAttribute("data-id"); if (id && !here.has(id)) here.set(id, e); });
+  tieSeen = new Map([...here].map(([id, e]) => [id, e.getAttribute("data-ref") || ""])); edTook = "";
+  if (!S.slides.length) return false;
+  tying = true; let changed = false, was0 = null;
+  const change = () => { changed = true; if (!was0) was0 = { h: ed.innerHTML, slides: S.slides.slice(), manual: { ...S.manual } }; };   // called before anything is moved
+  try {
+    if (took) {   // a section deleted or cut from the text takes its slides along, as its Remove button does
+      const refs = []; let n = 0; for (const [id, ref] of was) if (!here.has(id) && scSlidesOf(id).all.length) { change(); const k = dropSectionSlides(id, false); if (k) { n += k; refs.push(ref); } }
+      if (n) { const what = refs.length > 1 ? `${refs.length} Scripture sections` : refs[0], one = refs.length === 1, its = `${one ? "its" : "their"} ${n === 1 ? "slide" : n + " slides"}`;
+        said.push(took === "cut" ? `${what} cut, with ${its}. Paste where ${one ? "it belongs" : "they belong"} and the slides come too.` : `${what} deleted, with ${its}. Undo brings ${one && n === 1 ? "both" : "them all"} back.`); }
+    }
+    for (const [id, e] of here) {   // the slides are the section's own verses
+      const own = S.slides.filter(s => s.sc && s.sc.id === id); if (!own.length) { scRedo.delete(id); continue; }
+      const d = readSc(e); if (!d.texts[d.ver] || !(scRedo.has(id) || own.some(s => scStale(d, s)))) continue;
+      if (!scUnits(d).length) continue; change(); remakeScSlides(id);
+      said.push(scSlidesOf(id).pass.length ? `The slides for this section are now ${d.ref}${opening ? "" : ". Undo brings the old ones back"}` : `The slide for the old reference is gone from ${d.ref}`);
+    }
+    let floor = 0;
+    for (const [id, e] of here) {   // and they come up at the section, in the order of the text
+      const mine = () => S.slides.reduce((a, s, i) => { if (scLink(s) === id) a.push(i); return a; }, []), b = topBlock(e) || e;
+      let t = mine(); if (!t.length || scPinned(b)) continue;
+      const others = r => { for (let i = r.lo; i <= r.hi; i++) { const l = scLink(S.slides[i]); if (l && l !== id && here.has(l)) return true; } return false; };
+      let r = cueFor(b);
+      if (!r || t[0] < r.lo || t[t.length - 1] > r.hi || others(r)) {
+        change(); const c = cueOver(b), keep = t.map(i => S.slides[i]);
+        if (c && !+c.dataset.n) c.remove();   // a "next slide" cue over the section meant its own first slide
+        t.reverse().forEach(dropSlide); tieRead(); putSlides(b, keep, floor); tieRead(); back.add(e.getAttribute("data-ref"));
+      } else if (t[0] < floor) {   // the section now stands after one whose slides are later in the deck: its slides, and any others at the same cue, move after them
+        change(); let to = floor, c = r.c.previousElementSibling; while (c && !cueRange(c)) c = c.previousElementSibling; if (c) to = Math.max(to, cueRange(c).hi + 1);
+        const all = S.slides.map((_, i) => i), run = all.slice(r.lo, r.hi + 1), rest = all.filter(i => i < r.lo || i > r.hi), k = rest.findIndex(i => i >= to);
+        rest.splice(k < 0 ? rest.length : k, 0, ...run); reorderDeck(rest); back.add(e.getAttribute("data-ref"));
+      }
+      t = mine(); if (t.length) floor = t[t.length - 1] + 1;
+    }
+  } catch (err) {   // whatever goes wrong here, everything is put back as it was, and the words are still saved
+    console.warn("slides and Scripture", err);
+    if (was0) { ed.innerHTML = was0.h; S.slides = was0.slides; S.manual = was0.manual; tieRead(); said.length = 0; back.clear(); }
+  } finally { tying = false; }
+  if (opening && back.size) said.push(`Slides put back with their Scripture: ${[...back].slice(0, 3).join(", ")}${back.size > 3 ? `, and ${back.size - 3} more` : ""}`);
+  if (changed) try { S.deckVer = Date.now(); cacheDeck = null; liveDeckSoon(); refreshCueLabels(); refreshScSlideBtns(); deckViewsSoon(); queueGutter(); if (said.length) toast(said[said.length - 1]); } catch (err) { console.warn("slides and Scripture", err); }
+  return changed;
 }
 function deckEdited() { liveDeckSoon(); S.deckVer = Date.now(); cacheDeck = null; refreshCueLabels(); refreshScSlideBtns(); onEdit(true); deckViewsSoon(); queueGutter(); }
 /* The slide list in Details and the Bindings list are out of sight while you write, so a change to the deck redraws them when
@@ -7934,16 +8130,22 @@ function replacePicture(idx) {
 function moveSlide(from, to) {
   const m = S.slides.length; if (from === to || from < 0 || to < 0 || from >= m || to >= m) return;
   const order = S.slides.map((_, i) => i); order.splice(to, 0, order.splice(from, 1)[0]);
-  const at = new Array(m); order.forEach((old, k) => { at[old] = k; });
+  // A Scripture slide dragged away from the rest of its passage is let go of by its section; dragged back beside them, it belongs again.
+  const s = S.slides[from], id = s.sc ? s.sc.id : s.scFrom, kin = id && edSc(id) ? order.reduce((a, i, k) => { if (i !== from && scLink(S.slides[i]) === id) a.push(k); return a; }, []) : [];
+  const away = kin.length > 0 && (to < kin[0] - 1 || to > kin[kin.length - 1] + 1);
   snapshot();
+  if (kin.length && !!s.scFree !== away) { const x = { ...s }; if (away) x.scFree = true; else delete x.scFree; S.slides[from] = x; }
+  reorderDeck(order, away ? from : -1); deckEdited();
+}
+function reorderDeck(order, off = -1) {   // order[k]: the old place of the slide now k-th. off: a slide the cues of its old neighbors do not stretch to reach
+  const m = order.length, at = new Array(m); order.forEach((old, k) => { at[old] = k; });
   S.slides = order.map(i => S.slides[i]);
   ed.querySelectorAll(".pb-slide").forEach(c => {
     const n = +c.dataset.n; if (!n || n > m) return; const k = Math.max(1, +c.dataset.k || 1);
-    const now = Array.from({ length: Math.min(k, m - n + 1) }, (_, j) => at[n - 1 + j]), lo = Math.min(...now), hi = Math.max(...now);
-    c.dataset.n = String(lo + 1); if (hi > lo) c.dataset.k = String(hi - lo + 1); else delete c.dataset.k;
+    const old = Array.from({ length: Math.min(k, m - n + 1) }, (_, j) => n - 1 + j), now = (old.length > 1 ? old.filter(i => i !== off) : old).map(i => at[i]), lo = Math.min(...now);
+    setCue(c, lo, Math.max(...now) - lo + 1);
   });
   for (const [k, v] of Object.entries(S.manual)) if (v != null && v < m) S.manual[k] = at[v];
-  deckEdited();
 }
 let slDrag = null;
 /* ---------------- slides, full screen ---------------- */
@@ -9184,6 +9386,7 @@ $("#mk-add").onclick = () => {
   // New passage slides for a Scripture section take the place of the passage slides it already has (the ones made when the
   // section was added, or an earlier set), so the section is not shown twice. A key verse slide stays.
   let swapped = 0;
+  if (s.kind === "scripture" && s.d) slides.forEach(x => { if (!x.sc) x.scFrom = s.d.id; });
   if (s.kind === "scripture" && s.d && mk.draft.made === "passage") {
     if (scSlidesOf(s.d.id).pass.length) { if (!snapped) { snapshot(); snapped = true; } swapped = dropSectionSlides(s.d.id, true); }
   }
@@ -9279,8 +9482,15 @@ ed.addEventListener("click", e => {
 });
 function replaceSlides(idx, count, newSlides) {
   const old = S.slides[idx]; if (!newSlides.length || !old) return;
-  newSlides.forEach((sl, i) => { sl.notes = i === 0 ? old.notes || "" : sl.notes || ""; if (sl.sc) { const se = edSc(sl.sc.id); if (se) { const stk = scStkFor(readSc(se), sl); if (stk) sl.stk = stk; } } });
+  const from = old.sc ? old.sc.id : old.scFrom;   // a slide made over into another kind still belongs to the section it came from
+  newSlides.forEach((sl, i) => { sl.notes = i === 0 ? old.notes || "" : sl.notes || ""; if (from && !sl.sc) sl.scFrom = from; if (old.scFree) sl.scFree = true; dressSlide(sl); });
   snapshot();
+  swapSlides(idx, count, newSlides);
+  const n = newSlides.length;
+  deckEdited();
+  toast((n === 1 ? `Slide ${idx + 1} saved` : `Slides ${idx + 1}–${idx + n} saved`) + ". Your manuscript wording is unchanged. Undo brings the old slide back.");
+}
+function swapSlides(idx, count, newSlides) {   // these slides in place of those, with the cues and pins that pointed at them or past them put right
   const n = newSlides.length, delta = n - count, map = p => p < idx ? p : p >= idx + count ? p + delta : Math.min(p, idx + n - 1);
   ed.querySelectorAll(".pb-slide").forEach(c => {
     const a0 = +c.dataset.n - 1; if (a0 < 0) return; const b0 = a0 + (+c.dataset.k || 1) - 1;
@@ -9289,8 +9499,6 @@ function replaceSlides(idx, count, newSlides) {
   });
   for (const [k, v] of Object.entries(S.manual)) if (v != null) S.manual[k] = map(v);
   S.slides.splice(idx, count, ...newSlides);
-  deckEdited();
-  toast((n === 1 ? `Slide ${idx + 1} saved` : `Slides ${idx + 1}–${idx + n} saved`) + ". Your manuscript wording is unchanged. Undo brings the old slide back.");
 }
 
 /* entry points */
@@ -9544,12 +9752,27 @@ function moveSection(k, dir) {
   const j = siblingIndex(k, dir);
   if (j < 0) { toast(dir < 0 ? "Already the first point at this level" : "Already the last point at this level"); return; }
   snapshot();
+  const homes = slideHomes();
   const a = blockRange(dir < 0 ? j : k), b = blockRange(dir < 0 ? k : j);   // a comes before b
   const frag = document.createDocumentFragment(); b.forEach(n => frag.append(n));
   ed.insertBefore(frag, a[0]);
-  normalizeEditor(); refreshCueLabels(); onEdit(true);
+  normalizeEditor(); if (homes && deckFollows(homes, new Set([...a, ...b]))) deckEdited(); else { refreshCueLabels(); onEdit(true); }
   const moved = olModel.items[k].el; requestAnimationFrame(() => { renderOutline(); const row = [...document.querySelectorAll("#ol-list .ol-item")].find(r => olModel.items[+r.dataset.k] && olModel.items[+r.dataset.k].el === moved); if (row) row.querySelector(dir < 0 ? ".ol-act button" : ".ol-act button:nth-child(2)").focus(); });
   toast(dir < 0 ? "Moved up" : "Moved down");
+}
+/* The deck runs in the order of the text, so when a point moves, the slides cued in it move in the deck as well: otherwise Next
+   would go through them at their old place first. homes: for each slide, the block it comes up at and whether a cue or a pin says so. */
+function slideHomes() {
+  const groups = groupBlocks([...ed.children]); if (groups.length !== sections.length) return null;
+  const st = slideStarts(), set = new Map(); sections.forEach((x, i) => { if (x.slide != null && x.how !== "auto") for (let k = 0; k < (x.span || 1); k++) if (!set.has(x.slide + k)) set.set(x.slide + k, i); });
+  return S.slides.map((_, i) => { const at = set.has(i) ? set.get(i) : st.get(i); return at == null ? null : { e: groups[at].els[0], set: set.has(i) }; });
+}
+function deckFollows(homes, moved) {
+  if (!homes.some(h => h && h.set && moved.has(h.e))) return false;
+  const place = new Map(); groupBlocks([...ed.children]).forEach((g, i) => g.els.forEach(e => place.set(e, i)));
+  const at = homes.map(h => h && place.has(h.e) ? place.get(h.e) : -1), order = homes.map((_, i) => i).sort((x, y) => at[x] - at[y] || x - y);
+  if (order.every((v, i) => v === i)) return false;
+  reorderDeck(order); return true;
 }
 function relevel(k, d) {
   const it = olModel.items[k], lv = Math.max(1, Math.min(4, it.lv + d)); if (lv === it.lv) return;
